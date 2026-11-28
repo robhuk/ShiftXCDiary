@@ -1,4 +1,6 @@
-Version 1.3.315 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
+Version 1.3.317 (28 November 2026): Paperwork Complete (payment) now includes a “Payment not claimed” option. When selected, paperwork quantities are logged without adding paid minutes, overtime or extending Book off; claimed paperwork continues to add 20 paid minutes per form.
+
+Version 1.3.316 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
 
 Version 1.3.314 (28 November 2026): When Archive today’s shift / Archive current shift succeeds, the app updates the in-app daily backup and automatically downloads a dated JSON backup file to the phone, using the same complete payload format as Google Drive.
 

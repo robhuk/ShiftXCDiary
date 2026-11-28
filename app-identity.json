@@ -2,10 +2,10 @@
   "app_id": "uk.co.crosscountry.shiftapp",
   "product_name": "Staff Shift App",
   "full_name": "Staff Shift App – Rail Staff Shift Diary",
-  "version": "1.3.315",
-  "build": "2026.11.28-customer-diary-updates",
+  "version": "1.3.317",
+  "build": "2026.11.28-paperwork-payment-not-claimed",
   "storage_key": "uk.co.crosscountry.shiftapp.shiftdata.v1",
-  "service_worker_cache": "xc-shiftapp-cache-v1.3.315-customer-diary-updates",
+  "service_worker_cache": "xc-shiftapp-cache-v1.3.317-paperwork-payment-not-claimed",
   "manifest": "manifest.json",
   "entry_point": "index.html",
   "language": "en-GB",
@@ -19,6 +19,8 @@
   "update_policy": "The app checks for updates on launch and at most once every 24 hours while open or when returning to the foreground. Updates use a versioned cache and do not clear locally saved shift data.",
   "asset_layout": "PDF exports no longer include a header image; automatic page-number footers remain.",
   "features": [
+    "v1.3.317: Paperwork Complete (payment) adds a bottom “Payment not claimed” checkbox. When selected, report quantities and paperwork completion are logged but no paid minutes, overtime or Book off extension are applied; claimed paperwork retains the existing 20-minute-per-form paid-time behaviour. Existing storage keys and backup formats are unchanged.",
+    "v1.3.316: Adds Paperwork Complete (payment) to Add log entry. Supports multiple report types with whole-number quantities, requires an Other description when selected, adds 20 paid minutes per form to the shift end time and includes the paid duration in shift and pay-period calculations, including A/R and SB shifts. Report quantities and adjusted times are retained in the log and exports.",
     "v1.3.315: Customer Service Issues / Diary adds a DD/MM/YYYY date jump filter below Search Entries; diary records are collapsed by default into a single-line date, headcode and incident-nature summary; expanded entries show “Correspondence Received” and “Response to incident sent” alert bubbles. Replaced the line-manager wording and changed Account / response sent to a checkbox. Export Backup, Import Backup and Print / Save PDF are arranged side by side in one compact row. Existing diary storage and backup format are preserved.",
     "v1.3.314: When a train unit is marked Cancelled in the Train Input keypad, a custom pop-up requires a cancellation reason. Standard reasons are selectable; Other opens a required free-text field. The reason is saved with the train and shown in Trains Worked and shift exports. Existing shift data and backups are preserved.",
     "v1.3.314: On the first Archive today’s shift action, the app prompts for a backup destination folder on browsers supporting persistent folder access. It remembers the selected folder and writes daily JSON files under XC ShiftApp Backups / year / month. The destination can be changed in App Settings. Browsers without folder access use the native save picker or Downloads fallback; internal IndexedDB backups remain available.",
@@ -166,6 +168,7 @@
     "Local daily backups: automatically creates or updates one complete dated JSON snapshot per day in IndexedDB, using the same top-level backup format as Google Drive including active shift, archived shifts, Customer Service Diary entries, pay rates, commission settings and calendar data. Save daily backup to phone / Files uses the native file picker or share sheet; existing local import accepts these files."
   ],
   "releaseNotes": [
+    "v1.3.316: Added paid paperwork log entry with selectable report types and whole-number quantities. Each form adds 20 minutes to Book off and paid shift time; Other requires a description. Existing data storage and backup keys are unchanged.",
     "v1.3.315: Customer Service Issues / Diary adds a DD/MM/YYYY date jump filter below Search Entries; diary records are collapsed by default into a single-line date, headcode and incident-nature summary; expanded entries show “Correspondence Received” and “Response to incident sent” alert bubbles. Replaced the line-manager wording and changed Account / response sent to a checkbox. Export Backup, Import Backup and Print / Save PDF are arranged side by side in one compact row. Existing diary storage and backup format are preserved.",
     "v1.3.310: Added automatic daily local backups in IndexedDB using the same JSON structure as Google Drive backups. Added Save daily backup to phone / Files using the native save picker or mobile share sheet. Existing Google Drive functionality and the original shift-data storage key are unchanged.",
     "v1.3.309: Trains Worked entries with a unit value of Cancelled no longer display the Unit prefix. The train row is highlighted with a red border. The same wording and highlighting are carried into shift reports, print/PDF reports, email tables, archived shift views and JPEG exports.",
@@ -179,6 +182,7 @@
     "v1.3.286: Customer Service Issues / Diary records are included alongside the main shift diary in daily Google Drive backups and manual JSON backups. Diary edits queue the next cloud backup, and restoring a backup restores the Customer Service diary too."
   ],
   "release_notes": [
+    "v1.3.316: Added Paperwork Complete (payment) with selectable report types, integer quantities, Other description, and 20 paid minutes added per form to shift end and pay calculations.",
     "v1.3.315: Customer Service Issues / Diary adds a DD/MM/YYYY date jump filter below Search Entries; diary records are collapsed by default into a single-line date, headcode and incident-nature summary; expanded entries show “Correspondence Received” and “Response to incident sent” alert bubbles. Replaced the line-manager wording and changed Account / response sent to a checkbox. Export Backup, Import Backup and Print / Save PDF are arranged side by side in one compact row. Existing diary storage and backup format are preserved.",
     "v1.3.310: Complete local daily backup snapshots are automatically created/updated in app storage and can be saved as dated JSON files to the phone Files app. Backup files match the online Google Drive payload structure.",
     "v1.3.309: Cancelled unit entries now display as CANCELLED without the Unit prefix and are highlighted with a red border on screen and in reports/exports.",
