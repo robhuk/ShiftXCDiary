@@ -1008,3 +1008,22 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .paperwork-report-row .paperwork-remove:disabled{opacity:.4}
 .paperwork-total-preview{font-weight:800;color:#061B50}
 @media(max-width:420px){.paperwork-report-row{grid-template-columns:minmax(0,1fr) 92px}.paperwork-report-row .paperwork-remove{grid-column:1/-1;width:100%}}
+
+/* App Settings: each settings group is independently collapsible and closed by default. */
+#driveBackupDialog details.backup-section{padding:12px 0;border-top:1px solid rgba(165,0,52,.14)}
+#driveBackupDialog details.backup-section:first-of-type{border-top:0;padding-top:0}
+#driveBackupDialog details.backup-section>summary{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;list-style:none;touch-action:manipulation;user-select:none}
+#driveBackupDialog details.backup-section>summary::-webkit-details-marker{display:none}
+#driveBackupDialog details.backup-section>summary::before{content:'＋';display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(165,0,52,.09);color:var(--xc);font-weight:800}
+#driveBackupDialog details.backup-section[open]>summary::before{content:'−'}
+#driveBackupDialog details.backup-section>summary h3{margin:0;font-size:15px;color:var(--xc)}
+#driveBackupDialog details.backup-section[open]>summary{margin-bottom:10px}
+#driveBackupDialog details.backup-section>summary:focus-visible{outline:3px solid rgba(6,73,245,.35);outline-offset:3px;border-radius:8px}
+@media (min-width:600px){#driveBackupDialog details.backup-section{padding:15px 0;border-color:#E1E7F1}#driveBackupDialog details.backup-section>summary h3{color:#061B50}}
+
+/* Selective cleanup for multiple archived shifts on one calendar day */
+.archive-day-bulk-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}
+.archive-day-bulk-actions button{min-height:40px}
+.archive-record-select{display:flex;align-items:center;gap:6px;flex:0 0 auto;font-size:.78rem;color:var(--muted,#666)}
+.archive-record-select input{width:20px;height:20px;accent-color:#a50034}
+.archive-record{gap:10px}

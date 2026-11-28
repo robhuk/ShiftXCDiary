@@ -1,4 +1,6 @@
-Version 1.3.317 (28 November 2026): Paperwork Complete (payment) now includes a “Payment not claimed” option. When selected, paperwork quantities are logged without adding paid minutes, overtime or extending Book off; claimed paperwork continues to add 20 paid minutes per form.
+Version 1.3.324 (28 November 2026): Restored both automatic local daily backups and Google Drive cloud backups. Local and cloud backup systems operate independently; existing local working data is retained.
+
+Version 1.3.318 (28 November 2026): Paperwork Complete (payment) now includes a “Payment not claimed” option. When selected, paperwork quantities are logged without adding paid minutes, overtime or extending Book off; claimed paperwork continues to add 20 paid minutes per form.
 
 Version 1.3.316 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
 
@@ -518,3 +520,7 @@ Version 1.3.300 – Location map layout
 - Moved zoom buttons, map type selector, OpenRailwayMap layer toggles, search radius, result limit and search field below the map frame.
 - Added a full-screen map view with a prominent close button; Escape closes full-screen mode before closing the location page.
 - Retained all three location finders, map layers, GPS, numbered pins, drag-to-pan and + / − only zoom controls.
+
+Version 1.3.324: Added a date selector for Google Drive backups and a single-day restore action. The selected day is restored into Archived Shifts; other dates and the active shift are not modified. The Cloudflare Worker must be redeployed from cloudflare-worker/src/index.js to enable the dated backup list and restore endpoints.
+
+Version 1.3.324: Calendar day archive list now displays every archived shift for the selected date and supports checkbox selection plus bulk deletion of selected shifts only. Unselected records and all other dates are preserved.
