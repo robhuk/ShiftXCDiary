@@ -1,3 +1,5 @@
+Version 1.3.315 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
+
 Version 1.3.314 (28 November 2026): When Archive today’s shift / Archive current shift succeeds, the app updates the in-app daily backup and automatically downloads a dated JSON backup file to the phone, using the same complete payload format as Google Drive.
 
 Version 1.3.310 (28 November 2026): Added automatic daily local backups in IndexedDB using the same complete JSON structure as Google Drive backups. The app updates the current day's snapshot on launch and after saved changes. “Save daily backup to phone / Files” opens the device file picker or share sheet to save a dated JSON file; existing local import can restore it. Existing Google Drive functionality and the original shift data storage key are unchanged.
