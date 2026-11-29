@@ -1,6 +1,6 @@
 # XC ShiftApp – Cloudflare Worker setup
 
-This Worker provides server-side Google OAuth offline access for XC ShiftApp. It stores Google refresh tokens encrypted in Cloudflare KV, renews short-lived access tokens when needed, and writes the complete shift diary JSON to the user's Google Drive. The PWA keeps only an opaque revocable session token; it never receives or stores Google's refresh token or client secret.
+This Worker provides server-side Google OAuth offline access for XC ShiftApp. It stores Google refresh tokens encrypted in Cloudflare KV, renews short-lived access tokens when needed, and writes archived shift records and the Customer Service Diary to the user's Google Drive. The active current-day shift and live operational log remain on the device and are never uploaded. The PWA keeps only an opaque revocable session token; it never receives or stores Google's refresh token or client secret.
 
 ## Before you start
 
@@ -24,15 +24,11 @@ npx wrangler login
 
 Wrangler will open a Cloudflare login page. Approve access to your Cloudflare account.
 
-## 2. Create the private KV namespace
+## 2. Preserve the existing private KV namespace
 
-Run:
+If you are updating the existing `xc-shiftapp-drive-backup` Worker, **do not create a new KV namespace**. Keep its existing `TOKENS` binding connected to the same namespace so saved Google refresh tokens and sessions remain available. If deploying a brand-new Worker only, create a namespace with `npx wrangler kv namespace create TOKENS`, then bind the returned ID as shown below.
 
-```bash
-npx wrangler kv namespace create TOKENS
-```
-
-The command returns an ID. Open `wrangler.jsonc` and replace the `kv_namespaces` section with the ID returned, for example:
+For Wrangler deployments, the `kv_namespaces` section must contain the actual ID of your existing namespace, for example:
 
 ```jsonc
 "kv_namespaces": [
@@ -100,14 +96,14 @@ The Worker should now be ready. Its Google callback is `/auth/callback`, and its
 
 ## 7. Connect XC ShiftApp
 
-1. Deploy the updated XC ShiftApp PWA files from version 1.3.44 to your existing GitHub Pages repository. Keep the existing repository and app path.
+1. Deploy the updated XC ShiftApp PWA files from version 1.3.316 to your existing GitHub Pages repository. Keep the existing repository and app path.
 2. Open the app and choose the small **Backup & restore** link at the bottom.
 3. Under Google Drive backup, paste the Worker URL (without a trailing slash) into **Secure backup service URL**.
 4. Select **Save service address**, then **Connect Google Drive**.
 5. Sign in to the Google account you added as a test user and approve the requested Drive access.
 6. Google returns you to XC ShiftApp. The app exchanges a short-lived one-time ticket for a revocable app session and starts the first backup.
 
-The Worker creates `XC ShiftApp Backups/XC-ShiftApp-Backup.json` in that Google account. Later diary changes are saved locally immediately and uploaded after a short debounce. If the device is offline, the latest snapshot stays queued locally and uploads when the app is online again.
+The Worker creates dated archive snapshots in `XC ShiftApp Backups/YYYY/MM/XC-ShiftApp-Backup-YYYY-MM-DD.json`. Each upload carries the archived shift’s explicit original working date; the Worker rejects a missing, invalid or mismatched date and never substitutes the upload date. An automatic update for one archived date updates only that date’s file. Each cloud snapshot contains the archived-shift collection and Customer Service Diary, but an empty active-shift shell: the current live shift, trains and operational log are never uploaded. The current shift remains in the device working copy for offline use. Customer Service Diary updates are queued against the incident date. Offline archive changes remain queued by date and upload when the app is next open and online. Restore merges archived records and Customer Service Diary records without replacing the active current-day shift.
 
 ## Security and operational notes
 
@@ -115,7 +111,7 @@ The Worker creates `XC ShiftApp Backups/XC-ShiftApp-Backup.json` in that Google 
 - The Worker stores Google's refresh token encrypted with AES-GCM in the bound KV namespace. The encryption key and OAuth client secret are Cloudflare secrets.
 - The PWA stores only an opaque 30-day session token in its own local storage. The token is sent to the Worker over HTTPS and can be revoked with **Disconnect**.
 - The Worker refreshes expired Google access tokens server-side, so a user does not need to reconnect every hour.
-- The Worker runs only when the app makes a request. It is not a permanent live connection and cannot upload a diary change while the device is offline or the app is closed. It resumes queued changes when the app is opened/online.
+- The Worker runs only when the app makes a request. It is not a permanent live connection and cannot upload an archive change while the device is offline or the app is closed. It resumes queued date-specific changes when the app is opened/online.
 - Cloudflare KV is used for session and encrypted token storage. Keep the KV namespace and secrets attached to this Worker; do not delete them while the integration is in use.
 - Disconnect revokes the Google refresh token and removes the current stored session. Local shift data is not deleted.
-- The app retains its existing local storage key. Updating the PWA does not clear the diary or archive.
+- The app retains its existing local working-storage key. Updating the PWA does not clear the current diary or archive. The retired IndexedDB local daily-backup database is removed; this does not delete the app’s normal local working copy. Previously downloaded JSON files in the phone Files / Downloads app are outside the PWA and must be deleted manually if desired.

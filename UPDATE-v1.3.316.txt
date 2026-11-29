@@ -1,0 +1,22 @@
+XC ShiftApp Cloudflare Worker update – v1.3.316
+
+This Worker update is required alongside the v1.3.316 PWA update.
+
+What changed
+- The Worker accepts archived-shift-only backup payloads. The live current-day shift, trains and operational log are not uploaded.
+- Every upload must include an explicit valid cloudBackupDate matching shift.date.
+- Missing, invalid or mismatched dates are rejected. The Worker never substitutes the current upload date.
+- The Worker updates only the dated file matching the supplied working date.
+- The archived-shift collection and Customer Service Diary are included in each archive snapshot so the newest dated file can restore the archive without replacing the active current-day shift.
+
+Deploying to your existing Worker
+1. Open the existing xc-shiftapp-drive-backup Worker in Cloudflare.
+2. Replace its Worker script with cloudflare-worker/src/index.js from this ZIP and deploy.
+3. Keep the existing Worker URL unchanged.
+4. Keep the existing TOKENS KV namespace binding connected to the same namespace. Do not create a new namespace or remove the existing one.
+5. Keep the existing APP_URL and ALLOWED_ORIGIN values.
+6. Keep the existing GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY secrets. Do not generate a new encryption key; existing refresh tokens depend on the current key.
+
+If deploying with Wrangler, put the actual existing KV namespace ID in wrangler.jsonc. The ID is intentionally not guessed or replaced in this package.
+
+Deploy the PWA to the existing GitHub Pages location after the Worker is updated. Keep the existing Cloudflare Worker URL in App Settings.
