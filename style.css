@@ -984,3 +984,8 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .paperwork-total-preview{font-weight:800;color:#061B50}
 @media(max-width:420px){.paperwork-report-row{grid-template-columns:minmax(0,1fr) 92px}.paperwork-report-row .paperwork-remove{grid-column:1/-1;width:100%}}
 
+
+/* v1.3.319 – reliable App Settings modal on mobile and embedded browsers */
+.app-settings-dialog{width:min(94vw,720px);max-width:720px;max-height:88vh;overflow:auto;overscroll-behavior:contain}
+.app-settings-dialog[open]{display:block}
+.app-settings-dialog::backdrop{background:rgba(6,19,45,.82);backdrop-filter:blur(4px)}

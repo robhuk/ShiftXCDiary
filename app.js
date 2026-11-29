@@ -114,8 +114,37 @@ function hasArchivedCopyOf(s,excludeArchiveId=''){const key=shiftContentKey(s);r
 function applyCurrentShift(s){if(Array.isArray(s.customerServiceEntries))localStorage.setItem(CUSTOMER_SERVICE_STORE,JSON.stringify(s.customerServiceEntries));if(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.spareTermLength||'')))localStorage.setItem(SPARE_TERM_LENGTH_KEY,s.spareTermLength);if(Number.isFinite(Number(s.annualBasicSalary))&&Number(s.annualBasicSalary)>=0)localStorage.setItem(ANNUAL_BASIC_SALARY_KEY,String(Number(s.annualBasicSalary)));if(s.calendarCodes&&typeof s.calendarCodes==='object'){calendarCodes=s.calendarCodes;localStorage.setItem(CALENDAR_CODES_KEY,JSON.stringify(calendarCodes))}if(s.leaveScheduledTimes&&typeof s.leaveScheduledTimes==='object'){leaveScheduledTimes=s.leaveScheduledTimes;localStorage.setItem(LEAVE_TIMES_KEY,JSON.stringify(leaveScheduledTimes))}if(s.safetyBriefHours&&typeof s.safetyBriefHours==='object'){safetyBriefHours=s.safetyBriefHours;localStorage.setItem(SB_HOURS_KEY,JSON.stringify(safetyBriefHours))}if(s.payRates&&Number.isFinite(Number(s.payRates.weekday))&&Number.isFinite(Number(s.payRates.sunday)))localStorage.setItem(PAY_RATE_KEY,JSON.stringify({weekday:Number(s.payRates.weekday),sunday:Number(s.payRates.sunday)}));if(s.commissionRates&&Number.isFinite(Number(s.commissionRates.perScan))&&Number.isFinite(Number(s.commissionRates.salesPercent)))localStorage.setItem(COMMISSION_RATE_KEY,JSON.stringify({perScan:Number(s.commissionRates.perScan),salesPercent:Number(s.commissionRates.salesPercent)}));$('shiftDate').value=s.shift?.date||nowLocal();$('shiftJobNumber').value=s.shift?.jobNumber||s.shift?.headcode||'';originalShiftHours=Number.isFinite(Number(s.shift?.originalShiftHours))&&Number(s.shift?.originalShiftHours)>0?Number(s.shift.originalShiftHours):null;$('shiftNotes').value=s.shift?.notes||'';$('shiftIsRDW').checked=!!s.shift?.rdw;$('bookOn').value=s.shift?.bookOn||'';$('bookOff').value=s.shift?.bookOff||'';updateOriginalShiftHoursLine();updateShiftJobNumberStyle();updateShiftLength();state.trains=Array.isArray(s.trains)?JSON.parse(JSON.stringify(s.trains)):[];state.entries=Array.isArray(s.entries)?JSON.parse(JSON.stringify(s.entries)):[];state.entries.forEach(e=>{if(e?.type==='Passenger Counts'&&typeof e.text==='string')e.text=e.text.replace(/Applies to:/gi,'Train portion:')});state.diversionRoutes=Array.isArray(s.diversionRoutes)?[...new Set([...DEFAULT_DIVERSION_ROUTES,...s.diversionRoutes.filter(r=>r!=='Newcastle Bridges – KEB East to South Jn')])]:[...DEFAULT_DIVERSION_ROUTES]}
 function persist(silent=false){try{const active=currentShiftSnapshot();if(archiveEditingRecord){archiveEditingRecord.entries=state.entries;archiveEditingRecord.trains=state.trains;archiveEditingRecord.updatedAt=stamp();if(archiveActiveState){active.entries=archiveActiveState.entries;active.trains=archiveActiveState.trains}}const payload=JSON.stringify({...active,archivedShifts:state.archivedShifts});localStorage.setItem(STORE,payload);queueLocalDailyBackup();const verify=JSON.parse(localStorage.getItem(STORE)||'null');if(!verify||!Array.isArray(verify.archivedShifts))throw new Error('Saved diary could not be verified');if(!silent)status('Saved on this device · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));return true}catch(err){console.warn('Diary save failed',err);if(!silent)status('Could not save locally. Check device storage settings.');return false}}
 
-$('appSettingsOpen').addEventListener('click',()=>$('appSettingsDialog').showModal());
-$('appSettingsClose').addEventListener('click',()=>$('appSettingsDialog').close());
+// App Settings: use the native modal where available, with an explicit
+// open-attribute fallback for embedded/mobile browsers with incomplete dialog support.
+function openAppSettingsDialog(){
+  const dialog=$('appSettingsDialog');
+  if(!dialog)return;
+  try{
+    if(typeof dialog.showModal==='function'){
+      if(!dialog.open)dialog.showModal();
+    }else{
+      dialog.setAttribute('open','');
+    }
+  }catch(err){
+    console.warn('Native App Settings dialog unavailable; using fallback.',err);
+    dialog.setAttribute('open','');
+  }
+}
+function closeAppSettingsDialog(){
+  const dialog=$('appSettingsDialog');
+  if(!dialog)return;
+  try{
+    if(dialog.open&&typeof dialog.close==='function')dialog.close();
+    else dialog.removeAttribute('open');
+  }catch(err){
+    dialog.removeAttribute('open');
+  }
+}
+$('appSettingsOpen').addEventListener('click',openAppSettingsDialog);
+$('appSettingsClose').addEventListener('click',closeAppSettingsDialog);
+$('appSettingsDialog').addEventListener('click',event=>{
+  if(event.target===$('appSettingsDialog'))closeAppSettingsDialog();
+});
 function renderCommissionSettings(){const r=getCommissionRates();$('settingsCommissionPerScan').value=r.perScan;$('settingsCommissionSalesRate').value=r.salesPercent;$('commissionSettingsStatus').textContent=`Current rates: £${Number(r.perScan).toFixed(3)} per scan and ${Number(r.salesPercent)}% of ticket sales.`}
 $('appSettingsOpen').addEventListener('click',renderCommissionSettings);
 $('appSettingsOpen').addEventListener('click',()=>{const r=getPayRates();$('settingsWeekdayRate').value=r.weekday;$('settingsSundayRate').value=r.sunday;$('settingsSpareTermLength').value=getSpareTermLength()});
