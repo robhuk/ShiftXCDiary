@@ -1,4 +1,10 @@
-Version 1.3.315 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
+Version 1.3.318 (29 November 2026): Removed Google Drive backup, Google OAuth and Cloudflare Worker dependencies. Local JSON files are organised in XC ShiftApp Backups / YYYY / MM, with one file per working date. The app also maintains an IndexedDB recovery copy. Browsers with folder access can automatically update the selected folder; on iPhone Safari, use the Files share/save prompt and choose the Year / Month folder manually.
+
+Version 1.3.318 (29 November 2026): Removed Google Drive backup, Google OAuth and Cloudflare Worker dependencies. Backups are local JSON files stored in XC ShiftApp Backups / YYYY / MM / one file per date. Each date is updated independently using the working date. The app keeps an IndexedDB recovery copy. Browsers with directory access can automatically write into the selected folder; on iPhone Safari use Save daily backup to Files and choose the Year / Month folder manually.
+
+Version 1.3.317 (28 November 2026): Paperwork Complete (payment) now includes a “Payment not claimed” option. When selected, paperwork quantities are logged without adding paid minutes, overtime or extending Book off; claimed paperwork continues to add 20 paid minutes per form.
+
+Version 1.3.316 (28 November 2026): Customer Service Diary now includes date filtering, collapsed one-line entry summaries, correspondence alert bubbles and a compact one-row export/import/print toolbar.
 
 Version 1.3.314 (28 November 2026): When Archive today’s shift / Archive current shift succeeds, the app updates the in-app daily backup and automatically downloads a dated JSON backup file to the phone, using the same complete payload format as Google Drive.
 
@@ -42,7 +48,7 @@ VERSION 1.3.217 – COMMISSION STATEMENT PDF EXPORT
 - Added PDF statement export for current pay period, previous pay period and custom date ranges.
 - Statements include date range, payday where applicable, ticket scans, ticket sales, total commission, and itemised commission entries by shift date / job number.
 - Uses the device browser Print / Save as PDF workflow, including iPhone print/share support.
-- App identity and storage key retained. Cloudflare Worker and background service worker files unchanged.
+- App identity and storage key retained. The Google Drive / Cloudflare Worker backup dependency has been removed; local file backup uses the existing background service worker for offline app operation.
 
 VERSION 1.3.148 – DELAY EMAIL NOTES AT BOTTOM
 

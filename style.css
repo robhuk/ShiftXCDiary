@@ -140,38 +140,14 @@ label>input,label>textarea,label>select{font-weight:400}textarea{resize:vertical
 
 .archive-view-entry-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}.archive-copy-entry{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:4px 7px;border:1px solid #DCE6F6;border-radius:8px;background:#fff;color:inherit;font-size:17px;cursor:pointer}.archive-copy-entry:active{background:#EDF3FF;transform:scale(.97)}
 
-/* Google Drive backup controls */
-#driveBackupPanel .collapse-content>label{display:block;margin:12px 0}
-#driveBackupPanel input{width:100%;box-sizing:border-box}
-#driveBackupStatus{font-size:13px;margin:10px 0 0}
-#driveBackupBadge{font-size:11px}
-
-/* Discreet Google Drive settings entry in the footer */
-.app-footer{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 12px calc(22px + env(safe-area-inset-bottom));color:var(--muted)}
-.subtle-footer-link{appearance:none;border:0;background:transparent;color:#887b82;text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:6px 8px;min-height:30px;cursor:pointer;opacity:.78}
-.subtle-footer-link:hover,.subtle-footer-link:focus-visible{color:var(--xc);opacity:1}
-.footer-version{font-size:10px;color:#a69ba1}
-.drive-backup-dialog{width:min(92vw,480px);max-height:88vh;overflow:auto}
-.drive-backup-dialog form{padding:18px}
-.drive-backup-dialog input{width:100%;box-sizing:border-box}
-.drive-backup-dialog .archive-actions{grid-template-columns:1fr 1fr}
-.drive-backup-dialog .archive-actions #driveConnect{grid-column:1/-1}
-.drive-backup-dialog #driveBackupStatus{font-size:13px;margin:10px 0 0;overflow-wrap:anywhere}
-.drive-backup-dialog #driveBackupBadge{font-size:12px;color:var(--xc)}
-@media(max-width:480px){.drive-backup-dialog .archive-actions{grid-template-columns:1fr}.drive-backup-dialog .archive-actions #driveConnect{grid-column:auto}}
-/* Combined local and cloud backup settings */
+/* Local backup and app settings */
 .backup-section{padding:12px 0;border-top:1px solid rgba(165,0,52,.14)}
 .backup-section:first-of-type{border-top:0;padding-top:0}
 .backup-section h3{margin:0 0 6px;font-size:15px;color:var(--xc)}
 .local-backup-actions{grid-template-columns:1fr 1fr;margin:10px 0 2px}
 @media(max-width:480px){.local-backup-actions{grid-template-columns:1fr}}
 
-/* Cloudflare secure backup service address */
-#driveWorkerUrl{font-size:13px}
-#driveBackupDialog .archive-actions #driveConnect{grid-column:1/-1}
 
-/* Discreet Cloudflare service URL editor */
-.drive-service-edit-row{margin:8px 0 4px;text-align:right}.drive-service-edit-row .subtle-footer-link{font-size:13px}
 
 /* Archived shift calendar */
 .archive-calendar{margin:16px 0;padding:12px;border:1px solid #e4d9d9;border-radius:12px;background:#fff}.archive-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.archive-calendar-head strong{text-align:center;text-transform:capitalize}.archive-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.archive-calendar-weekdays{margin-bottom:5px;text-align:center;color:#687078;font-size:.78rem;font-weight:700}.archive-cal-day,.archive-cal-empty{min-height:38px}.archive-cal-day{position:relative;border:1px solid #e5e5e5;border-radius:8px;background:#f8f8f8;color:#333;font:inherit;padding:5px 2px}.archive-cal-day:disabled{opacity:.35}.archive-cal-day.has-archive{border-color:#C8102E}.archive-cal-day.selected{outline:3px solid #6b001f;outline-offset:2px}
@@ -463,7 +439,6 @@ button:focus-visible,.collapse-summary:focus-visible{outline:3px solid #F4C542;o
 .archive-record-info strong{color:#061B50}
 .archive-day-list{border-color:#DCE5F2;border-radius:12px;overflow:hidden}
 .archive-day-list>summary{color:#061B50;background:#F7F9FD}
-.archive-search-dialog,.archive-view-dialog,.drive-backup-dialog,.incident-report-dialog{border:1px solid #DCE5F2;border-radius:18px;box-shadow:0 22px 70px rgba(6,27,80,.28)}
 dialog{border-radius:18px;box-shadow:0 22px 70px rgba(6,27,80,.28)}
 dialog form{padding:20px}
 .dialoghead{gap:10px}
@@ -999,3 +974,13 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .cancellation-reason-dialog label{display:flex;flex-direction:column;gap:6px;font-weight:750}
 .cancellation-reason-dialog select,.cancellation-reason-dialog input{width:100%;min-height:46px;border:1px solid #cbbbc2;border-radius:10px;padding:10px 12px;background:#fff;color:#2b2025;font:inherit}
 .cancellation-reason-inline{margin-top:5px;color:#8f001f;font-weight:700}
+
+/* Paid paperwork entry: compact, mobile-friendly report rows. */
+.paperwork-report-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(84px,.55fr) auto;gap:9px;align-items:end;padding:10px;margin:10px 0;border:1px solid #d9dce4;border-radius:10px;background:#f8f9fc}
+.paperwork-report-row label{margin:0;min-width:0}
+.paperwork-report-row .paperwork-other-wrap{grid-column:1/-1}
+.paperwork-report-row .paperwork-remove{min-height:42px;padding:8px 10px}
+.paperwork-report-row .paperwork-remove:disabled{opacity:.4}
+.paperwork-total-preview{font-weight:800;color:#061B50}
+@media(max-width:420px){.paperwork-report-row{grid-template-columns:minmax(0,1fr) 92px}.paperwork-report-row .paperwork-remove{grid-column:1/-1;width:100%}}
+
