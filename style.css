@@ -1004,3 +1004,64 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .app-navigation-menu button{display:block;width:100%;min-height:44px;margin:2px 0;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:left;font-family:inherit;font-size:13px;font-weight:600;line-height:1.35;cursor:pointer;touch-action:manipulation}
 .app-navigation-menu button:hover,.app-navigation-menu button:focus-visible{background:rgba(244,197,66,.16);outline:2px solid #F4C542;outline-offset:-2px;color:#F4C542}
 @media print{.app-navigation{display:none!important}}
+
+
+/* v1.3.321 – anchor the hamburger directly over the top-right of the banner artwork.
+   Keep the dropdown above the page and prevent the banner from clipping the menu. */
+.staff-banner{
+  position:relative!important;
+  z-index:100!important;
+  overflow:visible!important;
+  isolation:isolate;
+}
+.staff-banner > img{
+  position:relative;
+  z-index:0;
+}
+.staff-banner .app-navigation{
+  position:absolute!important;
+  top:calc(env(safe-area-inset-top) + 8px)!important;
+  right:12px!important;
+  z-index:99999!important;
+}
+.staff-banner .app-menu-toggle{
+  position:relative;
+  z-index:2;
+  background:rgba(6,27,80,.92)!important;
+  border:2px solid rgba(255,255,255,.96)!important;
+  box-shadow:0 3px 14px rgba(0,0,0,.42)!important;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+.staff-banner .app-navigation-menu{
+  z-index:99999!important;
+}
+@media print{
+  .staff-banner{z-index:auto!important;overflow:hidden!important}
+}
+
+
+/* v1.3.322 – keep the hamburger and its dropdown in the topmost viewport layer.
+   Fixed positioning prevents the live clock section from painting over the control. */
+.staff-banner .app-navigation{
+  position:fixed!important;
+  top:calc(env(safe-area-inset-top) + 8px)!important;
+  right:12px!important;
+  z-index:2147483647!important;
+  isolation:isolate;
+}
+.staff-banner .app-menu-toggle{
+  position:relative!important;
+  z-index:2147483647!important;
+  pointer-events:auto!important;
+}
+.staff-banner .app-navigation-menu{
+  position:absolute!important;
+  top:54px!important;
+  right:0!important;
+  z-index:2147483647!important;
+  pointer-events:auto!important;
+}
+@media print{
+  .staff-banner .app-navigation{display:none!important}
+}

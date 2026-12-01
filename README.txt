@@ -1,3 +1,7 @@
+Version 1.3.322 (1 December 2026): Raised the hamburger navigation and dropdown into the topmost fixed viewport layer (maximum stacking order) so the live clock and other app sections cannot cover or intercept the menu. Existing menu destinations and local storage/backup behaviour are unchanged.
+
+Version 1.3.321 (1 December 2026): Positioned the hamburger navigation button as an overlay at the top-right of the railway banner artwork. The navigation dropdown now layers above the page and is not clipped by the banner. Existing local storage and backup behaviour is unchanged.
+
 Version 1.3.319 (29 November 2026): Removed Google Drive backup, Google OAuth and Cloudflare Worker dependencies. Local JSON files are organised in XC ShiftApp Backups / YYYY / MM, with one file per working date. The app also maintains an IndexedDB recovery copy. Browsers with folder access can automatically update the selected folder; on iPhone Safari, use the Files share/save prompt and choose the Year / Month folder manually.
 
 Version 1.3.319 (29 November 2026): Removed Google Drive backup, Google OAuth and Cloudflare Worker dependencies. Backups are local JSON files stored in XC ShiftApp Backups / YYYY / MM / one file per date. Each date is updated independently using the working date. The app keeps an IndexedDB recovery copy. Browsers with directory access can automatically write into the selected folder; on iPhone Safari use Save daily backup to Files and choose the Year / Month folder manually.
