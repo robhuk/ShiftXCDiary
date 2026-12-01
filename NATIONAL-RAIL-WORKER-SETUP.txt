@@ -1,0 +1,22 @@
+XC Shift App — National Rail Stations API Worker update
+
+1. In Cloudflare, open the Worker deployed at:
+   https://nationalrailstationsapikey.vyct2r447f.workers.dev/
+
+2. Add/update a Worker Secret:
+   Name: NATIONAL_RAIL_STATIONS_API_KEY
+   Value: your Rail Data Marketplace API key
+
+3. Confirm the existing ALLOWED_ORIGIN variable still matches the exact origin of the hosted Staff Shift App.
+   Do not remove or change the existing TOKENS KV binding or Google OAuth / Drive secrets.
+
+4. Replace the Worker code with National-Rail-Stations-Cloudflare-Worker-Updated.js and deploy.
+
+5. The facilities proxy endpoint is:
+   GET https://nationalrailstationsapikey.vyct2r447f.workers.dev/stations/NCL
+
+The Worker sends the x-apikey header upstream and caches successful station records for 24 hours.
+The existing Google Drive backup/authentication routes are retained.
+
+Then install Staff Shift App v1.3.333. Its Station Facilities lookup now calls this Worker
+instead of the internal National Rail endpoint. Live departures continue to use Traini.

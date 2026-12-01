@@ -26,7 +26,7 @@ function liveWarning(){
  return '';
 }
 
-const STATION_API='https://internal.nationalrail.co.uk/json/1.0';
+const STATION_API='https://nationalrailstationsapikey.vyct2r447f.workers.dev';
 const facilityCacheKey=crs=>'xc-station-facilities-v1-'+String(crs||'').toUpperCase();
 function plain(value){
  if(value===null||value===undefined)return '';
