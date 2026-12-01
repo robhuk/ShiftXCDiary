@@ -140,38 +140,14 @@ label>input,label>textarea,label>select{font-weight:400}textarea{resize:vertical
 
 .archive-view-entry-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}.archive-copy-entry{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:4px 7px;border:1px solid #DCE6F6;border-radius:8px;background:#fff;color:inherit;font-size:17px;cursor:pointer}.archive-copy-entry:active{background:#EDF3FF;transform:scale(.97)}
 
-/* Google Drive backup controls */
-#driveBackupPanel .collapse-content>label{display:block;margin:12px 0}
-#driveBackupPanel input{width:100%;box-sizing:border-box}
-#driveBackupStatus{font-size:13px;margin:10px 0 0}
-#driveBackupBadge{font-size:11px}
-
-/* Discreet Google Drive settings entry in the footer */
-.app-footer{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 12px calc(22px + env(safe-area-inset-bottom));color:var(--muted)}
-.subtle-footer-link{appearance:none;border:0;background:transparent;color:#887b82;text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:6px 8px;min-height:30px;cursor:pointer;opacity:.78}
-.subtle-footer-link:hover,.subtle-footer-link:focus-visible{color:var(--xc);opacity:1}
-.footer-version{font-size:10px;color:#a69ba1}
-.drive-backup-dialog{width:min(92vw,480px);max-height:88vh;overflow:auto}
-.drive-backup-dialog form{padding:18px}
-.drive-backup-dialog input{width:100%;box-sizing:border-box}
-.drive-backup-dialog .archive-actions{grid-template-columns:1fr 1fr}
-.drive-backup-dialog .archive-actions #driveConnect{grid-column:1/-1}
-.drive-backup-dialog #driveBackupStatus{font-size:13px;margin:10px 0 0;overflow-wrap:anywhere}
-.drive-backup-dialog #driveBackupBadge{font-size:12px;color:var(--xc)}
-@media(max-width:480px){.drive-backup-dialog .archive-actions{grid-template-columns:1fr}.drive-backup-dialog .archive-actions #driveConnect{grid-column:auto}}
-/* Combined local and cloud backup settings */
+/* Local backup and app settings */
 .backup-section{padding:12px 0;border-top:1px solid rgba(165,0,52,.14)}
 .backup-section:first-of-type{border-top:0;padding-top:0}
 .backup-section h3{margin:0 0 6px;font-size:15px;color:var(--xc)}
 .local-backup-actions{grid-template-columns:1fr 1fr;margin:10px 0 2px}
 @media(max-width:480px){.local-backup-actions{grid-template-columns:1fr}}
 
-/* Cloudflare secure backup service address */
-#driveWorkerUrl{font-size:13px}
-#driveBackupDialog .archive-actions #driveConnect{grid-column:1/-1}
 
-/* Discreet Cloudflare service URL editor */
-.drive-service-edit-row{margin:8px 0 4px;text-align:right}.drive-service-edit-row .subtle-footer-link{font-size:13px}
 
 /* Archived shift calendar */
 .archive-calendar{margin:16px 0;padding:12px;border:1px solid #e4d9d9;border-radius:12px;background:#fff}.archive-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.archive-calendar-head strong{text-align:center;text-transform:capitalize}.archive-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.archive-calendar-weekdays{margin-bottom:5px;text-align:center;color:#687078;font-size:.78rem;font-weight:700}.archive-cal-day,.archive-cal-empty{min-height:38px}.archive-cal-day{position:relative;border:1px solid #e5e5e5;border-radius:8px;background:#f8f8f8;color:#333;font:inherit;padding:5px 2px}.archive-cal-day:disabled{opacity:.35}.archive-cal-day.has-archive{border-color:#C8102E}.archive-cal-day.selected{outline:3px solid #6b001f;outline-offset:2px}
@@ -463,7 +439,6 @@ button:focus-visible,.collapse-summary:focus-visible{outline:3px solid #F4C542;o
 .archive-record-info strong{color:#061B50}
 .archive-day-list{border-color:#DCE5F2;border-radius:12px;overflow:hidden}
 .archive-day-list>summary{color:#061B50;background:#F7F9FD}
-.archive-search-dialog,.archive-view-dialog,.drive-backup-dialog,.incident-report-dialog{border:1px solid #DCE5F2;border-radius:18px;box-shadow:0 22px 70px rgba(6,27,80,.28)}
 dialog{border-radius:18px;box-shadow:0 22px 70px rgba(6,27,80,.28)}
 dialog form{padding:20px}
 .dialoghead{gap:10px}
@@ -1009,21 +984,23 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .paperwork-total-preview{font-weight:800;color:#061B50}
 @media(max-width:420px){.paperwork-report-row{grid-template-columns:minmax(0,1fr) 92px}.paperwork-report-row .paperwork-remove{grid-column:1/-1;width:100%}}
 
-/* App Settings: each settings group is independently collapsible and closed by default. */
-#driveBackupDialog details.backup-section{padding:12px 0;border-top:1px solid rgba(165,0,52,.14)}
-#driveBackupDialog details.backup-section:first-of-type{border-top:0;padding-top:0}
-#driveBackupDialog details.backup-section>summary{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;list-style:none;touch-action:manipulation;user-select:none}
-#driveBackupDialog details.backup-section>summary::-webkit-details-marker{display:none}
-#driveBackupDialog details.backup-section>summary::before{content:'＋';display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(165,0,52,.09);color:var(--xc);font-weight:800}
-#driveBackupDialog details.backup-section[open]>summary::before{content:'−'}
-#driveBackupDialog details.backup-section>summary h3{margin:0;font-size:15px;color:var(--xc)}
-#driveBackupDialog details.backup-section[open]>summary{margin-bottom:10px}
-#driveBackupDialog details.backup-section>summary:focus-visible{outline:3px solid rgba(6,73,245,.35);outline-offset:3px;border-radius:8px}
-@media (min-width:600px){#driveBackupDialog details.backup-section{padding:15px 0;border-color:#E1E7F1}#driveBackupDialog details.backup-section>summary h3{color:#061B50}}
 
-/* Selective cleanup for multiple archived shifts on one calendar day */
-.archive-day-bulk-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}
-.archive-day-bulk-actions button{min-height:40px}
-.archive-record-select{display:flex;align-items:center;gap:6px;flex:0 0 auto;font-size:.78rem;color:var(--muted,#666)}
-.archive-record-select input{width:20px;height:20px;accent-color:#a50034}
-.archive-record{gap:10px}
+/* v1.3.319 – reliable App Settings modal on mobile and embedded browsers */
+.app-settings-dialog{width:min(94vw,720px);max-width:720px;max-height:88vh;overflow:auto;overscroll-behavior:contain}
+.app-settings-dialog[open]{display:block}
+.app-settings-dialog::backdrop{background:rgba(6,19,45,.82);backdrop-filter:blur(4px)}
+
+
+/* v1.3.320 – compact top-right hamburger navigation */
+.staff-banner{position:relative}
+.app-navigation{position:absolute;z-index:1200;top:calc(env(safe-area-inset-top) + 12px);right:14px}
+.app-menu-toggle{width:48px;height:46px;min-width:48px;min-height:46px;padding:10px 11px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:2px solid rgba(255,255,255,.9);border-radius:12px;background:#061B50;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation}
+.app-menu-toggle span{display:block;width:22px;height:2.5px;border-radius:3px;background:#F4C542;transition:transform .18s ease,opacity .18s ease}
+.app-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7.5px) rotate(45deg)}
+.app-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.app-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7.5px) rotate(-45deg)}
+.app-navigation-menu{position:absolute;top:54px;right:0;width:min(86vw,310px);max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:7px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:#061B50;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.app-navigation-menu[hidden]{display:none!important}
+.app-navigation-menu button{display:block;width:100%;min-height:44px;margin:2px 0;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:left;font-family:inherit;font-size:13px;font-weight:600;line-height:1.35;cursor:pointer;touch-action:manipulation}
+.app-navigation-menu button:hover,.app-navigation-menu button:focus-visible{background:rgba(244,197,66,.16);outline:2px solid #F4C542;outline-offset:-2px;color:#F4C542}
+@media print{.app-navigation{display:none!important}}
