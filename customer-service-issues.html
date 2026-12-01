@@ -166,7 +166,7 @@ renumberReferences();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(entries
 function natureLabel(e){return e.nature==='Other'&&e.natureOther?`Other — ${e.natureOther}`:(e.nature||'')}
 function generatedTitle(e){return `${formatDate(e.incidentDate)||'Undated'} / ${e.headcode||'No headcode'} / ${natureLabel(e)||'Uncategorised'}`}
 function title(e){return e.shortTitle||generatedTitle(e)}
-function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));localStorage.setItem('uk.co.crosscountry.shiftapp.driveBackupPending','1');render()}catch(e){alert('Could not save. Your browser storage may be full. Export a backup and try again.')}}
+function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));render()}catch(e){alert('Could not save. Your browser storage may be full. Export a backup and try again.')}}
 function showForm(){ $('listPanel').classList.add('hidden'); $('formPanel').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
 function showList(){ $('formPanel').classList.add('hidden'); $('listPanel').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
 function clearForm(){ $('entryForm').reset();$('editId').value='';$('incidentDate').value=today();

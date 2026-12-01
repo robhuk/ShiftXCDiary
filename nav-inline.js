@@ -11,6 +11,14 @@
   const target=item.dataset.appNav;
   close();
   if(target==='appSettings'){document.getElementById('driveSettingsOpen')?.click();return}
+  if(target==='refreshApp'){
+   item.disabled=true;item.textContent='⏳ Refreshing app…';
+   const reload=()=>window.location.reload();
+   if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration().then(reg=>reg?reg.update().then(reload).catch(reload):reload()).catch(reload);
+   }else reload();
+   return;
+  }
   if(target==='customerServiceDiaryMenu'){document.getElementById('openCustomerServiceDiary')?.click();return}
   const section=document.getElementById(target);
   if(!section)return;
