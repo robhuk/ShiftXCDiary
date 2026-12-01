@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const dialog=$('stationLookupDialog');if(!dialog)return;
 const search=$('stationLookupSearch'),results=$('stationLookupResults'),status=$('stationLookupStatus');
 const API='https://api.traini.ac/v1';
-let stations=[],loaded=false,selected=null,departures=[],departureState='idle',generatedAt='',liveData=null,refreshTimer=null,requestToken=0,activePanel='departures',facilityData=null,facilityState='idle',facilityToken=0;
+let stations=[],loaded=false,selected=null,departures=[],departureState='idle',generatedAt='',liveData=null,refreshTimer=null,requestToken=0,activePanel='departures',facilityData=null,facilityState='idle',facilityToken=0,facilityError='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const codeOf=x=>String(x.code||'').toUpperCase();
 function time(iso){if(!iso)return '—';const d=new Date(iso);return Number.isNaN(d.getTime())?'—':d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
@@ -70,7 +70,7 @@ function renderFacilities(){
  let body='';
  let replacementBusBadge='';
  if(facilityState==='loading')body='<div class="trainiac-board-message">⏳ Loading station facilities…</div>';
- else if(facilityState==='error')body='<div class="trainiac-board-message trainiac-board-error">Station facilities could not be loaded. The National Rail Stations API may require authorised access or may be temporarily unavailable.</div>';
+ else if(facilityState==='error')body=`<div class="trainiac-board-message trainiac-board-error">Station facilities could not be loaded. ${esc(facilityError||'Check the National Rail API Worker configuration and try again.')}</div>`;
  else if(facilityState==='ready'&&facilityData){
   const s=facilityData.station||facilityData.data||facilityData;
   const sections=[];
@@ -167,13 +167,14 @@ function renderFacilities(){
  return `<section class="station-facilities-board"><div class="trainiac-board-heading"><div><strong>🏢 Station facilities ${replacementBusBadge}</strong><small>${esc(selected.name)} · ${esc(selected.crs)}</small></div><button type="button" class="trainiac-board-refresh" data-station-facilities-refresh="${esc(selected.crs)}" ${facilityState==='loading'?'disabled':''}>↻ Refresh</button></div>${body}${updated}</section>`;
 }
 async function fetchFacilities(crs){
- const token=++facilityToken;facilityState='loading';facilityData=null;activePanel='facilities';render();
+ const token=++facilityToken;facilityState='loading';facilityData=null;facilityError='';activePanel='facilities';render();
  try{
   const response=await fetch(`${STATION_API}/stations/${encodeURIComponent(crs.toLowerCase())}`,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Accept':'application/json'}});
   if(response.status===304){const cached=sessionStorage.getItem(facilityCacheKey(crs));if(cached){facilityData=JSON.parse(cached);facilityState='ready';}else throw new Error('No cached station details');}
   else{
-   const payload=await response.json();
-   if(!response.ok)throw new Error(payload?.message||`HTTP ${response.status}`);
+   const raw=await response.text();
+   let payload={};try{payload=raw?JSON.parse(raw):{};}catch{payload={detail:raw.slice(0,240)};}
+   if(!response.ok)throw new Error(payload?.detail||payload?.message||payload?.error||`HTTP ${response.status}`);
    if(token!==facilityToken||!selected||selected.crs!==crs)return;
    facilityData=payload?.data||payload?.station||payload;
    if(!facilityData||typeof facilityData!=='object')throw new Error('Unexpected station details response');
@@ -183,7 +184,7 @@ async function fetchFacilities(crs){
   if(token===facilityToken)render();
  }catch(error){
   if(token!==facilityToken)return;
-  facilityState='error';facilityData=null;render();
+  facilityState='error';facilityData=null;facilityError=String(error?.message||'Unknown facilities API error').slice(0,240);render();
  }
 }
 function renderBoard(){
