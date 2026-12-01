@@ -1064,3 +1064,18 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 }
 .app-nav-menu button:hover,.app-nav-menu button:focus-visible{background:#fff0f3;color:#A50034;outline:none}
 @media print{.app-nav-overlay{display:none!important}}
+
+
+/* v1.3.329 – compact live headcode indicators in the collapsed Trains heading */
+.trains-summary-headcodes{display:none;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;min-width:0;max-width:58%;margin-left:auto}
+.trains-summary-headcodes[hidden]{display:none!important}
+#trainsSection:not([open]) .trains-summary-headcodes{display:flex}
+#trainsSection[open] .trains-summary-headcodes{display:none}
+.train-summary-chip{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:7px;font-size:11px;line-height:1.15;font-weight:900;white-space:nowrap;color:#15301f;background:#d9f2df;border:1px solid #8ac99a;font-variant-numeric:tabular-nums}
+.train-summary-ontime{background:#d9f2df;border-color:#82c894;color:#14532d}
+.train-summary-warning{background:#fff0b8;border-color:#e4bd43;color:#684900}
+.train-summary-late,.train-summary-cancelled{background:#ffe0e3;border-color:#df8b98;color:#8b1025}
+.train-summary-unknown{background:#edf0f4;border-color:#cbd2dc;color:#4b5563}
+#trainsSection .collapse-summary h2{flex:0 0 auto}
+#trainsSection .collapse-summary .collapse-indicator{flex:0 0 auto}
+@media(max-width:520px){.trains-summary-headcodes{max-width:56%;gap:3px}.train-summary-chip{font-size:10px;padding:4px 6px}}

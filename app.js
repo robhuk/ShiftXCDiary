@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.328', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.329', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -338,7 +338,29 @@ function incidentFallbackNumber(entry){const incidents=state.entries.filter(e=>e
 function incidentTitle(entry){return String(entry.incidentName||'').trim()||`Incident ${incidentFallbackNumber(entry)}`}
 function nextIncidentReference(){const job=String($('shiftJobNumber').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const rawDate=String($('shiftDate').value||nowLocal());const match=rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);const date=match?`${match[3]}${match[2]}${match[1].slice(-2)}`:nowLocal().split('-').reverse().join('').slice(0,6);const prefix=job?`${job}-${date}-`:`${date}-`;const max=state.entries.filter(e=>e.type==='Incident'&&String(e.incidentRef||'').startsWith(prefix)).reduce((n,e)=>Math.max(n,Number(String(e.incidentRef).slice(prefix.length))||0),0);return `${prefix}${String(max+1).padStart(2,'0')}`;}
 function reportLines(value){return String(value??'').split('\n').filter(line=>{const t=line.trim();if(!t)return false;return !/^[^:]+:\s*$/.test(t)&&!/^\s*(?:—|-|Not recorded|None recorded|Not specified|No headcode)\s*$/i.test(t)})}
+function trainSummaryHeadcode(t){
+ const activity=String(t?.from||'');
+ if(/TAXI|No Train/i.test(activity)||!t?.headcode||['N/A',''].includes(String(t.headcode)))return '';
+ const progress=t?.trainiac?.progress||{};
+ const cancelled=isCancelledTrain(t)||progress.type==='cancelled';
+ let tone='unknown';
+ if(cancelled)tone='cancelled';
+ else if(progress.type==='running'){
+  const raw=progress.last_report?.delay_minutes;
+  const delay=raw===null||raw===undefined||raw===''?null:Number(raw);
+  if(Number.isFinite(delay))tone=delay<=10?'ontime':delay<=19?'warning':'late';
+ }
+ const warning=cancelled?' ⚠️':'';
+ const title=cancelled?'Cancelled':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
+ return `<span class="train-summary-chip train-summary-${tone}" title="${title}">${esc(t.headcode)}${warning}</span>`;
+}
+function renderTrainSummary(){
+ const summary=$('trainsSummaryHeadcodes');if(!summary)return;
+ summary.innerHTML=state.trains.map(trainSummaryHeadcode).filter(Boolean).join('');
+ summary.hidden=!summary.innerHTML;
+}
 function render(){
+ renderTrainSummary();
  $('trains').className=state.trains.length?'':'empty';
  $('trains').innerHTML=state.trains.length?state.trains.map((t,i)=>`<div class="trainrow${isCancelledTrain(t)?' cancelled-trainrow':''}"><div class="trainrow-main"><strong>${esc(t.headcode)}</strong><div class="muted">${esc(t.from||'Working')}${/(PASS|TAXI)/i.test(t.from||'')?` · ${esc(t.routeFrom||'—')} → ${esc(t.routeTo||'—')}`:needsUnit(t.from)?' · '+unitText(t):''}${cancellationReasonText(t)?`<div class="muted cancellation-reason-inline">Cancellation reason: ${esc(cancellationReasonText(t))}</div>`:''}</div>${t.trainiac?`<div class="trainiac-status">${esc(trainiacStatusText(t.trainiac))}${t.trainiac.delayReason?`<div class="trainiac-reason">Delay reason: ${esc(t.trainiac.delayReason)}</div>`:''}${t.trainiac.progress?.type==='cancelled'&&t.trainiac.reason?`<div class="trainiac-reason">Cancellation reason: ${esc(t.trainiac.reason)}</div>`:''}<small>Traini · updated ${esc(t.trainiac.fetchedAt?new Date(t.trainiac.fetchedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—')}</small></div>`:needsTrainiacLookup(t)?'<div class="trainiac-status trainiac-pending">Traini status: TBC</div>':''}</div><div class="entry-actions">${needsTrainiacLookup(t)?`<button type="button" class="entry-action" data-refresh-trainiac="${i}" aria-label="Refresh live train status" title="Refresh live status">↻</button>`:'' }<button type="button" class="entry-action" data-edit-train="${i}" aria-label="Edit train" title="Edit train">✏️</button><button type="button" class="remove" data-train="${i}" aria-label="Remove train">Remove</button></div></div>`).join(''):'No trains added yet.';
  $('entries').className='entries '+(state.entries.length?'':'empty');
