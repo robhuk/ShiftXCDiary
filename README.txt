@@ -1,7 +1,7 @@
-Build 1.3.329 changes:
+Build 1.3.330 changes:
 - When the Trains section is collapsed, show each relevant headcode as a compact status chip. Green indicates on time or up to 10 minutes late; yellow indicates 11–19 minutes late; red indicates 20 minutes or more late. Cancelled trains show a warning symbol beside the headcode. Taxi and No Train entries are excluded from the collapsed live headcode summary.
 
-Version 1.3.329 (1 December 2026): Traini headcode lookup is restricted to CrossCountry (operator XC) services only. Train cards show the latest reported location and on-time/delayed/early status; delayed services show the delay reason when supplied by the live feed, or clearly state when no reason is available. Duplicate headcodes still require explicit service selection. Existing shift data and archive formats are preserved.
+Version 1.3.330 (1 December 2026): Traini headcode lookup is restricted to CrossCountry (operator XC) services only. Train cards show the latest reported location and on-time/delayed/early status; delayed services show the delay reason when supplied by the live feed, or clearly state when no reason is available. Duplicate headcodes still require explicit service selection. Existing shift data and archive formats are preserved.
 
 Version 1.3.324 (28 November 2026): Restored both automatic local daily backups and Google Drive cloud backups. Local and cloud backup systems operate independently; existing local working data is retained.
 

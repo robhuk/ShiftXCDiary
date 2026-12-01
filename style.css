@@ -1079,3 +1079,14 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 #trainsSection .collapse-summary h2{flex:0 0 auto}
 #trainsSection .collapse-summary .collapse-indicator{flex:0 0 auto}
 @media(max-width:520px){.trains-summary-headcodes{max-width:56%;gap:3px}.train-summary-chip{font-size:10px;padding:4px 6px}}
+
+
+/* v1.3.330 – compact job and shift times in the collapsed Shift details heading */
+.shift-details-summary{display:none;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;min-width:0;max-width:62%;margin-left:auto;color:#334155;font-size:11px;font-weight:800;line-height:1.25;text-align:right;font-variant-numeric:tabular-nums}
+.shift-details-summary[hidden]{display:none!important}
+#shiftDetails:not([open]) .shift-details-summary{display:flex}
+#shiftDetails:not([open]) .shift-details-summary[hidden]{display:none!important}
+#shiftDetails[open] .shift-details-summary{display:none}
+#shiftDetails .collapse-summary h2{flex:0 0 auto}
+#shiftDetails .collapse-summary .collapse-indicator{flex:0 0 auto}
+@media(max-width:520px){.shift-details-summary{max-width:58%;font-size:10px;gap:3px}}

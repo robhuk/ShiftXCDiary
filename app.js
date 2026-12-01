@@ -359,7 +359,20 @@ function renderTrainSummary(){
  summary.innerHTML=state.trains.map(trainSummaryHeadcode).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
 }
+function renderShiftDetailsSummary(){
+ const summary=$('shiftDetailsSummary');if(!summary)return;
+ const job=String($('shiftJobNumber')?.value||'').trim();
+ const on=String($('bookOn')?.value||'').trim();
+ const off=String($('bookOff')?.value||'').trim();
+ const parts=[];
+ if(job)parts.push(`Job ${job}`);
+ if(on)parts.push(`On ${on}`);
+ if(off)parts.push(`Off ${off}`);
+ summary.textContent=parts.join(' · ');
+ summary.hidden=!parts.length;
+}
 function render(){
+ renderShiftDetailsSummary();
  renderTrainSummary();
  $('trains').className=state.trains.length?'':'empty';
  $('trains').innerHTML=state.trains.length?state.trains.map((t,i)=>`<div class="trainrow${isCancelledTrain(t)?' cancelled-trainrow':''}"><div class="trainrow-main"><strong>${esc(t.headcode)}</strong><div class="muted">${esc(t.from||'Working')}${/(PASS|TAXI)/i.test(t.from||'')?` · ${esc(t.routeFrom||'—')} → ${esc(t.routeTo||'—')}`:needsUnit(t.from)?' · '+unitText(t):''}${cancellationReasonText(t)?`<div class="muted cancellation-reason-inline">Cancellation reason: ${esc(cancellationReasonText(t))}</div>`:''}</div>${t.trainiac?`<div class="trainiac-status">${esc(trainiacStatusText(t.trainiac))}${t.trainiac.delayReason?`<div class="trainiac-reason">Delay reason: ${esc(t.trainiac.delayReason)}</div>`:''}${t.trainiac.progress?.type==='cancelled'&&t.trainiac.reason?`<div class="trainiac-reason">Cancellation reason: ${esc(t.trainiac.reason)}</div>`:''}<small>Traini · updated ${esc(t.trainiac.fetchedAt?new Date(t.trainiac.fetchedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—')}</small></div>`:needsTrainiacLookup(t)?'<div class="trainiac-status trainiac-pending">Traini status: TBC</div>':''}</div><div class="entry-actions">${needsTrainiacLookup(t)?`<button type="button" class="entry-action" data-refresh-trainiac="${i}" aria-label="Refresh live train status" title="Refresh live status">↻</button>`:'' }<button type="button" class="entry-action" data-edit-train="${i}" aria-label="Edit train" title="Edit train">✏️</button><button type="button" class="remove" data-train="${i}" aria-label="Remove train">Remove</button></div></div>`).join(''):'No trains added yet.';
@@ -1106,6 +1119,12 @@ load();
 window.setTimeout(refreshAllTrainiac,1800);
 window.setInterval(()=>{if(document.visibilityState==='visible')refreshAllTrainiac()},120000);
 window.addEventListener('storage',event=>{if(event.key===CUSTOMER_SERVICE_STORE){localStorage.setItem(DRIVE_PENDING_KEY,'1');if(driveSession&&localStorage.getItem(DRIVE_SYNC_HOLD_KEY)!=='1')queueDriveBackup();return}if(event.key!==STORE||!event.newValue)return;try{const incoming=JSON.parse(event.newValue);if(incoming?.appId!==APP_ID||!Array.isArray(incoming.entries))return;applyCurrentShift(incoming);state.deletedArchiveIds=Array.isArray(incoming.deletedArchiveIds)?incoming.deletedArchiveIds:state.deletedArchiveIds;state.archivedShifts=mergeArchiveRecords(state.archivedShifts,incoming.archivedShifts||[],state.deletedArchiveIds);render();renderArchivedShifts();if(localStorage.getItem(DRIVE_PENDING_KEY)==='1'&&driveSession&&localStorage.getItem(DRIVE_SYNC_HOLD_KEY)!=='1')performDriveBackup();}catch(err){console.warn('External daily-log update could not be loaded',err)}});
+['shiftJobNumber','bookOn','bookOff'].forEach(id=>{
+ const field=$(id);if(!field)return;
+ field.addEventListener('input',renderShiftDetailsSummary);
+ field.addEventListener('change',renderShiftDetailsSummary);
+});
+renderShiftDetailsSummary();
 handleDriveAuthReturn();
 if(!new URLSearchParams(location.search).has('drive_ticket'))restoreDriveSession();
 })();
