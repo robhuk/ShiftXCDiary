@@ -68,6 +68,7 @@ function facilitySection(title,rows){
 function renderFacilities(){
  if(!selected)return '';
  let body='';
+ let replacementBusBadge='';
  if(facilityState==='loading')body='<div class="trainiac-board-message">⏳ Loading station facilities…</div>';
  else if(facilityState==='error')body='<div class="trainiac-board-message trainiac-board-error">Station facilities could not be loaded. The National Rail Stations API may require authorised access or may be temporarily unavailable.</div>';
  else if(facilityState==='ready'&&facilityData){
@@ -75,7 +76,7 @@ function renderFacilities(){
   const sections=[];
   const replacementBus=s.transportLinks?.replacementBus;
   const replacementBusAvailable=replacementBus===true||replacementBus?.available===true;
-  const replacementBusBadge=replacementBusAvailable?'<span class="station-replacement-bus-badge">🚌 Replacement bus</span>':'';
+  replacementBusBadge=replacementBusAvailable?'<span class="station-replacement-bus-badge">🚌 Replacement bus</span>':'';
   const toilets=s.toiletsAndChanging||{};
   sections.push(facilitySection('🚻 Toilets & changing',[
    facilityRow('Toilets',toilets.toilets),facilityTextRow('Accessible toilets',yesNo(toilets.toilets?.accessibleToiletsAvailable)),
