@@ -1030,3 +1030,37 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 
 /* Traini live running status and duplicate-headcode confirmation */
 .trainrow{align-items:flex-start;gap:10px}.trainrow-main{min-width:0;flex:1}.trainrow .entry-actions{flex-shrink:0;display:flex;gap:4px;align-items:center}.trainiac-status{margin-top:6px;padding:6px 8px;border-left:3px solid #d49a00;background:#fff8df;border-radius:5px;color:#463500;font-size:12px;font-weight:750;line-height:1.35}.trainiac-status small{display:block;margin-top:3px;color:#756b4e;font-size:10px;font-weight:500}.trainiac-pending{color:#596273;background:#f2f4f7;border-left-color:#9aa4b2}.trainiac-reason{font-weight:500;margin-top:2px}.trainiac-match-dialog{width:min(94vw,520px);max-height:86vh;overflow:auto}.trainiac-match-list{display:grid;gap:8px;margin:12px 0}.trainiac-match-option{display:flex;flex-direction:column;gap:5px;width:100%;padding:12px;text-align:left;border:1px solid #d8dce5;border-radius:11px;background:#fff;color:#1d2638;font:inherit}.trainiac-match-option:active{background:#fff4d6;border-color:#c28b00}.trainiac-match-option strong{font-size:13px}.trainiac-match-option span{font-size:11px;color:#687184}
+
+
+/* v1.3.328 – banner overlay navigation */
+.app-nav-overlay{
+ position:fixed!important;
+ top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+ right:12px!important;
+ z-index:2147483647!important;
+ display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+ isolation:isolate;
+}
+.app-nav-toggle{
+ width:46px;height:46px;padding:10px;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+ border:2px solid rgba(255,255,255,.92);border-radius:12px;
+ background:#A50034;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.38);
+ cursor:pointer;touch-action:manipulation;
+}
+.app-nav-toggle span{display:block;width:22px;height:2.5px;border-radius:3px;background:#fff}
+.app-nav-toggle:focus-visible{outline:3px solid #FFD45C;outline-offset:3px}
+.app-nav-menu{
+ position:absolute;right:0;top:54px;width:min(300px,calc(100vw - 24px));max-height:min(72vh,620px);
+ overflow-y:auto;padding:7px;border:1px solid #d6dfec;border-radius:14px;
+ background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.3);
+ display:flex;flex-direction:column;gap:3px;
+}
+.app-nav-menu[hidden]{display:none!important}
+.app-nav-menu button{
+ width:100%;min-height:45px;padding:10px 12px;border:0;border-radius:9px;
+ background:#fff;color:#061B50;text-align:left;font:700 14px/1.25 system-ui,-apple-system,sans-serif;
+ cursor:pointer;touch-action:manipulation;
+}
+.app-nav-menu button:hover,.app-nav-menu button:focus-visible{background:#fff0f3;color:#A50034;outline:none}
+@media print{.app-nav-overlay{display:none!important}}

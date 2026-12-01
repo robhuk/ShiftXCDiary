@@ -1,4 +1,4 @@
-Version 1.3.326 (1 December 2026): Added personal Traini live train tracking to Trains Worked. Duplicate headcodes require explicit service selection; selected service identities are stored with train entries and live statuses refresh every two minutes. Existing shift data and archive formats are preserved.
+Version 1.3.328 (1 December 2026): Traini headcode lookup is restricted to CrossCountry (operator XC) services only. Train cards show the latest reported location and on-time/delayed/early status; delayed services show the delay reason when supplied by the live feed, or clearly state when no reason is available. Duplicate headcodes still require explicit service selection. Existing shift data and archive formats are preserved.
 
 Version 1.3.324 (28 November 2026): Restored both automatic local daily backups and Google Drive cloud backups. Local and cloud backup systems operate independently; existing local working data is retained.
 
@@ -526,3 +526,11 @@ Version 1.3.300 – Location map layout
 Version 1.3.324: Added a date selector for Google Drive backups and a single-day restore action. The selected day is restored into Archived Shifts; other dates and the active shift are not modified. The Cloudflare Worker must be redeployed from cloudflare-worker/src/index.js to enable the dated backup list and restore endpoints.
 
 Version 1.3.324: Calendar day archive list now displays every archived shift for the selected date and supports checkbox selection plus bulk deletion of selected shifts only. Unselected records and all other dates are preserved.
+
+
+Build 1.3.328 changes:
+- Added a top-right banner hamburger menu for all main app sections.
+- Traini headcode searches are no longer restricted to CrossCountry operator code.
+- Duplicate matching headcodes require selection confirmation.
+- Traini delay reason is shown only when supplied; blank reasons are omitted.
+- Taxi / pass and No Train entries do not trigger Traini lookups or show a live-refresh control.
