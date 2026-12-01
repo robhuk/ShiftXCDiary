@@ -2,8 +2,9 @@ const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SESSION_TTL = 60 * 60 * 24 * 30;
 const STATE_TTL = 600;
 const TICKET_TTL = 300;
-const BACKUP_NAME = 'XC-ShiftApp-Backup.json';
 const BACKUP_FOLDER = 'XC ShiftApp Backups';
+const BACKUP_PREFIX = 'XC-ShiftApp-Backup-';
+const BACKUP_INDEX_NAME = 'XC-ShiftApp-Archive-Index.json';
 const APP_ID = 'uk.co.crosscountry.shiftapp';
 
 function json(data, status = 200, origin = '*') {
@@ -114,38 +115,173 @@ async function driveRequest(accessToken, url, options = {}) {
   if (!response.ok) throw new Error(data.error?.message || data.message || ('Google Drive returned ' + response.status));
   return data;
 }
-async function findOrCreateFolder(accessToken) {
-  const q = `name = '${BACKUP_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
-  const found = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name)&pageSize=10');
+async function findOrCreateFolder(accessToken, name, parentId = '') {
+  const parentClause = parentId ? ` and '${parentId}' in parents` : '';
+  const q = `name = '${name.replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false${parentClause}`;
+  const found = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name)&pageSize=100');
   if (found.files?.length) return found.files[0].id;
+  const metadata = { name, mimeType: 'application/vnd.google-apps.folder', ...(parentId ? { parents: [parentId] } : {}) };
   const made = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?fields=id', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: BACKUP_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(metadata)
   });
   return made.id;
 }
+function backupDate(payload) {
+  const raw = String(payload?.cloudBackupDate || payload?.shift?.date || '');
+  // The shift date is the user's working-day date; preserve it rather than using UTC upload time.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const match = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) return `${match[3]}-${match[2]}-${match[1]}`;
+  return new Date().toISOString().slice(0, 10);
+}
 async function uploadBackup(accessToken, payload) {
-  const folder = await findOrCreateFolder(accessToken);
-  const q = `name = '${BACKUP_NAME}' and '${folder}' in parents and trashed = false`;
-  const found = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name)&pageSize=10');
-  const existing = found.files?.[0]?.id || '';
+  const normalizeDate = value => {
+    const raw = String(value || '');
+    if (/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(raw)) return raw.slice(0, 10);
+    const match = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+  };
+  if (payload.cloudArchiveOnly !== true) throw new Error('This backup endpoint accepts archived-shift snapshots only. Update the Staff Shift App before uploading.');
+  const root = await findOrCreateFolder(accessToken, BACKUP_FOLDER);
+  const indexQuery = `name = '${BACKUP_INDEX_NAME}' and '${root}' in parents and trashed = false`;
+  const indexFound = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(indexQuery) + '&fields=files(id,name,modifiedTime)&pageSize=10');
+  const indexFile = indexFound.files?.sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0] || null;
+  const priorFiles = await listBackupFiles(accessToken);
+  let latestCloud = null;
+  if (indexFile) {
+    latestCloud = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + indexFile.id + '?alt=media');
+  } else {
+    // One-time migration: v1.3.324 dated files contain the full merged archive snapshot.
+    priorFiles.sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)) || String(b.name).localeCompare(String(a.name)));
+    if (priorFiles[0]) {
+      try { latestCloud = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + priorFiles[0].id + '?alt=media'); }
+      catch (error) { console.warn('Could not read previous cloud archive before migrating:', error.message); }
+    }
+  }
+  const priorRecords = Array.isArray(latestCloud?.archivedShifts) ? latestCloud.archivedShifts : [];
+  const deletedArchiveIds = [...new Set([...(latestCloud?.deletedArchiveIds || []), ...(payload.deletedArchiveIds || [])])];
+  const deleted = new Set(deletedArchiveIds);
+  const archiveIdFor = record => {
+    if (record.archiveId) return String(record.archiveId);
+    const raw = JSON.stringify({ shift: record.shift || {}, trains: record.trains || [], entries: record.entries || [], archivedAt: record.archivedAt || '' });
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) { hash ^= raw.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    return 'legacy-' + (hash >>> 0).toString(16);
+  };
+  const priorMap = new Map();
+  for (const record of priorRecords) if (record && typeof record === 'object') priorMap.set(archiveIdFor(record), record);
+  const archiveMap = new Map();
+  for (const rawRecord of [...priorRecords, ...(Array.isArray(payload.archivedShifts) ? payload.archivedShifts : [])]) {
+    if (!rawRecord || typeof rawRecord !== 'object') continue;
+    const id = archiveIdFor(rawRecord);
+    if (deleted.has(id)) continue;
+    const record = rawRecord.archiveId ? rawRecord : { ...rawRecord, archiveId: id };
+    const previous = archiveMap.get(id);
+    const changed = String(record.updatedAt || record.archivedAt || '');
+    const previousChanged = String(previous?.updatedAt || previous?.archivedAt || '');
+    if (!previous || changed >= previousChanged) archiveMap.set(id, record);
+  }
+  const mergedRecords = [...archiveMap.values()];
+  const mergedPayload = {
+    ...payload,
+    shift: { ...(payload.shift || {}), jobNumber: '', bookOn: '', bookOff: '', notes: '', rdw: false },
+    entries: [], trains: [], archivedShifts: mergedRecords, deletedArchiveIds,
+    cloudArchiveOnly: true, cloudBackupAt: new Date().toISOString(), backupFormat: 4
+  };
+  const changedDates = new Set();
+  if (!indexFile) {
+    // Migrate all existing dated files once into the new archive index and day-specific files.
+    for (const record of [...priorRecords, ...mergedRecords]) { const date = normalizeDate(record?.shift?.date); if (date) changedDates.add(date); }
+    for (const file of priorFiles) { const match = String(file.name || '').match(/^XC-ShiftApp-Backup-(\d{4}-\d{2}-\d{2})\.json$/); if (match) changedDates.add(match[1]); }
+  } else {
+    const existingDateFiles = new Set(priorFiles.map(file => String(file.name || '').match(/^XC-ShiftApp-Backup-(\d{4}-\d{2}-\d{2})\.json$/)?.[1]).filter(Boolean));
+    const newMap = new Map(mergedRecords.map(record => [archiveIdFor(record), record]));
+    for (const record of mergedRecords) { const date = normalizeDate(record?.shift?.date); if (date && !existingDateFiles.has(date)) changedDates.add(date); }
+    for (const [id, record] of newMap) {
+      const old = priorMap.get(id);
+      if (!old || JSON.stringify(old) !== JSON.stringify(record)) { const date = normalizeDate(record?.shift?.date); if (date) changedDates.add(date); }
+      if (old && normalizeDate(old?.shift?.date) !== normalizeDate(record?.shift?.date)) { const oldDate = normalizeDate(old?.shift?.date); if (oldDate) changedDates.add(oldDate); }
+    }
+    for (const [id, record] of priorMap) if (!newMap.has(id)) { const date = normalizeDate(record?.shift?.date); if (date) changedDates.add(date); }
+  }
+
+  const writtenDates = [];
+  for (const date of [...changedDates].sort()) {
+    const [year, month] = date.split('-');
+    const yearFolder = await findOrCreateFolder(accessToken, year, root);
+    const monthFolder = await findOrCreateFolder(accessToken, month, yearFolder);
+    const name = `${BACKUP_PREFIX}${date}.json`;
+    const q = `name = '${name}' and '${monthFolder}' in parents and trashed = false`;
+    const found = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&pageSize=20');
+    const sameDayRecords = mergedRecords.filter(record => normalizeDate(record?.shift?.date) === date);
+    if (!sameDayRecords.length) {
+      for (const oldFile of (found.files || [])) await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + oldFile.id, { method: 'DELETE' });
+      continue;
+    }
+    const existingFiles = (found.files || []).sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+    const existing = existingFiles[0]?.id || '';
+    const perDatePayload = { ...mergedPayload, archivedShifts: sameDayRecords, backupDate: date, cloudBackupDate: date };
+    const boundary = 'xcshiftapp' + randomHex(12);
+    const metadata = { name, mimeType: 'application/json', ...(existing ? {} : { parents: [monthFolder] }) };
+    const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(perDatePayload) + '\r\n--' + boundary + '--';
+    const endpoint = existing
+      ? 'https://www.googleapis.com/upload/drive/v3/files/' + existing + '?uploadType=multipart&fields=id,name,modifiedTime'
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
+    const saved = await driveRequest(accessToken, endpoint, { method: existing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body });
+    for (const duplicate of existingFiles.slice(1)) await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + duplicate.id, { method: 'DELETE' });
+    writtenDates.push(date);
+  }
+
+  // The index is the complete archive manifest used by the full-archive restore.
+  const indexPayload = { ...mergedPayload, backupDate: '', cloudBackupDate: '', backupIndex: true };
   const boundary = 'xcshiftapp' + randomHex(12);
-  const metadata = { name: BACKUP_NAME, mimeType: 'application/json', ...(existing ? {} : { parents: [folder] }) };
-  const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ ...payload, cloudBackupAt: new Date().toISOString(), backupFormat: 1 }) + '\r\n--' + boundary + '--';
-  const endpoint = existing
-    ? 'https://www.googleapis.com/upload/drive/v3/files/' + existing + '?uploadType=multipart&fields=id,name,modifiedTime'
+  const indexMetadata = { name: BACKUP_INDEX_NAME, mimeType: 'application/json', ...(indexFile ? {} : { parents: [root] }) };
+  const indexBody = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(indexMetadata) + '\r\n--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(indexPayload) + '\r\n--' + boundary + '--';
+  const indexEndpoint = indexFile
+    ? 'https://www.googleapis.com/upload/drive/v3/files/' + indexFile.id + '?uploadType=multipart&fields=id,name,modifiedTime'
     : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
-  return driveRequest(accessToken, endpoint, { method: existing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body });
+  const savedIndex = await driveRequest(accessToken, indexEndpoint, { method: indexFile ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: indexBody });
+  return { ...savedIndex, backupDate: '', backupFileName: BACKUP_INDEX_NAME, backupCount: writtenDates.length, backupDates: writtenDates, folderPath: BACKUP_FOLDER };
+}
+async function listBackupFiles(accessToken) {
+  const q = `name contains '${BACKUP_PREFIX}' and trashed = false`;
+  let pageToken = '', files = [];
+  do {
+    const page = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=nextPageToken,files(id,name,modifiedTime,mimeType)&pageSize=1000&orderBy=name desc' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
+    files = files.concat(page.files || []);
+    pageToken = page.nextPageToken || '';
+  } while (pageToken && files.length < 10000);
+  return files.filter(f => f.name?.startsWith(BACKUP_PREFIX) && f.name.endsWith('.json'));
+}
+async function listBackupDates(accessToken) {
+  const files = await listBackupFiles(accessToken);
+  return [...new Set(files.map(f => f.name.slice(BACKUP_PREFIX.length, -5)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().reverse();
+}
+async function downloadBackup(accessToken, requestedDate = '') {
+  const files = await listBackupFiles(accessToken);
+  let file;
+  if (requestedDate) {
+    const expectedName = `${BACKUP_PREFIX}${requestedDate}.json`;
+    file = files.filter(f => f.name === expectedName).sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0];
+    if (!file) throw new Error(`No Google Drive backup was found for ${requestedDate}.`);
+  } else {
+    const root = await findOrCreateFolder(accessToken, BACKUP_FOLDER);
+    const q = `name = '${BACKUP_INDEX_NAME}' and '${root}' in parents and trashed = false`;
+    const index = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&pageSize=10');
+    file = index.files?.sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0];
+    if (!file) file = files.sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)) || String(b.name).localeCompare(String(a.name)))[0];
+    if (!file) {
+      const legacyQ = `name = 'XC-ShiftApp-Backup.json' and trashed = false`;
+      const legacy = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(legacyQ) + '&fields=files(id,name,modifiedTime)&pageSize=10&orderBy=modifiedTime desc');
+      file = legacy.files?.[0];
+    }
+  }
+  if (!file) throw new Error('No XC ShiftApp cloud archive backup was found in this Google Drive account.');
+  const payload = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media');
+  if (!payload || payload.appId !== APP_ID || !payload.shift || !Array.isArray(payload.archivedShifts)) throw new Error('The Google Drive file is not a valid XC ShiftApp archive backup.');
+  return { backup: payload, modifiedTime: file.modifiedTime || payload.cloudBackupAt || null, backupFileName: file.name || '', backupDate: requestedDate || payload.backupDate || payload.cloudBackupDate || '' };
 }
 
-async function downloadBackup(accessToken) {
-  const q = `name = '${BACKUP_NAME}' and trashed = false`;
-  const found = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&pageSize=10&orderBy=modifiedTime desc');
-  const file = found.files?.[0];
-  if (!file) throw new Error('No XC ShiftApp cloud backup was found in this Google Drive account.');
-  const payload = await driveRequest(accessToken, 'https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media');
-  if (!payload || payload.appId !== APP_ID || !payload.shift || !Array.isArray(payload.entries) || !Array.isArray(payload.trains)) throw new Error('The Google Drive file is not a valid XC ShiftApp diary backup.');
-  return { backup: payload, modifiedTime: file.modifiedTime || payload.cloudBackupAt || null };
-}
 
 function requireAppOrigin(request, env) {
   const origin = request.headers.get('Origin');
@@ -218,7 +354,7 @@ export default {
       }
     }
 
-    if (url.pathname.startsWith('/auth/') || ['/auth/exchange', '/backup', '/restore', '/status', '/disconnect'].includes(url.pathname)) {
+    if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/stations/') || ['/auth/exchange', '/backup', '/restore', '/backups', '/status', '/disconnect'].includes(url.pathname)) {
       if (!requireAppOrigin(request, env)) return json({ error: 'Origin not allowed.' }, 403, env.ALLOWED_ORIGIN || '*');
     }
 
@@ -252,12 +388,25 @@ export default {
         const payload = await request.json();
         if (!payload || payload.appId !== APP_ID || !payload.shift || !Array.isArray(payload.entries) || !Array.isArray(payload.trains)) throw new Error('The submitted file is not a valid XC ShiftApp diary backup.');
         const accessToken = await getGoogleAccessToken(sub, env);
-        await uploadBackup(accessToken, payload);
+        const savedFile = await uploadBackup(accessToken, payload);
         const lastBackupAt = new Date().toISOString();
         await env.TOKENS.put('lastBackup:' + sub, lastBackupAt);
-        return json({ ok: true, lastBackupAt }, 200, env.ALLOWED_ORIGIN);
+        return json({ ok: true, lastBackupAt, backupDate: savedFile.backupDate, backupFileName: savedFile.name, folderPath: savedFile.folderPath }, 200, env.ALLOWED_ORIGIN);
       } catch (error) {
         const message = error.message || 'Backup failed.';
+        const authFailure = /authorisation|refresh token|invalid_grant|session expired/i.test(message);
+        return json({ error: message }, authFailure ? 401 : 500, env.ALLOWED_ORIGIN);
+      }
+    }
+
+    if (url.pathname === '/backups' && request.method === 'GET') {
+      try {
+        const sub = await sessionUser(request, env);
+        const accessToken = await getGoogleAccessToken(sub, env);
+        const dates = await listBackupDates(accessToken);
+        return json({ dates }, 200, env.ALLOWED_ORIGIN);
+      } catch (error) {
+        const message = error.message || 'Could not list Google Drive backups.';
         const authFailure = /authorisation|refresh token|invalid_grant|session expired/i.test(message);
         return json({ error: message }, authFailure ? 401 : 500, env.ALLOWED_ORIGIN);
       }
@@ -267,7 +416,9 @@ export default {
       try {
         const sub = await sessionUser(request, env);
         const accessToken = await getGoogleAccessToken(sub, env);
-        const result = await downloadBackup(accessToken);
+        const requestedDate = url.searchParams.get('date');
+        if (requestedDate && !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) throw new Error('Choose a valid backup date.');
+        const result = await downloadBackup(accessToken, requestedDate);
         return json(result, 200, env.ALLOWED_ORIGIN);
       } catch (error) {
         const message = error.message || 'Cloud restore failed.';
@@ -292,6 +443,59 @@ export default {
         await env.TOKENS.delete('session:' + await hash((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()));
         return json({ ok: true }, 200, env.ALLOWED_ORIGIN);
       } catch (error) { return json({ error: error.message }, 401, env.ALLOWED_ORIGIN); }
+    }
+
+
+    // National Rail Stations API proxy. The API key stays in a Worker Secret.
+    if (url.pathname.startsWith('/stations/') && request.method === 'GET') {
+      try {
+        const crs = url.pathname.slice('/stations/'.length).trim().toUpperCase();
+        if (!/^[A-Z0-9]{3}$/.test(crs)) return json({ error: 'A valid three-character station CRS code is required.' }, 400, env.ALLOWED_ORIGIN);
+        if (!env.NATIONAL_RAIL_STATIONS_API_KEY) return json({ error: 'National Rail Stations API key is not configured in this Worker.' }, 503, env.ALLOWED_ORIGIN);
+
+        const cacheKey = new Request(new URL('/__cache/national-rail-station/' + crs, url.origin).toString(), { method: 'GET' });
+        const cache = caches.default;
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const headers = new Headers(cached.headers);
+          headers.set('Access-Control-Allow-Origin', env.ALLOWED_ORIGIN);
+          headers.set('Vary', 'Origin');
+          return new Response(cached.body, { status: cached.status, headers });
+        }
+
+        const upstreamUrl = 'https://api1.raildata.org.uk/1010-nationalrail-knowledgebase-stations-feed-_json_---production5_0/stations/' + crs.toLowerCase();
+        const upstream = await fetch(upstreamUrl, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'x-apikey': env.NATIONAL_RAIL_STATIONS_API_KEY
+          }
+        });
+        const raw = await upstream.text();
+        if (!upstream.ok) {
+          let detail = raw.slice(0, 400);
+          try { const parsed = JSON.parse(raw); detail = parsed.message || parsed.error || detail; } catch {}
+          return json({ error: 'National Rail Stations API returned HTTP ' + upstream.status + '.', detail }, upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status, env.ALLOWED_ORIGIN);
+        }
+
+        let data;
+        try { data = JSON.parse(raw); }
+        catch { return json({ error: 'National Rail Stations API returned invalid JSON.' }, 502, env.ALLOWED_ORIGIN); }
+
+        const headers = new Headers({
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+          'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN,
+          'Access-Control-Allow-Methods': 'GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Vary': 'Origin'
+        });
+        const response = new Response(JSON.stringify(data), { status: 200, headers });
+        await cache.put(cacheKey, response.clone());
+        return response;
+      } catch (error) {
+        return json({ error: error.message || 'Could not retrieve station facilities.' }, 502, env.ALLOWED_ORIGIN);
+      }
     }
 
     return json({ error: 'Not found.' }, 404, origin);
