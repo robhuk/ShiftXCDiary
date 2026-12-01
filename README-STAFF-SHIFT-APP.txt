@@ -160,3 +160,5 @@ Version 1.3.300 – Location map layout
 - Moved zoom buttons, map type selector, OpenRailwayMap layer toggles, search radius, result limit and search field below the map frame.
 - Added a full-screen map view with a prominent close button; Escape closes full-screen mode before closing the location page.
 - Retained all three location finders, map layers, GPS, numbered pins, drag-to-pan and + / − only zoom controls.
+
+Version 1.3.332: Station Lookup now includes a Station Facilities view using the National Rail Stations API specification supplied by the user. Facility categories include toilets/changing, accessibility, lifts, ticket facilities, waiting facilities, station facilities, staff assistance/help, platform facilities, cycling, transport links, car parks and drop-off/pick-up. Live departures remain provided by Traini. Station facilities require an internet connection and authorised access to the National Rail Stations API; API access errors are shown in the app.
