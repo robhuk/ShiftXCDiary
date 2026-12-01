@@ -61,6 +61,15 @@ function facilityTextRow(label,value){
  const v=Array.isArray(value)?value.filter(Boolean).join(', '):plain(value);
  return v?`<div class="station-facility-row"><b>${esc(label)}</b><span>${esc(v)}</span></div>`:'';
 }
+function replacementBusDeparture(bus){
+ if(!bus||typeof bus!=='object')return '';
+ const candidates=[bus.departurePoint,bus.boardingPoint,bus.pickUpPoint,bus.pickupPoint,bus.busStop,bus.stopName,bus.stand,bus.location,bus.departure?.location,bus.departure?.point,bus.boarding?.location,bus.pickup?.location];
+ for(const candidate of candidates){
+  const value=Array.isArray(candidate)?candidate.filter(Boolean).join(', '):plain(candidate);
+  if(value)return value;
+ }
+ return '';
+}
 function facilitySection(title,rows){
  const body=rows.filter(Boolean).join('');
  return body?`<section class="station-facility-section"><h4>${esc(title)}</h4>${body}</section>`:'';
@@ -76,7 +85,8 @@ function renderFacilities(){
   const sections=[];
   const replacementBus=s.transportLinks?.replacementBus;
   const replacementBusAvailable=replacementBus===true||replacementBus?.available===true;
-  replacementBusBadge=replacementBusAvailable?'<span class="station-replacement-bus-badge">🚌 Replacement bus</span>':'';
+  const replacementBusDeparture=replacementBusDeparture(replacementBus);
+  replacementBusBadge=replacementBusAvailable?`<span class="station-replacement-bus-badge">🚌 Replacement bus · ${replacementBusDeparture?`Leaves from: ${esc(replacementBusDeparture)}`:'Boarding point not specified'}</span>`:'';
   const toilets=s.toiletsAndChanging||{};
   sections.push(facilitySection('🚻 Toilets & changing',[
    facilityRow('Toilets',toilets.toilets),facilityTextRow('Accessible toilets',yesNo(toilets.toilets?.accessibleToiletsAvailable)),
