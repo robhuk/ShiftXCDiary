@@ -4,43 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Railway Incident Statement Builder</title>
+<link rel="stylesheet" href="style.css?v=1.3.375">
 <style>
-:root{--xc:#C8102E;--gold:#ffe58a;--blue:#0755EF;--deep:#061B50;--deep2:#0A255A;--ink:#15213A;--muted:#61718A;--paper:#fff;--line:#dbe3ef}
-*{box-sizing:border-box}
-html{min-height:100%;background:var(--deep)}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#13346C 0,#081D4A 43%,#06132D 100%);color:#fff;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:linear-gradient(110deg,#061B50 0%,#0D2A65 62%,#C8102E 100%);color:white;padding:22px max(18px,calc((100vw - 980px)/2));border-bottom:3px solid var(--blue);box-shadow:0 4px 18px #0006}
-.builder-header{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.back-link{display:inline-block;color:white;border:1px solid #ffffff99;border-radius:8px;padding:8px 11px;text-decoration:none;font-size:.86rem;font-weight:650;white-space:nowrap}
-.back-link:focus{outline:2px solid white;outline-offset:3px}
-header h1{font-size:1.35rem;margin:0 0 4px}header p{margin:0;font-size:.9rem;opacity:.92}
-main{max-width:980px;margin:22px auto;padding:0 14px 40px}
-.notice{background:#fff8df;border:1px solid #f0d477;border-left:5px solid #FDB913;color:#493b12;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:.9rem}
-.card{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 4px 14px #0002}
-h2{font-size:1.08rem;margin:0 0 14px;color:var(--xc)}h3{font-size:.98rem;margin:12px 0;color:var(--deep)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-label{display:block;font-weight:700;font-size:.88rem;margin-bottom:5px;color:var(--deep)}
-input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:11px;font:inherit;background:#fff;color:var(--ink);box-shadow:0 1px 2px #061b500d}
-input:focus,select:focus,textarea:focus{outline:2px solid #0755EF35;border-color:var(--blue)}
-textarea{min-height:110px;resize:both;overflow:auto;line-height:1.55;transition:min-height .12s ease}
-textarea::placeholder{color:#8490a3}
-.small textarea{min-height:80px}
-.field{min-width:0}.full{grid-column:1/-1}.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
-button{border:0;border-radius:9px;padding:11px 15px;font:700 .92rem system-ui;cursor:pointer;transition:filter .15s,transform .15s}
-button:active{transform:translateY(1px)}button:hover{filter:brightness(.96)}
-.primary{background:var(--xc);color:white}.secondary{background:#e8eef8;color:var(--deep);border:1px solid #d5deec}.gold{background:var(--gold);color:#251c0b}.danger{background:#f9e4e7;color:#8c1831}
-.actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
-.checks{display:flex;flex-wrap:wrap;gap:12px}.checks label{font-weight:550;display:flex;align-items:center;gap:6px;color:var(--ink)}.checks input{width:auto;accent-color:var(--xc)}
-.statement{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-left:4px solid var(--xc);border-radius:10px;padding:16px;background:#f8fafd;min-height:170px;color:var(--ink);font-family:Georgia,serif}
-footer{color:#c7d4e9;font-size:.8rem;text-align:center;padding:15px}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:14px}header{padding:18px}.builder-header{align-items:flex-start;flex-direction:column}.back-link{align-self:flex-start}textarea{min-height:120px;resize:vertical}}
-@media print{body{background:white;color:#111}header,.notice,.no-print,form,.actions,footer{display:none!important}main{max-width:none;margin:0;padding:0}.card{border:0;box-shadow:none;padding:0}.statement{border:0;padding:0;background:white;color:#111}.print-title{display:block!important}}
+.incident-wrap{max-width:760px;margin:0 auto;padding:10px 13px 30px}
+.incident-top{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.incident-top a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:auto;margin:0}
+.incident-title{background:linear-gradient(110deg,#061B50 0%,#0D2A65 62%,#C8102E 100%);border-bottom:3px solid #0755EF;color:#fff;border-radius:12px;padding:13px 16px;font-size:20px;font-weight:850;margin:10px 0 14px;box-shadow:0 3px 12px #0002}
+.incident-wrap .notice{background:#fff8df;border:1px solid #f0d477;border-left:5px solid #FDB913;color:#493b12;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.88rem}
+.incident-wrap .card{background:#fff;color:#15213A;border:1px solid #e7e1e5;border-radius:17px;padding:17px;margin:0 0 14px;box-shadow:0 7px 22px #00000012}
+.incident-wrap h2{font-size:17px;font-weight:850;margin:0 0 13px;letter-spacing:-.25px;color:#C8102E}
+.incident-wrap h3{font-size:15px;font-weight:800;margin:14px 0 9px;color:#061B50}
+.incident-wrap .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.incident-wrap .field{min-width:0}
+.incident-wrap .full{grid-column:1/-1}
+.incident-wrap label{display:block;font-size:13px;font-weight:750;color:#4c4149;margin:0 0 5px}
+.incident-wrap input,.incident-wrap select,.incident-wrap textarea{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid #cfc6cd;border-radius:10px;background:#fff;color:#15213A;font:inherit;font-size:16px;font-weight:400;min-width:0;box-shadow:inset 0 1px 2px #00008}
+.incident-wrap label>input,.incident-wrap label>select,.incident-wrap label>textarea{font-weight:400}
+.incident-wrap textarea{min-height:110px;resize:both;overflow:auto;line-height:1.5}
+.incident-wrap input:focus,.incident-wrap textarea:focus,.incident-wrap select:focus{outline:2px solid #e8a0bd;border-color:#C8102E}
+.incident-wrap textarea::placeholder{color:#8490a3}
+.incident-wrap .hint{font-size:12px;color:#61718A;margin-top:4px}
+.incident-wrap button{border:0;border-radius:11px;padding:12px 15px;font:800 14px system-ui;cursor:pointer;min-height:44px}
+.incident-wrap .primary{background:linear-gradient(105deg,#C8102E,#0745D0 65%,#0755EF);color:#fff;box-shadow:0 3px 9px #C8102E26}
+.incident-wrap .secondary{background:#EDF3FF;color:#C8102E;border:1px solid #D7E1F2}
+.incident-wrap .gold{background:#ffe58a;color:#251c0b}
+.incident-wrap .danger{background:#fff0f2;color:#a40024;border:1px solid #f1c5cd}
+.incident-wrap .actions{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+.incident-wrap .checks{display:flex;flex-wrap:wrap;gap:12px}
+.incident-wrap .checks label{display:flex;align-items:center;gap:7px;font-weight:550;color:#15213A;margin:2px 0}
+.incident-wrap .checks input{width:20px;height:20px;margin:0;accent-color:#C8102E}
+.incident-wrap .statement{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e7e1e5;border-left:4px solid #0755EF;border-radius:12px;padding:16px;background:#f8fafd;min-height:170px;color:#15213A;font-family:Georgia,serif}
+.incident-wrap footer{color:#61718A;font-size:.8rem;text-align:center;padding:15px}
+@media(max-width:650px){.incident-wrap{padding:10px 10px 26px}.incident-wrap .grid{grid-template-columns:1fr}.incident-wrap .full{grid-column:auto}.incident-wrap .card{padding:14px}.incident-wrap textarea{min-height:120px;resize:vertical}}
+@media print{body{background:white;color:#111}.staff-banner,.incident-top,.incident-wrap .notice,.no-print,.incident-wrap form,.incident-wrap .actions,.incident-wrap footer{display:none!important}.incident-wrap{max-width:none;margin:0;padding:0}.incident-wrap .card{border:0;box-shadow:none;padding:0}.incident-wrap .statement{border:0;padding:0;background:white;color:#111}.print-title{display:block!important}}
 .print-title{display:none}
 </style>
 </head>
 <body>
-<header class="builder-header"><div><h1>🚔 Railway Incident Statement Builder</h1><p>For railway incident reports and statements for BTP / Police · MG11-style format</p></div><a class="back-link no-print" href="./">← Back to Staff Shift App</a></header>
-<main>
+<header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt=""></header>
+<div class="incident-wrap">
+<div class="incident-top no-print"><a class="secondary" href="index.html">← Main menu</a></div>
+<div class="incident-title">🚔 Railway Incident Statement Builder</div>
+<main style="max-width:none;margin:0;padding:0">
 <div class="notice"><strong>This is a railway statement builder, not an official police MG11 form.</strong> Review every sentence for accuracy before signing or sending. This tool does not provide legal advice. Only include information you are authorised to record and share.</div>
 <form id="builder">
 <section class="card">
@@ -240,4 +245,5 @@ $('clear').onclick=()=>{if(!confirm('Clear all fields and incident-specific answ
 document.querySelectorAll('#builder input,#builder select,#builder textarea').forEach(el=>el.addEventListener('input',generate));
 renderSpecificPrompts();generate();
 </script>
+</div>
 </body></html>
