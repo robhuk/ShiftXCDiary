@@ -19,7 +19,7 @@
     <button type="button" data-app-nav="shiftActions">⚡ Shift actions</button>
     <button type="button" data-app-nav="archivePanel">📁 Archive / calendar / search</button>
     <button type="button" data-app-nav="shiftToolsReference">🧭 Shift tools / reference</button>
-    <button type="button" data-app-nav="btpSmsGenerator">👮🏻‍♂️📱 Text 61016</button>
+    <button type="button" data-app-nav="btpSmsGenerator">👮 Text BTP — 61016</button>
     <button type="button" data-app-nav="appSettings">⚙️ App settings</button>
     <button type="button" data-app-nav="refreshApp">🔄 Refresh app</button>
   </nav>
@@ -104,6 +104,9 @@
   <details class="useful-category"><summary>📖 Railway Reference Tools</summary><div class="useful-link-list"><button type="button" class="secondary full" id="usefulStationLookup">🔎 Open Station Lookup</button><button type="button" class="secondary full" id="usefulHeadcodeLookup">🚆 Open Headcode Lookup</button><button type="button" class="secondary full" id="usefulTrainsNearMe">📡 Open Trains Near Me</button></div></details>
   <details class="useful-category"><summary>☎️ Emergency &amp; Contacts</summary><div class="useful-link-list">
     <button type="button" class="secondary full" id="openBtpSmsGenerator">🚔 Text British Transport Police — 61016</button>
+    <p class="muted">Saved Control contacts are stored on this device. Tap a number to call.</p>
+    <section class="control-contact-group"><h3>CrossCountry Control</h3><div id="xcControlContacts" class="saved-control-contacts"></div></section>
+    <section class="control-contact-group"><h3>Route Control</h3><div id="routeControlContacts" class="saved-control-contacts"></div></section>
   </div></details>
 </dialog>
 <dialog id="btpSmsGeneratorDialog" class="confirm-dialog btp-sms-dialog">
