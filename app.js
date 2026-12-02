@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.345', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.346', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -1243,4 +1243,19 @@ window.addEventListener('storage',event=>{if(event.key===CUSTOMER_SERVICE_STORE)
  field.addEventListener('change',renderShiftDetailsSummary);
 });
 renderShiftDetailsSummary();
+})();
+
+
+// Standalone headcode lookup in Shift Tools / Reference.
+(()=>{
+ const $id=id=>document.getElementById(id);
+ const open=$id('openHeadcodeLookup'),dialog=$id('headcodeLookupDialog'),form=$id('headcodeLookupForm');
+ if(!open||!dialog||!form)return;
+ const input=$id('headcodeLookupInput'),date=$id('headcodeLookupDate'),results=$id('headcodeLookupResults'),submit=$id('headcodeLookupSubmit');
+ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ open.addEventListener('click',()=>{date.value=today();results.textContent='';dialog.showModal();input.focus()});
+ $id('headcodeLookupClose')?.addEventListener('click',()=>dialog.close());
+ input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
+ form.addEventListener('submit',async e=>{e.preventDefault();const code=input.value.trim().toUpperCase();if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){results.textContent='Enter a valid headcode, for example 1V50.';return}submit.disabled=true;submit.textContent='⏳ Searching…';results.textContent='Checking live service information…';try{const q=new URLSearchParams({headcode:code,date:date.value||today()});const response=await fetch(`https://api.traini.ac/v1/train?${q}`,{method:'GET',mode:'cors',credentials:'omit'});const payload=await response.json();if(!response.ok||payload?.type==='error')throw new Error(payload?.error?.message||`Traini returned ${response.status}`);const runs=(Array.isArray(payload.data)?payload.data:[]).filter(x=>String(x?.train?.headcode||'').toUpperCase()===code);if(!runs.length){results.textContent=`No service found for ${code} on ${date.value||today()}.`;return}results.innerHTML=runs.map(run=>{const origin=run.origin?.name||run.origin?.crs||'Unknown origin',dest=run.destination?.name||run.destination?.crs||'Unknown destination',progress=run.progress||{},report=progress.last_report||{},raw=report.delay_minutes,delay=raw===null||raw===undefined||raw===''?null:Number(raw);let status=progress.type==='cancelled'?'Cancelled':progress.type==='not_started'?'Not started':progress.type==='finished'?'Finished':progress.type==='running'?(delay===null?'Running':delay>0?`Delayed · ${delay} min late`:delay<0?`Early · ${Math.abs(delay)} min`:'On time'):'Status unavailable';const location=report.location?.name||report.location?.crs||'';return `<article class="entry"><strong>${safe(code)} · ${safe(run.train?.operator?.name||run.train?.operator?.code||'Train service')}</strong><p>${safe(origin)} → ${safe(dest)}</p><p><strong>${safe(status)}</strong>${location?` · Current location: ${safe(location)}`:''}</p><small>${safe(run.run_date||date.value)}</small></article>`}).join('')}catch(err){results.textContent=`Headcode lookup failed: ${err.message||'Unable to retrieve service information'}. Check your connection and try again.`}finally{submit.disabled=false;submit.textContent='🔎 Look up service'}});
 })();
