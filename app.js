@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.354', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.364', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -1222,13 +1222,21 @@ function openPrintPreview(sourceSnapshot=null){
  frame.onload=()=>{try{frame.contentWindow.focus();frame.contentWindow.print();status('Print preview opened. Choose Save as PDF or Print.')}catch(err){status('PDF preview is ready. Use the browser Share or Print option.')}};
 }
 
-async function checkForUpdates(reg){
- try{const last=Number(localStorage.getItem(UPDATE_CHECK_KEY)||0), now=Date.now();if(now-last<24*60*60*1000)return;await reg.update();localStorage.setItem(UPDATE_CHECK_KEY,String(now));status('App update check completed.');}catch(err){console.warn('Update check failed',err)}
+async function checkForUpdates(reg,force=false){
+ try{const last=Number(localStorage.getItem(UPDATE_CHECK_KEY)||0), now=Date.now();if(!force&&now-last<12*60*60*1000)return;await reg.update();localStorage.setItem(UPDATE_CHECK_KEY,String(now));}catch(err){console.warn('Update check failed',err)}
 }
 if('serviceWorker'in navigator)window.addEventListener('load',async()=>{
- try{const reg=await navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'});await checkForUpdates(reg);
-  window.setInterval(()=>checkForUpdates(reg),24*60*60*1000);
+ try{
+  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.365',{updateViaCache:'none'});
+  // Always check the deployed service-worker script on app launch; do not let an old
+  // 12-hour throttle prevent a newly published build from being discovered.
+  await checkForUpdates(reg,true);
+  window.setInterval(()=>checkForUpdates(reg),12*60*60*1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForUpdates(reg)});
+  let reloadingForController=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(reloadingForController)return;reloadingForController=true;window.location.reload();
+  });
  }catch(err){console.warn('Service worker registration failed',err)}
 });
 load();
