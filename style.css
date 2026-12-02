@@ -1231,3 +1231,16 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .hot-what-section p{margin:8px 0;line-height:1.45}
 .hot-what-section .notice{padding:11px;border-radius:8px;background:#fff4d2;color:#473700}
 @media(max-width:480px){.saved-control-contact{align-items:flex-start}.saved-control-contact .danger{padding:8px 10px}.useful-links-dialog,.hot-what-dialog{padding:14px}}
+
+/* Trains Near Me: clear operator, last-location and delay status panels */
+.trains-near-me-route{font-weight:800;font-size:15px!important;margin:8px 0!important}
+.trains-near-me-info-box{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:9px;margin-top:8px;border:1px solid transparent;overflow-wrap:anywhere}
+.trains-near-me-box-label{font-size:10px;font-weight:900;letter-spacing:.045em;opacity:.85}
+.trains-near-me-info-box strong{font-size:15px;line-height:1.3}
+.trains-near-me-info-box small{font-size:12px}
+.trains-near-me-info-box.operator{background:#e8eefb;border-color:#b9c9ed;color:#17366f}
+.trains-near-me-info-box.location{background:#e5f3f7;border-color:#afd5df;color:#12495a}
+.trains-near-me-info-box.delay.green{background:#e4f4e8;border-color:#9bcdaa;color:#145c2b}
+.trains-near-me-info-box.delay.amber{background:#fff2cc;border-color:#e6c45e;color:#765000}
+.trains-near-me-info-box.delay.red{background:#fde5e5;border:2px solid #c62828;color:#8c1515}
+.trains-near-me-info-box.delay.unknown{background:#f0f0f0;border-color:#ccc;color:#444}
