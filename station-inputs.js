@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const IDS=new Set(['trainRouteFrom','trainRouteTo','incidentLocation','editIncidentLocation','passengerLocation','editPassengerLocation','fullStandingStation','propertyLocation','ticketStation1','ticketStation2','incidentTrainLocation','originDestination','startEndLocation','tmLocation','platform']);
+const IDS=new Set(['trainRouteFrom','trainRouteTo','incidentLocation','editIncidentLocation','passengerLocation','editPassengerLocation','tallyStation','fullStandingStation','propertyLocation','ticketStation1','ticketStation2','incidentTrainLocation','originDestination','startEndLocation','tmLocation','platform']);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stations=[],ready=false,active=null,lastFocused=null,items=[],highlight=-1,popup=null;
 (async()=>{try{const r=await fetch('./stations.json');if(!r.ok)throw Error();const d=await r.json();stations=Array.isArray(d)?d.filter(x=>x&&x.name&&x.code):[];ready=true;if(lastFocused&&document.activeElement===lastFocused)show(lastFocused)}catch(e){ready=false}})();
