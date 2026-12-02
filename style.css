@@ -1151,3 +1151,14 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 #amendedWorkingsDialog::backdrop { background:rgba(15,23,42,.58); }
 #amendedWorkingsDialog textarea { width:100%; min-height:145px; resize:vertical; }
 .station-replacement-bus-badge { display:inline-flex; align-items:center; margin-left:8px; padding:3px 9px; border-radius:999px; background:#fff0c2; color:#754600; font-size:.78em; font-weight:800; vertical-align:middle; white-space:nowrap; }
+
+/* Headcode lookup: tappable service summaries and full-detail dialog. */
+.headcode-run-card{display:block;width:100%;text-align:left;cursor:pointer;color:inherit;background:var(--card,#fff);border:1px solid var(--border,#ddd);margin:8px 0;padding:12px;border-radius:12px;font:inherit}
+.headcode-run-card:focus-visible{outline:3px solid var(--accent,#a50034);outline-offset:2px}
+#headcodeDetailDialog{max-height:88vh;overflow:auto}
+#headcodeDetailContent .entry{margin:10px 0}
+.headcode-detail-list{margin:8px 0}
+.headcode-detail-list>div{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--border,#ddd)}
+.headcode-detail-list dt{font-weight:700}
+.headcode-detail-list dd{margin:0;overflow-wrap:anywhere}
+.headcode-detail-list ul{margin:4px 0;padding-left:20px}
