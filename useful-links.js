@@ -14,48 +14,6 @@
  $('openEmergencyCallReminder')?.addEventListener('click',()=>open(emergency));
  $('emergencyCallReminderClose')?.addEventListener('click',()=>emergency?.close());
 
- const rulesDialog=$('rulesExpiryDialog'),rulesStoreKey='uk.co.crosscountry.shiftapp.rulesExpiry.v1';
- const rulesFields={rules:'rulesExamDate',pts:'ptsExamDate'};
- const parseDmy=value=>{const m=String(value||'').trim().match(/^(\d{2})\/(\d{2})\/(\d{2})$/);if(!m)return null;const day=Number(m[1]),month=Number(m[2]),year=2000+Number(m[3]);const date=new Date(year,month-1,day,12);return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day?date:null};
- const formatDmy=date=>date.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});
- const expiryFor=date=>{const year=date.getFullYear()+2,month=date.getMonth(),day=date.getDate();const lastDay=new Date(year,month+1,0).getDate();return new Date(year,month,Math.min(day,lastDay),12)};
- const renderExpiry=(key)=>{const input=$(rulesFields[key]),out=$(key==='rules'?'rulesExamResult':'ptsExamResult');if(!input||!out)return;const raw=input.value.trim();if(!raw){out.textContent='Enter your last '+(key==='rules'?'Rules exam':'PTS assessment')+' date.';out.className='rules-expiry-result';return}const taken=parseDmy(raw);if(!taken){out.textContent='Enter a valid date in DD/MM/YY format.';out.className='rules-expiry-result expired';return}const expiry=expiryFor(taken),today=new Date(),todayNoon=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12),days=Math.ceil((expiry-todayNoon)/86400000);out.className='rules-expiry-result '+(days<0?'expired':days<=90?'expiring':'current');out.innerHTML='<strong>Expiry date: '+formatDmy(expiry)+'</strong><span>'+(days<0?'Expired '+Math.abs(days)+' days ago':days===0?'Expires today':days+' days remaining')+'</span>'};
- const loadRulesDates=()=>{try{const saved=JSON.parse(localStorage.getItem(rulesStoreKey)||'{}');$(rulesFields.rules).value=saved.rules||'';$(rulesFields.pts).value=saved.pts||''}catch{}};
- $('openRulesExpiry')?.addEventListener('click',()=>{loadRulesDates();renderExpiry('rules');renderExpiry('pts');open(rulesDialog)});
- $('rulesExpiryClose')?.addEventListener('click',()=>rulesDialog?.close());
- Object.entries(rulesFields).forEach(([key,id])=>$(id)?.addEventListener('input',()=>{const el=$(id);el.value=el.value.replace(/[^0-9/]/g,'').slice(0,8);renderExpiry(key)}));
- $('rulesExpirySave')?.addEventListener('click',()=>{let invalid=false;for(const [key,id] of Object.entries(rulesFields)){const value=$(id).value.trim();if(value&&!parseDmy(value)){renderExpiry(key);invalid=true}}if(invalid){$('rulesExpiryStatus').textContent='Please correct the invalid date(s) before saving.';return}const value={rules:$('rulesExamDate').value.trim(),pts:$('ptsExamDate').value.trim()};localStorage.setItem(rulesStoreKey,JSON.stringify(value));$('rulesExpiryStatus').textContent='Rules and PTS dates saved on this device.';renderExpiry('rules');renderExpiry('pts')});
- $('rulesExpiryClear')?.addEventListener('click',()=>{if(!confirm('Clear both saved Rules and PTS dates?'))return;$('rulesExamDate').value='';$('ptsExamDate').value='';localStorage.removeItem(rulesStoreKey);renderExpiry('rules');renderExpiry('pts');$('rulesExpiryStatus').textContent='Saved dates cleared.';checkRulesExpiryAlerts()});
-
- // In-app reminders are independently dismissible at six and three months.
- // Dismissal is tied to the exact assessment date, so entering a new date resets it.
- const alertStoreKey='uk.co.crosscountry.shiftapp.rulesExpiryAlerts.v1';
- const addMonths=(date,months)=>{const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);const targetMonth=d.getMonth()+months;const last=new Date(d.getFullYear(),targetMonth+1,0).getDate();return new Date(d.getFullYear(),targetMonth,Math.min(d.getDate(),last),12)};
- const alertDialog=$('rulesExpiryAlertDialog');let pendingExpiryAlert=null;
- const getDismissals=()=>{try{return JSON.parse(localStorage.getItem(alertStoreKey)||'{}')}catch{return {}}};
- const checkRulesExpiryAlerts=()=>{
-  if(!alertDialog||alertDialog.open)return;
-  let saved={};try{saved=JSON.parse(localStorage.getItem(rulesStoreKey)||'{}')}catch{}
-  const today=new Date(),todayNoon=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12),dismissed=getDismissals(),due=[];
-  for(const key of ['rules','pts']){
-   const raw=String(saved[key]||'').trim(),taken=parseDmy(raw);if(!taken)continue;
-   const expiry=expiryFor(taken),remaining=Math.ceil((expiry-todayNoon)/86400000);if(remaining<0)continue;
-   const stage=expiry<=addMonths(todayNoon,3) ? '3m' : expiry<=addMonths(todayNoon,6) ? '6m' : '';
-   if(!stage)continue;
-   const id=key+'|'+raw+'|'+stage;if(dismissed[id])continue;
-   due.push({key,raw,stage,expiry,remaining,id});
-  }
-  if(!due.length)return;
-  due.sort((a,b)=>a.remaining-b.remaining);pendingExpiryAlert=due[0];
-  const label=pendingExpiryAlert.key==='rules'?'Rules exam':'PTS assessment',months=pendingExpiryAlert.stage==='3m'?'3 months':'6 months';
-  $('rulesExpiryAlertContent').innerHTML='<p><strong>'+label+'</strong> is approaching expiry.</p><p>Expiry date: <strong>'+formatDmy(pendingExpiryAlert.expiry)+'</strong></p><p>'+pendingExpiryAlert.remaining+' days remaining. This is your '+months+' reminder.</p><p class="muted">Check your current competency status with the relevant company records or training team.</p>';
-  alertDialog.showModal();
- };
- $('rulesExpiryAlertDismiss')?.addEventListener('click',()=>{if(pendingExpiryAlert){const d=getDismissals();d[pendingExpiryAlert.id]=true;localStorage.setItem(alertStoreKey,JSON.stringify(d));}alertDialog.close();pendingExpiryAlert=null;setTimeout(checkRulesExpiryAlerts,250);});
- $('rulesExpiryAlertView')?.addEventListener('click',()=>{alertDialog.close();pendingExpiryAlert=null;loadRulesDates();renderExpiry('rules');renderExpiry('pts');open(rulesDialog)});
- $('rulesExpirySave')?.addEventListener('click',()=>{setTimeout(checkRulesExpiryAlerts,0)});
- checkRulesExpiryAlerts();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRulesExpiryAlerts()});
 
  const btpDialog=$('btpSmsGeneratorDialog'),btpForm=$('btpSmsGeneratorForm');
  const btpFields=['btpSmsHeadcode','btpSmsOriginTime','btpSmsRoute','btpSmsNextTime','btpSmsNextStop','btpSmsLate','btpSmsLateMinutes','btpSmsIssue'];
