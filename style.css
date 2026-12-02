@@ -1182,3 +1182,13 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
  #headcodeDetailDialog{width:calc(100% - 16px);max-width:none;max-height:90dvh;overflow:auto}
  #headcodeDetailContent .entry{padding:10px;margin:8px 0}
 }
+/* Headcode full report: plain service summary, visible delay alert and compact timetable. */
+.headcode-live-alert{background:#fff2bf;border:2px solid #e2ad22;border-left:6px solid #e0a000;color:#543900;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.45}
+.headcode-live-alert>strong{display:block;font-size:13px;letter-spacing:.04em;margin-bottom:5px}
+.headcode-live-alert>div{margin-top:3px;overflow-wrap:anywhere}
+.headcode-plain-info>div{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.headcode-timetable-table{table-layout:auto;min-width:0}
+.headcode-timetable-table th{width:auto;white-space:nowrap}
+.headcode-timetable-table td{width:auto}
+.headcode-timetable-table th:first-child,.headcode-timetable-table td:first-child{text-align:center;width:28px}
+@media(max-width:600px){.headcode-timetable-table{font-size:12px}.headcode-timetable-table th,.headcode-timetable-table td{padding:7px 5px}.headcode-live-alert{font-size:13px;padding:10px}}
