@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.365', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.364', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -1227,7 +1227,7 @@ async function checkForUpdates(reg,force=false){
 }
 if('serviceWorker'in navigator)window.addEventListener('load',async()=>{
  try{
-  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.365',{updateViaCache:'none'});
+  const reg=await navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'});
   // Always check the deployed service-worker script on app launch; do not let an old
   // 12-hour throttle prevent a newly published build from being discovered.
   await checkForUpdates(reg,true);
