@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Railway Incident Statement Builder</title>
+<style>
+:root{--xc:#a50034;--gold:#e5b64b;--ink:#252525;--muted:#666;--paper:#fff;--bg:#f3f1ef;--line:#ded9d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--xc);color:white;padding:22px max(18px,calc((100vw - 980px)/2));}
+.builder-header{display:flex;align-items:center;justify-content:space-between;gap:14px}.back-link{display:inline-block;color:white;border:1px solid #ffffff99;border-radius:8px;padding:8px 11px;text-decoration:none;font-size:.86rem;font-weight:650;white-space:nowrap}.back-link:focus{outline:2px solid white;outline-offset:3px}
+header h1{font-size:1.35rem;margin:0 0 4px}header p{margin:0;font-size:.9rem;opacity:.92}
+main{max-width:980px;margin:22px auto;padding:0 14px 40px}
+.notice{background:#fff8e6;border:1px solid #e8d39b;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:.9rem}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #00000008}
+h2{font-size:1.08rem;margin:0 0 14px;color:var(--xc)}h3{font-size:.98rem;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:650;font-size:.88rem;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid #cfc9c5;border-radius:8px;padding:10px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:100px;resize:vertical} .small textarea{min-height:70px}
+.field{min-width:0}.full{grid-column:1/-1}.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+button{border:0;border-radius:9px;padding:11px 15px;font:650 .92rem system-ui;cursor:pointer}
+.primary{background:var(--xc);color:white}.secondary{background:#eee9e6;color:#282323}.gold{background:var(--gold);color:#251c0b}.danger{background:#f9e4e7;color:#8c1831}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.checks{display:flex;flex-wrap:wrap;gap:12px}.checks label{font-weight:500;display:flex;align-items:center;gap:6px}.checks input{width:auto}
+.statement{white-space:pre-wrap;border:1px solid var(--line);border-radius:9px;padding:16px;background:#fff;min-height:170px;font-family:Georgia,serif}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:15px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:14px}header{padding:18px}.builder-header{align-items:flex-start;flex-direction:column}.back-link{align-self:flex-start}}
+@media print{body{background:white}header,.notice,.no-print,form,.actions,footer{display:none!important}main{max-width:none;margin:0;padding:0}.card{border:0;box-shadow:none;padding:0}.statement{border:0;padding:0}.print-title{display:block!important}}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<header class="builder-header"><div><h1>🚔 Railway Incident Statement Builder</h1><p>For railway incident reports and statements for BTP / Police · MG11-style format</p></div><a class="back-link no-print" href="./">← Back to Staff Shift App</a></header>
+<main>
+<div class="notice"><strong>This is a railway statement builder, not an official police MG11 form.</strong> Review every sentence for accuracy before signing or sending. This tool does not provide legal advice. Only include information you are authorised to record and share.</div>
+<form id="builder">
+<section class="card">
+<h2>1. Train and incident information</h2>
+<div class="grid">
+<div class="field"><label for="date">Date of incident</label><input id="date" type="date"></div>
+<div class="field"><label for="time">Approximate time</label><input id="time" type="time"></div>
+<div class="field"><label for="headcode">Headcode</label><input id="headcode" maxlength="4" placeholder="e.g. 1V50" autocapitalize="characters"></div>
+<div class="field"><label for="formation">Train formation</label><select id="formation"><option value="">Select</option><option>Single Voyager – 4 car</option><option>Single Voyager – 5 car</option><option>Double Voyager – 8 car</option><option>Double Voyager – 9 car</option><option>Double Voyager – 10 car</option><option>Other / unknown</option></select></div>
+<div class="field"><label for="origin">Origin</label><input id="origin" placeholder="Starting station"></div>
+<div class="field"><label for="destination">Destination</label><input id="destination" placeholder="Terminus / destination"></div>
+<div class="field"><label for="location">Incident location</label><input id="location" placeholder="Station or between stations"></div>
+<div class="field"><label for="carriage">Carriage / area</label><input id="carriage" placeholder="e.g. Coach C, vestibule"></div>
+<div class="field full"><label for="incidentType">Incident type</label><select id="incidentType"><option value="">Select incident type</option><option>Assault on railway staff</option><option>Assault on passenger</option><option>Threatening or abusive behaviour</option><option>Public order incident</option><option>Fare evasion / ticket irregularity</option><option>Theft</option><option>Criminal damage</option><option>Intoxicated passenger</option><option>Harassment / sexual misconduct</option><option>Anti-social behaviour</option><option>Operational incident</option><option>Sporting event / football supporters</option><option>Overcrowding</option><option>Service disruption</option><option>Other</option></select></div>
+</div></section>
+
+<section class="card">
+<h2>2. Your account of events</h2>
+<div class="field"><label for="circumstances">How did you first become aware of the incident?</label><textarea id="circumstances" placeholder="Describe what you were doing, where you were and what first drew your attention to the incident."></textarea></div>
+<div class="field"><label for="account">Chronological account — what did you personally see and hear?</label><textarea id="account" style="min-height:190px" placeholder="Set out events in the order they happened. Include times where known, actions observed and exact words spoken in quotation marks where remembered. Use separate paragraphs for separate stages of the incident."></textarea></div>
+<div class="field"><label for="description">Description of person(s) involved</label><textarea id="description" placeholder="Record only relevant features you observed: approximate age, build, clothing, hair, distinguishing features and behaviour. Avoid assumptions."></textarea></div>
+<div class="field"><label for="actions">Actions taken by you or other staff</label><textarea id="actions" placeholder="Describe instructions given, assistance requested, intervention, safety measures and who took each action."></textarea></div>
+<div class="field"><label for="outcome">How did the incident conclude?</label><textarea id="outcome" placeholder="Describe what happened next, where the person(s) went, whether the service continued and any immediate outcome."></textarea></div>
+</section>
+
+<section class="card" id="specificCard">
+<h2>Incident-specific questions</h2>
+<p class="hint">These prompts change with the incident type selected above. Answer only what you personally observed, heard or did. Leave anything unknown blank.</p>
+<div id="specificPrompts"><p class="hint">Select an incident type to display relevant questions.</p></div>
+</section>
+
+<section class="card">
+<h2>3. Evidence and police involvement</h2>
+<div class="grid">
+<div class="field full"><label>Supporting evidence</label><div class="checks">
+<label><input type="checkbox" name="evidence" value="CCTV"> CCTV</label>
+<label><input type="checkbox" name="evidence" value="Photographs"> Photographs</label>
+<label><input type="checkbox" name="evidence" value="Body-worn video"> Body-worn video</label>
+<label><input type="checkbox" name="evidence" value="Audio recording"> Audio recording</label>
+<label><input type="checkbox" name="evidence" value="Other records"> Other records</label>
+</div></div>
+<div class="field"><label for="evidenceNotes">Evidence details / reference</label><textarea id="evidenceNotes" placeholder="Where evidence is held, reference numbers, whether preservation has been requested."></textarea></div>
+<div class="field"><label for="police">Police / BTP involvement</label><textarea id="police" placeholder="Attendance, officer details if known, incident or crime reference, advice or actions taken."></textarea></div>
+<div class="field full"><label for="additional">Any other relevant information</label><textarea id="additional" placeholder="Include relevant matters not covered above."></textarea></div>
+</div></section>
+</form>
+
+<section class="card">
+<h2>4. Generated witness statement</h2>
+<p class="hint">The draft below is assembled from your entries. Edit it if needed; verify every detail before use.</p>
+<div class="print-title"><h1>WITNESS STATEMENT</h1><p>Railway incident · Draft for author review</p></div>
+<div id="generated" class="statement" aria-live="polite">Complete the relevant fields above to generate your statement.</div>
+<div class="actions no-print">
+<button type="button" class="primary" id="refresh">↻ Generate / update statement</button>
+<button type="button" class="gold" id="pdf">▣ Export / Print PDF</button>
+<button type="button" class="secondary" id="copy">Copy statement</button>
+<button type="button" class="secondary" id="email">✉ Open default email</button>
+<button type="button" class="secondary" id="save">💾 Save locally</button>
+<button type="button" class="secondary" id="load">↩ Load saved draft</button>
+<button type="button" class="danger" id="clear">Clear form</button>
+</div>
+<p class="hint no-print" id="status" role="status">Local saving stores this draft in this browser on this device. It is not automatically backed up or synchronised.</p>
+</section>
+<footer>Statement builder for railway incident reports or submission to BTP / Police. Uses an MG11-style format; it is not the official police MG11 form. Follow the receiving investigator’s instructions.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const baseIds=['date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional'];
+const today=new Date(); $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('headcode').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4));
+
+const promptSets={
+'Assault on railway staff':[
+['contact','Describe any physical contact you personally experienced or observed.','Record the action, body part involved, direction and sequence.'],
+['injury','Did you experience or observe any injury?','Describe visible injury, pain reported directly to you, first aid or medical assistance. Do not diagnose.'],
+['words','What exact words or threats were used?','Use quotation marks only for words you genuinely recall.'],
+['response','What did you do immediately after the assault?','Include safety actions, requests for assistance and reports made.']],
+'Assault on passenger':[
+['contact','What physical actions did you personally observe?','Describe who did what, in what order and where.'],
+['injury','What injury or immediate effects did you observe?','Describe visible signs and assistance provided without making a medical diagnosis.'],
+['intervention','What action did you take?','Describe separation, assistance, safety measures and reports made.']],
+'Threatening or abusive behaviour':[
+['words','What exact words were used?','Quote only words you can genuinely recall. Identify who said them and to whom.'],
+['conduct','Describe the person’s behaviour.','Record observable actions, gestures, volume, proximity and duration rather than conclusions.'],
+['effect','What effect did the behaviour have on you or the operation?','Describe your own response and any operational consequences.']],
+'Public order incident':[
+['conduct','What behaviour did you personally observe?','Describe actions, location, duration and how the situation developed.'],
+['directions','Were any instructions or requests given?','Record the words used, who gave them and the response.'],
+['escalation','How did the situation escalate or de-escalate?','Set out the sequence of events and your actions.']],
+'Fare evasion / ticket irregularity':[
+['ticket','What ticket or travel authority was presented, or not presented?','Record the exact circumstances and any relevant ticket details you are authorised to include.'],
+['explanation','What explanation did the passenger give?','Use direct quotations where accurately remembered; distinguish statements from your own findings.'],
+['action','What checks, options or instructions did you provide?','Describe the process followed and the passenger’s response.']],
+'Intoxicated passenger':[
+['signs','What specific signs did you observe?','For example, unsteadiness, slurred speech, smell of alcohol or difficulty communicating. Do not state intoxication as fact unless established.'],
+['safety','Was anyone’s safety affected or at risk?','Describe specific behaviour, hazards or assistance required.'],
+['management','What steps did you take?','Record assistance, decisions, instructions and the person’s response.']],
+'Theft':[
+['property','What property was reported missing or taken?','Describe the item and how you became aware of the alleged theft.'],
+['observation','What did you personally see or hear?','Clearly distinguish direct observations from information reported to you.'],
+['response','What action did you take?','Record any search, report, assistance or preservation of relevant information.']],
+'Criminal damage':[
+['damage','What damage did you personally observe?','Describe the item or part of the train, its condition and apparent extent of damage.'],
+['cause','Did you observe how the damage occurred?','If not, say only what you know; do not infer who caused it.'],
+['response','What action did you take?','Include safety precautions, reporting and any impact on the service.']],
+'Harassment / sexual misconduct':[
+['conduct','What conduct or words did you personally observe or hear?','Record factual details and exact words where recalled. Avoid assumptions or unnecessary sensitive detail.'],
+['interaction','What did you personally hear or observe during the interaction?','Record your own observations and any words spoken directly to you.'],
+['support','What support or action did you provide?','Record safeguarding steps, assistance offered and reports made.']],
+'Operational incident':[
+['operationalType','What type of operational incident occurred?','For example: trespass, person on or near the railway, fatality / suspected fatality, close call, near miss, obstruction, infrastructure or safety-related event. State only what was confirmed to you.'],
+['discovery','How did you become aware of the operational incident?','Describe what you personally saw, heard or were told, and identify the source of any information not personally observed.'],
+['locationRisk','Where exactly did it occur and what railway or passenger risk did you observe?','Record the location, train position or movement if known, and specific hazards or effects. Do not speculate about cause.'],
+['response','What operational and safety actions did you take?','Record who you contacted, instructions received, protection or precautions, passenger management and any assistance provided.'],
+['impact','What was the effect on the train service?','Record any stop, delay, change of route, evacuation, termination or other impact, with times if known.']],
+'Sporting event / football supporters':[
+['eventContext','What event or supporter movement was relevant?','Record the fixture or event if known, the station or route, and the time or direction of travel. Do not assume a person’s allegiance based on appearance.'],
+['groupBehaviour','Describe the behaviour of the supporters you personally observed.','Record numbers only if reasonably estimated, clothing or identifying items where relevant, chanting, obstruction, disorder, damage, intoxication or other specific conduct. Avoid generalisations about a group.'],
+['locationMovement','Where were the supporters and how did they move through or affect the train?','Record coaches, doors, vestibules, platforms, boarding or alighting and any movement between areas.'],
+['response','What actions did you take or instructions did you receive?','Record staff coordination, control or BTP contact, announcements, boarding arrangements and safety measures.'],
+['impact','What effect did this have on passengers or the service?','Record crowding, access issues, missed stops, delays, service alterations or other observed effects.']],
+'Overcrowding':[
+['crowdingLevel','Describe the level and location of overcrowding.','Record affected coaches, vestibules, aisles, doorways and approximate passenger numbers only if you have a reasonable basis.'],
+['safetyAccess','What specific safety, access or welfare concerns did you observe?','For example: blocked aisles or doors, restricted access to exits, passengers unable to board or alight, wheelchair access affected, or people standing in unsafe areas.'],
+['management','What steps did you take to manage the overcrowding?','Record announcements, passenger distribution, requests for assistance, dispatch or boarding decisions and instructions received.'],
+['duration','How long did the overcrowding continue and how did it change?','Provide times and locations where known, including when conditions improved or worsened.'],
+['impact','What was the effect on the service and passengers?','Record delay, station dwell, passengers left behind, missed connections or other directly observed consequences.']],
+'Service disruption':[
+['disruptionCause','What was the reason for the disruption, if known?','Distinguish the reason confirmed to you from information that was unverified or relayed by others.'],
+['timeline','Set out the disruption timeline.','Record when you became aware, when updates or instructions were received, and when the service resumed or changed.'],
+['passengerInfo','What information or assistance did you provide to passengers?','Record announcements, advice, assistance with onward travel and any information you were instructed to communicate.'],
+['operationalActions','What operational actions were taken?','Record holding, diversion, cancellation, short formation, termination, station calls or other instructions actually received or carried out.'],
+['impact','What was the effect on the service and passengers?','Record actual delay where known, missed calls, crowding, connections affected or passengers detrained.']],
+'Other':[
+['event','Describe the key event or behaviour.','Set out what you personally observed in chronological order.'],
+['response','What action did you take?','Describe instructions, assistance, safety measures and reporting.'],
+['result','What was the outcome?','Describe how the incident concluded and any operational effect.']]
+};
+let activePromptKeys=[];
+function renderSpecificPrompts(){
+ const type=$('incidentType').value;
+ const host=$('specificPrompts'); host.innerHTML=''; activePromptKeys=[];
+ const prompts=promptSets[type]||[];
+ if(!prompts.length){host.innerHTML='<p class="hint">Select an incident type to display relevant questions.</p>';generate();return}
+ prompts.forEach(([key,title,hint],i)=>{
+  const id='specific_'+key;
+  activePromptKeys.push(id);
+  const wrap=document.createElement('div'); wrap.className='field';
+  wrap.style.margin='12px 0';
+  const label=document.createElement('label'); label.htmlFor=id; label.textContent=(i+1)+'. '+title;
+  const area=document.createElement('textarea'); area.id=id; area.dataset.specific='true'; area.placeholder=hint;
+  wrap.append(label,area); host.appendChild(wrap);
+  area.addEventListener('input',generate);
+ });
+ generate();
+}
+$('incidentType').addEventListener('change',renderSpecificPrompts);
+
+function val(id){return $(id)?.value.trim()||''}
+function generate(){
+ const meta=[];
+ if(val('date')) meta.push('Date: '+new Date(val('date')+'T12:00:00').toLocaleDateString('en-GB'));
+ if(val('time')) meta.push('Approximate time: '+val('time'));
+ if(val('headcode')) meta.push('Headcode: '+val('headcode'));
+ if(val('origin')||val('destination')) meta.push('Service: '+[val('origin'),val('destination')].filter(Boolean).join(' to '));
+ if(val('formation')) meta.push('Train formation: '+val('formation'));
+ if(val('location')) meta.push('Incident location: '+val('location'));
+ if(val('carriage')) meta.push('Carriage / area: '+val('carriage'));
+ if(val('incidentType')) meta.push('Incident type: '+val('incidentType'));
+ const paras=[];
+ if(val('circumstances')) paras.push(val('circumstances'));
+ if(val('account')) paras.push(val('account'));
+ const specific=[...document.querySelectorAll('[data-specific="true"]')].map((e,i)=>e.value.trim()).filter(Boolean);
+ if(specific.length) paras.push(specific.join('\n\n'));
+ if(val('description')) paras.push('Description of person(s) involved:\n'+val('description'));
+ if(val('actions')) paras.push('Actions taken:\n'+val('actions'));
+ if(val('outcome')) paras.push('Outcome:\n'+val('outcome'));
+ const ev=[...document.querySelectorAll('input[name="evidence"]:checked')].map(e=>e.value);
+ if(ev.length||val('evidenceNotes')) paras.push('Supporting evidence:\n'+[ev.length?'Evidence identified: '+ev.join(', '):'',val('evidenceNotes')].filter(Boolean).join('\n'));
+ if(val('police')) paras.push('Police involvement:\n'+val('police'));
+ if(val('additional')) paras.push(val('additional'));
+ const output=['WITNESS STATEMENT',meta.join('\n'),...paras].filter(Boolean).join('\n\n');
+ $('generated').textContent=output==='WITNESS STATEMENT'?'Complete the relevant fields above to generate your statement.':output;
+ return output;
+}
+$('refresh').onclick=generate;
+$('pdf').onclick=()=>{generate();window.print()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(generate());$('status').textContent='Statement copied to clipboard.'}catch(e){$('status').textContent='Copy was blocked by the browser. Select and copy the statement manually.'}};
+$('email').onclick=()=>{const body=generate();const subject='Railway incident witness statement'+(val('headcode')?' – '+val('headcode'):'');location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
+function snapshot(){return {fields:Object.fromEntries(baseIds.map(id=>[id,$(id).value])),specific:Object.fromEntries([...document.querySelectorAll('[data-specific="true"]')].map(e=>[e.id,e.value])),evidence:[...document.querySelectorAll('input[name="evidence"]:checked')].map(e=>e.value)}}
+$('save').onclick=()=>{try{localStorage.setItem('railwayIncidentStatementDraft',JSON.stringify(snapshot()));$('status').textContent='Draft saved locally on this device.'}catch(e){$('status').textContent='Could not save locally. Check browser storage settings.'}};
+$('load').onclick=()=>{try{const d=JSON.parse(localStorage.getItem('railwayIncidentStatementDraft')||'null');if(!d){$('status').textContent='No saved draft found on this device.';return}baseIds.forEach(id=>$(id).value=d.fields?.[id]||'');renderSpecificPrompts();Object.entries(d.specific||{}).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=(d.evidence||[]).includes(e.value));generate();$('status').textContent='Saved draft loaded.'}catch(e){$('status').textContent='Unable to load saved draft.'}};
+$('clear').onclick=()=>{if(!confirm('Clear all fields and incident-specific answers? This will not delete the locally saved draft.'))return;baseIds.forEach(id=>$(id).value='');renderSpecificPrompts();document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=false);$('generated').textContent='Complete the relevant fields above to generate your statement.';$('status').textContent='Form cleared. Previously saved draft remains available.'};
+document.querySelectorAll('#builder input,#builder select,#builder textarea').forEach(el=>el.addEventListener('input',generate));
+renderSpecificPrompts();generate();
+</script>
+</body></html>

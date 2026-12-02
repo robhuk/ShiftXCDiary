@@ -1,4 +1,4 @@
-XC STAFF SHIFT APP — VERSION 1.3.335
+XC STAFF SHIFT APP — VERSION 1.3.373
 
 BACKUP MODE
 Local device storage and optional Android Files folder backup only.
@@ -21,3 +21,7 @@ IMPORTANT
 The browser must support the File System Access directory picker for automatic Year / Month folder creation. If Choose backup folder is unavailable in the installed browser, use Export backup files and save the downloaded JSON files through Android Files. The app's local storage remains the working copy; exported Files backups are separate recovery copies.
 
 The app does not transmit shift or archive data to Google Drive or any cloud backup service.
+
+
+VERSION 1.3.373 ADDITION
+Railway Incident Statement Builder is available under Shift Tools / Reference. It prepares first-person staff statements for railway incident reports or submission to BTP / Police, in an MG11-style format (not the official police MG11 form). The separate page is precached for offline access.
