@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.370', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.371', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -111,7 +111,7 @@ async function loadBackupDirectoryHandle(){
     const db=await openBackupHandleDB();
     const handle=await new Promise((resolve,reject)=>{const tx=db.transaction(LOCAL_BACKUP_STORE,'readonly');const req=tx.objectStore(LOCAL_BACKUP_STORE).get(LOCAL_BACKUP_HANDLE_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});
     db.close();localBackupDirectory=handle;
-    if(handle)backupStatus('Backup folder remembered. Select Save backup to confirm access.','Folder selected');
+    if(handle){let permission='prompt';try{permission=await handle.queryPermission({mode:'readwrite'})}catch{};if(permission==='granted')backupStatus('Saved backup folder reconnected. Automatic backups can continue.','Connected');else backupStatus('Backup folder remembered. Tap Reconnect folder access to grant access again; you should not need to choose the folder again.','Permission needed')}
   }catch(err){console.warn('Could not restore local backup folder handle',err)}
 }
 function localDateParts(value){
@@ -133,9 +133,8 @@ function archiveDateGroups(){
 }
 async function getBackupRoot(){
   if(!localBackupDirectory)throw new Error('Choose a backup folder first.');
-  let permission=await localBackupDirectory.queryPermission({mode:'readwrite'});
-  if(permission!=='granted'&&localBackupDirectory.requestPermission)permission=await localBackupDirectory.requestPermission({mode:'readwrite'});
-  if(permission!=='granted')throw new Error('Folder access needs confirming. Select Choose backup folder again.');
+  const permission=await localBackupDirectory.queryPermission({mode:'readwrite'});
+  if(permission!=='granted')throw new Error('Folder access needs restoring. Tap Reconnect folder access.');
   return await localBackupDirectory.getDirectoryHandle('XC Shift App Backups',{create:true});
 }
 async function writeArchiveFiles(){
@@ -158,7 +157,11 @@ async function writeArchiveFiles(){
 function queueLocalArchiveBackup(){
   if(!localBackupDirectory)return;
   clearTimeout(window.__xcLocalBackupTimer);
-  window.__xcLocalBackupTimer=setTimeout(()=>writeArchiveFiles(),900);
+  window.__xcLocalBackupTimer=setTimeout(async()=>{try{if(await localBackupDirectory.queryPermission({mode:'readwrite'})==='granted')await writeArchiveFiles();}catch(err){console.warn('Automatic folder backup is waiting for permission',err)}},900);
+}
+async function reconnectLocalBackupFolder(){
+  if(!localBackupDirectory){backupStatus('No saved folder reference was found. Choose backup folder once to set it up.','Folder needed');return}
+  try{const permission=await localBackupDirectory.requestPermission({mode:'readwrite'});if(permission!=='granted')throw new Error('Android did not grant folder access. Try again or choose the folder again.');backupStatus('Folder access restored. Saving archived shifts…','Connected');await writeArchiveFiles()}catch(err){backupStatus(err.message||'Could not restore folder access.','Needs attention')}
 }
 async function chooseLocalBackupFolder(){
   if(!window.showDirectoryPicker){backupStatus('This browser does not support folder saving. Open the PWA in a compatible browser with folder access, or use Export backup files.','Not supported');return}
@@ -228,6 +231,7 @@ $('savePayRates').addEventListener('click',()=>{const weekday=Number($('settings
 $('saveCommissionSettings').addEventListener('click',()=>{const per=Number($('settingsCommissionPerScan').value),pct=Number($('settingsCommissionSalesRate').value);if(!Number.isFinite(per)||per<0||!Number.isFinite(pct)||pct<0){$('commissionSettingsStatus').textContent='Enter valid non-negative commission rates.';return}localStorage.setItem(COMMISSION_RATE_KEY,JSON.stringify({perScan:per,salesPercent:pct}));renderCommissionSettings();$('commissionSettingsStatus').textContent='Commission rates saved on this device.';persist(true);status('Commission rates updated in App Settings.')});
 $('localBackupChoose').addEventListener('click',chooseLocalBackupFolder);
 $('localBackupNow').addEventListener('click',writeArchiveFiles);
+$('localBackupReconnect')?.addEventListener('click',reconnectLocalBackupFolder);
 $('localBackupExport').addEventListener('click',exportLocalBackupFiles);
 $('localBackupImport').addEventListener('click',importLocalBackupFolder);
 loadBackupDirectoryHandle();
