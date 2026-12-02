@@ -1244,3 +1244,5 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .trains-near-me-info-box.delay.amber{background:#fff2cc;border-color:#e6c45e;color:#765000}
 .trains-near-me-info-box.delay.red{background:#fde5e5;border:2px solid #c62828;color:#8c1515}
 .trains-near-me-info-box.delay.unknown{background:#f0f0f0;border-color:#ccc;color:#444}
+
+.btp-sms-dialog{width:min(620px,calc(100vw - 24px));max-width:620px;max-height:90dvh;overflow:auto}.btp-sms-dialog form{display:flex;flex-direction:column;gap:12px}.btp-sms-dialog label{display:flex;flex-direction:column;gap:5px;font-weight:600}.btp-sms-dialog input:not([type=checkbox]),.btp-sms-dialog textarea{width:100%;box-sizing:border-box}.btp-sms-dialog .btp-late-toggle{display:flex;flex-direction:row;align-items:center;gap:9px}.btp-sms-dialog .btp-late-toggle input{width:20px;height:20px}.btp-sms-preview-wrap{padding:12px;border-radius:12px;background:var(--card-alt,#f1f3f6)}.btp-sms-preview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0}.btp-sms-dialog [hidden]{display:none!important}

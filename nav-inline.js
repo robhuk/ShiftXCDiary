@@ -19,7 +19,7 @@
    }else reload();
    return;
   }
-  if(target==='customerServiceDiaryMenu'){document.getElementById('openCustomerServiceDiary')?.click();return}
+  if(target==='btpSmsGenerator'){document.getElementById('openBtpSmsGenerator')?.click();return}
   const section=document.getElementById(target);
   if(!section)return;
   if(section instanceof HTMLDetailsElement)section.open=true;
