@@ -69,15 +69,11 @@ function facilitySection(title,rows){
 function renderFacilities(){
  if(!selected)return '';
  let body='';
- let replacementBusBadge='';
  if(facilityState==='loading')body='<div class="trainiac-board-message">⏳ Loading station facilities…</div>';
  else if(facilityState==='error')body=`<div class="trainiac-board-message trainiac-board-error">Station facilities could not be loaded. ${esc(facilityError||'Check the National Rail API Worker configuration and try again.')}</div>`;
  else if(facilityState==='ready'&&facilityData){
   const s=facilityData.station||facilityData.data||facilityData;
   const sections=[];
-  const replacementBus=s.transportLinks?.replacementBus;
-  const replacementBusAvailable=replacementBus===true||replacementBus?.available===true;
-  replacementBusBadge=replacementBusAvailable?'<span class="station-replacement-bus-badge">🚌 Replacement bus</span>':'';
   const toilets=s.toiletsAndChanging||{};
   sections.push(facilitySection('🚻 Toilets & changing',[
    facilityRow('Toilets',toilets.toilets),facilityTextRow('Accessible toilets',yesNo(toilets.toilets?.accessibleToiletsAvailable)),
@@ -165,7 +161,7 @@ function renderFacilities(){
   body=`<div class="station-facility-summary">${address?`<div>${esc(address)}</div>`:''}${s.staffingLevel?`<div>Staffing: ${esc(s.staffingLevel)}</div>`:''}${s.stationOperator?.name?`<div>Station operator: ${esc(s.stationOperator.name)}</div>`:''}</div>${alerts}${sections.join('')||'<div class="trainiac-board-message">No facility details were supplied for this station.</div>'}`;
  }
  const updated=facilityState==='ready'&&facilityData?.changeHistory?.lastChangedDate?`<small class="trainiac-board-updated">Station information last changed ${esc(time(facilityData.changeHistory.lastChangedDate))}</small>`:'';
- return `<section class="station-facilities-board"><div class="trainiac-board-heading"><div><strong>🏢 Station facilities ${replacementBusBadge}</strong><small>${esc(selected.name)} · ${esc(selected.crs)}</small></div><button type="button" class="trainiac-board-refresh" data-station-facilities-refresh="${esc(selected.crs)}" ${facilityState==='loading'?'disabled':''}>↻ Refresh</button></div>${body}${updated}</section>`;
+ return `<section class="station-facilities-board"><div class="trainiac-board-heading"><div><strong>🏢 Station facilities</strong><small>${esc(selected.name)} · ${esc(selected.crs)}</small></div><button type="button" class="trainiac-board-refresh" data-station-facilities-refresh="${esc(selected.crs)}" ${facilityState==='loading'?'disabled':''}>↻ Refresh</button></div>${body}${updated}</section>`;
 }
 async function fetchFacilities(crs){
  const token=++facilityToken;facilityState='loading';facilityData=null;facilityError='';activePanel='facilities';render();
