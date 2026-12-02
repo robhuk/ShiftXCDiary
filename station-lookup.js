@@ -63,7 +63,8 @@ function facilityTextRow(label,value){
 }
 function facilitySection(title,rows){
  const body=rows.filter(Boolean).join('');
- return body?`<section class="station-facility-section"><h4>${esc(title)}</h4>${body}</section>`:'';
+ // Keep each category collapsed initially so the station details remain compact on mobile.
+ return body?`<details class="station-facility-section"><summary>${esc(title)}</summary><div class="station-facility-section-body">${body}</div></details>`:'';
 }
 function renderFacilities(){
  if(!selected)return '';
