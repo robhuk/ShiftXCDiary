@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#061B50">
 <title>📝 TIR Builder – Staff Shift App</title>
 <link rel="manifest" href="manifest.json">
@@ -33,6 +33,12 @@
 @media(max-width:560px){.tir-grid{grid-template-columns:1fr}.tir-actions{grid-template-columns:1fr 1fr}.tir-card{padding:12px}}
 @media print{.staff-banner,.app-nav-overlay,.tir-top,.tir-actions,.tir-no-print,#tirForm,.tir-title{display:none!important}.tir-wrap{max-width:none;padding:0}.tir-card{box-shadow:none;border:0;padding:0}.tir-report{border:0;background:#fff;padding:0;font-size:11pt}.tir-card h2{color:#111}}
 </style>
+<script>
+/* Prevent Safari/iOS gesture-based pinch zoom throughout this app page. */
+document.addEventListener('gesturestart', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gesturechange', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gestureend', function(e){e.preventDefault();}, {passive:false});
+</script>
 </head>
 <body>
 <header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt=""></header>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Railway Incident Statement Builder</title>
 <link rel="stylesheet" href="style.css?v=1.3.375">
 <style>
@@ -39,6 +39,12 @@
 @media print{body{background:white;color:#111}.staff-banner,.incident-top,.incident-wrap .notice,.no-print,.incident-wrap form,.incident-wrap .actions,.incident-wrap footer{display:none!important}.incident-wrap{max-width:none;margin:0;padding:0}.incident-wrap .card{border:0;box-shadow:none;padding:0}.incident-wrap .statement{border:0;padding:0;background:white;color:#111}.print-title{display:block!important}}
 .print-title{display:none}
 </style>
+<script>
+/* Prevent Safari/iOS gesture-based pinch zoom throughout this app page. */
+document.addEventListener('gesturestart', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gesturechange', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gestureend', function(e){e.preventDefault();}, {passive:false});
+</script>
 </head>
 <body>
 <header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt=""></header>
@@ -47,7 +53,24 @@
 <div class="incident-title">🚔 Railway Incident Statement Builder</div>
 <main style="max-width:none;margin:0;padding:0">
 <div class="notice"><strong>This is a railway statement builder, not an official police MG11 form.</strong> Review every sentence for accuracy before signing or sending. This tool does not provide legal advice. Only include information you are authorised to record and share.</div>
+<dialog id="statementSettingsDialog" class="confirm-dialog" style="max-width:680px;width:calc(100% - 24px);max-height:85vh;overflow:auto">
+<div class="dialoghead"><h2>⚙️ Statement settings</h2><button type="button" class="x" id="statementSettingsClose" aria-label="Close">×</button></div>
+<p class="hint">Set your employment details and default statement introduction. These are remembered on this device and can be changed at any time.</p>
+<section class="card">
+<h2>Your role and responsibilities</h2>
+<div class="grid">
+<div class="field full"><label for="jobRole">Your job role</label><select id="jobRole"><option value="">Select your role</option><option>Train Manager</option><option>Train Guard</option><option>On-board Customer Service / Revenue Staff</option><option>Other railway staff</option></select></div>
+<div class="field full"><label for="employerName">Company / employer name</label><input id="employerName" type="text" placeholder="e.g. CrossCountry"></div>
+<div class="field"><label for="baseLocation">Your depot / base</label><input id="baseLocation" type="text" placeholder="e.g. Newcastle"></div>
+<div class="field"><label for="serviceYears">Length of railway service (years)</label><input id="serviceYears" type="number" min="0" max="80" step="1" placeholder="e.g. 12"></div>
+<div class="field"><label for="serviceStartDate">Or employment start date</label><input id="serviceStartDate" type="date"><p class="hint">If entered, completed years of service are calculated as at the incident date. Leave both service fields blank to omit this information.</p></div>
+<div class="field full"><label for="responsibilities">Your responsibilities relevant to this incident (optional)</label><textarea id="responsibilities" placeholder="Add the duties you were carrying out or responsible for at the time, such as managing the onboard service, passenger assistance, ticket examination, safety duties, dispatch or communicating with the driver / control. Only include duties that applied to you."></textarea><p class="hint">Your depot and service details are remembered on this device for future statements. You can edit the generated wording before submitting it.</p></div>
+</div></section>
+<div class="actions"><button type="button" class="primary" id="statementSettingsSave">Save settings</button><button type="button" class="secondary" id="statementSettingsDone">Close</button></div>
+</dialog>
 <form id="builder">
+<div class="actions no-print"><button type="button" class="secondary" id="statementSettingsOpen">⚙️ Statement settings</button></div>
+
 <section class="card">
 <h2>1. Train and incident information</h2>
 <div class="grid">
@@ -91,10 +114,23 @@
 <div class="field"><label for="police">Police / BTP involvement</label><textarea id="police" placeholder="Attendance, officer details if known, incident or crime reference, advice or actions taken."></textarea></div>
 <div class="field full"><label for="additional">Any other relevant information</label><textarea id="additional" placeholder="Include relevant matters not covered above."></textarea></div>
 </div></section>
+
+<section class="card" id="vpsCard">
+<h2>4. Victim Personal Statement (optional)</h2>
+<div class="checks"><label><input type="checkbox" id="includeVPS"> Include a Victim Personal Statement at the bottom of the generated statement</label></div>
+<p class="hint">Only complete this section where the victim wishes to provide a VPS. Record the victim’s own words and perspective, not your observations or assumptions. The victim should review and approve the wording before it is submitted. Leave any area blank if it does not apply or the victim does not wish to comment.</p>
+<div id="vpsFields" hidden>
+<div class="field"><label for="vpsPhysical">Physical impact</label><textarea id="vpsPhysical" placeholder="Has the incident caused any injury, pain, physical symptoms or effect on daily activities? Record the victim’s own words."></textarea></div>
+<div class="field"><label for="vpsEmotional">Emotional and psychological impact</label><textarea id="vpsEmotional" placeholder="How has the incident affected the victim emotionally or psychologically, for example confidence, anxiety, sleep or feeling safe? Use their own words."></textarea></div>
+<div class="field"><label for="vpsPractical">Practical and financial impact</label><textarea id="vpsPractical" placeholder="Has the incident affected work, study, travel, caring responsibilities, property or finances? Record only impacts described by the victim."></textarea></div>
+<div class="field"><label for="vpsOngoing">Ongoing effects and concerns</label><textarea id="vpsOngoing" placeholder="Are there continuing effects, treatment or support needs, concerns about seeing the person again, or worries about future travel? Use the victim’s own words."></textarea></div>
+<div class="field"><label for="vpsOther">Anything else the victim wants considered</label><textarea id="vpsOther" placeholder="Any other effect or information the victim wishes to bring to the attention of the investigator or court."></textarea></div>
+</div>
+</section>
 </form>
 
 <section class="card">
-<h2>4. Generated witness statement</h2>
+<h2>5. Generated witness statement</h2>
 <p class="hint">The draft below is assembled from your entries. Edit it if needed; verify every detail before use.</p>
 <div class="print-title"><h1>WITNESS STATEMENT</h1><p>Railway incident · Draft for author review</p></div>
 <div id="generated" class="statement" aria-live="polite">Complete the relevant fields above to generate your statement.</div>
@@ -113,8 +149,35 @@
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const baseIds=['date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional'];
+const baseIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','responsibilities','date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional','vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'];
 const today=new Date(); $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+/* Remember role profile details locally for future statements on this device. */
+const profileIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','responsibilities'];
+try{
+ const savedProfile=JSON.parse(localStorage.getItem('railwayStatementProfile')||'null');
+ if(savedProfile)profileIds.forEach(id=>{if(savedProfile[id]!==undefined&&savedProfile[id]!=='' )$(id).value=savedProfile[id]});
+}catch(e){}
+function saveStatementProfile(){
+ try{localStorage.setItem('railwayStatementProfile',JSON.stringify(Object.fromEntries(profileIds.map(id=>[id,$(id).value]))));}catch(e){}
+}
+profileIds.forEach(id=>$(id).addEventListener('change',saveStatementProfile));
+profileIds.forEach(id=>$(id).addEventListener('input',saveStatementProfile));
+$('statementSettingsOpen').addEventListener('click',()=>$('statementSettingsDialog').showModal());
+$('statementSettingsClose').addEventListener('click',()=>$('statementSettingsDialog').close());
+$('statementSettingsDone').addEventListener('click',()=>$('statementSettingsDialog').close());
+$('statementSettingsSave').addEventListener('click',()=>{saveStatementProfile();generate();$('status').textContent='Statement settings saved on this device.';$('statementSettingsDialog').close()});
+
+function completedServiceYears(){
+ const start=val('serviceStartDate');
+ if(!start)return '';
+ const from=new Date(start+'T12:00:00');
+ const ref=new Date((val('date')||new Date().toISOString().slice(0,10))+'T12:00:00');
+ if(Number.isNaN(from.getTime())||from>ref)return '';
+ let years=ref.getFullYear()-from.getFullYear();
+ if(ref.getMonth()<from.getMonth()||(ref.getMonth()===from.getMonth()&&ref.getDate()<from.getDate()))years--;
+ return years;
+}
 $('headcode').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4));
 
 const promptSets={
@@ -208,6 +271,8 @@ document.querySelectorAll('#builder textarea').forEach(el=>{el.addEventListener(
 
 
 function val(id){return $(id)?.value.trim()||''}
+function updateVPSVisibility(){ $('vpsFields').hidden=!$('includeVPS').checked; }
+$('includeVPS').addEventListener('change',()=>{updateVPSVisibility();generate();});
 function generate(){
  const details=[];
  const date=val('date')?new Date(val('date')+'T12:00:00').toLocaleDateString('en-GB'):'';
@@ -228,6 +293,26 @@ function generate(){
   opening+='.';
  }
  const paras=[];
+ let roleIntro='';
+ const role=val('jobRole');
+ if(role==='Train Manager'){
+  roleIntro='I am employed as a Train Manager and my daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties and examining passengers’ tickets and travel documents.';
+ }else if(role==='Train Guard'){
+  roleIntro='I am employed as a Train Guard and my daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties and examining passengers’ tickets and travel documents.';
+ }else if(role==='On-board Customer Service / Revenue Staff'){
+  roleIntro='I am employed as an On-board Customer Service / Revenue member of staff and my daily duties include providing customer assistance and carrying out the duties assigned to my role.';
+ }else if(role==='Other railway staff'){
+  roleIntro='I am employed as a member of railway staff and my daily duties include carrying out the responsibilities assigned to my role.';
+ }
+ if(roleIntro&&val('responsibilities'))roleIntro+=' My responsibilities relevant to this incident included '+val('responsibilities').replace(/[.\\s]+$/,'')+'.';
+ else if(roleIntro)roleIntro+=' My duties were those associated with that role and the tasks assigned to me at the time.';
+ if(roleIntro){
+  if(val('employerName'))roleIntro='I am employed by '+val('employerName')+' as '+(role==='Train Manager'?'a Train Manager':role==='Train Guard'?'a Train Guard':role==='On-board Customer Service / Revenue Staff'?'an On-board Customer Service / Revenue member of staff':'a member of railway staff')+'. '+roleIntro.replace(/^I am employed as (?:a |an )?[^.]+\.\s*/,'');
+  if(val('baseLocation'))roleIntro+=' I am based at '+val('baseLocation')+' depot.';
+  const years=val('serviceYears')!==''?val('serviceYears'):completedServiceYears();
+  if(years!=='')roleIntro+=' I have '+years+' '+(Number(years)===1?'year':'years')+' of railway service.';
+  paras.push(roleIntro);
+ }
  if(opening)paras.push(opening);
  if(val('circumstances'))paras.push(val('circumstances'));
  if(val('account'))paras.push(val('account'));
@@ -248,6 +333,10 @@ function generate(){
  }
  if(val('police'))paras.push('Police or British Transport Police involvement was as follows: '+val('police'));
  if(val('additional'))paras.push(val('additional'));
+ if($('includeVPS').checked){
+  const vpsParts=['vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'].map(val).filter(Boolean);
+  if(vpsParts.length)paras.push('VICTIM PERSONAL STATEMENT\n\n'+vpsParts.join('\n\n'));
+ }
  const output=['WITNESS STATEMENT',...paras].filter(Boolean).join('\n\n');
  $('generated').textContent=paras.length?output:'Complete the relevant fields above to generate your statement.';
  return paras.length?output:'';
@@ -256,12 +345,12 @@ $('refresh').onclick=generate;
 $('pdf').onclick=()=>{generate();window.print()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(generate());$('status').textContent='Statement copied to clipboard.'}catch(e){$('status').textContent='Copy was blocked by the browser. Select and copy the statement manually.'}};
 $('email').onclick=()=>{const body=generate();const subject='Railway incident witness statement'+(val('headcode')?' – '+val('headcode'):'');location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
-function snapshot(){return {fields:Object.fromEntries(baseIds.map(id=>[id,$(id).value])),specific:Object.fromEntries([...document.querySelectorAll('[data-specific="true"]')].map(e=>[e.id,e.value])),evidence:[...document.querySelectorAll('input[name="evidence"]:checked')].map(e=>e.value)}}
+function snapshot(){return {fields:Object.fromEntries(baseIds.map(id=>[id,$(id).value])),specific:Object.fromEntries([...document.querySelectorAll('[data-specific="true"]')].map(e=>[e.id,e.value])),evidence:[...document.querySelectorAll('input[name="evidence"]:checked')].map(e=>e.value),includeVPS:$('includeVPS').checked}}
 $('save').onclick=()=>{try{localStorage.setItem('railwayIncidentStatementDraft',JSON.stringify(snapshot()));$('status').textContent='Draft saved locally on this device.'}catch(e){$('status').textContent='Could not save locally. Check browser storage settings.'}};
-$('load').onclick=()=>{try{const d=JSON.parse(localStorage.getItem('railwayIncidentStatementDraft')||'null');if(!d){$('status').textContent='No saved draft found on this device.';return}baseIds.forEach(id=>$(id).value=d.fields?.[id]||'');renderSpecificPrompts();Object.entries(d.specific||{}).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=(d.evidence||[]).includes(e.value));generate();$('status').textContent='Saved draft loaded.'}catch(e){$('status').textContent='Unable to load saved draft.'}};
-$('clear').onclick=()=>{if(!confirm('Clear all fields and incident-specific answers? This will not delete the locally saved draft.'))return;baseIds.forEach(id=>$(id).value='');renderSpecificPrompts();document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=false);$('generated').textContent='Complete the relevant fields above to generate your statement.';$('status').textContent='Form cleared. Previously saved draft remains available.'};
+$('load').onclick=()=>{try{const d=JSON.parse(localStorage.getItem('railwayIncidentStatementDraft')||'null');if(!d){$('status').textContent='No saved draft found on this device.';return}baseIds.forEach(id=>$(id).value=d.fields?.[id]||'');renderSpecificPrompts();Object.entries(d.specific||{}).forEach(([id,value])=>{const el=$(id);if(el)el.value=value});document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=(d.evidence||[]).includes(e.value));$('includeVPS').checked=!!d.includeVPS;updateVPSVisibility();generate();$('status').textContent='Saved draft loaded.'}catch(e){$('status').textContent='Unable to load saved draft.'}};
+$('clear').onclick=()=>{if(!confirm('Clear all fields and incident-specific answers? This will not delete the locally saved draft.'))return;baseIds.forEach(id=>$(id).value='');renderSpecificPrompts();document.querySelectorAll('input[name="evidence"]').forEach(e=>e.checked=false);$('includeVPS').checked=false;updateVPSVisibility();$('generated').textContent='Complete the relevant fields above to generate your statement.';$('status').textContent='Form cleared. Previously saved draft remains available.'};
 document.querySelectorAll('#builder input,#builder select,#builder textarea').forEach(el=>el.addEventListener('input',generate));
-renderSpecificPrompts();generate();
+renderSpecificPrompts();updateVPSVisibility();generate();
 </script>
 </div>
 </body></html>

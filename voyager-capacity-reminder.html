@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#061B50">
 <title>🚆 Voyager Capacity Reminder – Staff Shift App</title>
 <link rel="manifest" href="manifest.json">
@@ -24,6 +24,12 @@
 .capacity-back{display:inline-flex;align-items:center;gap:7px;background:#061B50;color:#fff!important;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:800}
 @media(max-width:520px){.capacity-card{padding:11px}.capacity-table th,.capacity-table td{padding:9px 5px}.capacity-table th:first-child,.capacity-table td:first-child{width:36%}}
 </style>
+<script>
+/* Prevent Safari/iOS gesture-based pinch zoom throughout this app page. */
+document.addEventListener('gesturestart', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gesturechange', function(e){e.preventDefault();}, {passive:false});
+document.addEventListener('gestureend', function(e){e.preventDefault();}, {passive:false});
+</script>
 </head>
 <body>
 <header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt="" fetchpriority="high"></header>
