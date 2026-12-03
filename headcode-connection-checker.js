@@ -5,7 +5,7 @@
  const $=id=>document.getElementById(id);
  const open=$('openHeadcodeConnectionChecker'),dialog=$('headcodeConnectionCheckerDialog'),form=$('headcodeConnectionCheckerForm');
  if(!open||!dialog||!form)return;
- const stationInput=$('connectionStation'),dateInput=$('connectionDate'),h1=$('connectionHeadcode1'),h2=$('connectionHeadcode2');
+ const stationInput=$('connectionStation'),stationOptions=$('connectionStationOptions'),dateInput=$('connectionDate'),h1=$('connectionHeadcode1'),h2=$('connectionHeadcode2');
  const results=$('connectionCheckerResults'),submit=$('connectionCheckSubmit'),refresh=$('connectionRefresh');
  const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,13 +19,19 @@
   if(!Array.isArray(data))throw new Error('The station list is not in the expected format.');
   stations=data.filter(s=>s&&/^[A-Z]{3}$/.test(norm(s.code))&&String(s.name||'').trim()).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en-GB'));
   stationByCode=new Map(stations.map(s=>[norm(s.code),s]));
-  stationInput.innerHTML='<option value="">Select a station…</option>'+stations.map(s=>`<option value="${safe(norm(s.code))}">${safe(norm(s.code))} — ${safe(s.name)}</option>`).join('');
+  stationOptions.innerHTML=stations.map(s=>`<option value="${safe(norm(s.code))} — ${safe(s.name)}"></option>`).join('');
   return stations;
  }
  async function resolveStation(value){
-  const crs=norm(value);
-  const station=stationByCode.get(crs);
-  if(!station)throw new Error('Select a valid station from the CRS station list.');
+  const raw=String(value??'').trim();
+  const crs=norm(raw);
+  let station=stationByCode.get(crs);
+  if(!station){
+   const match=raw.match(/^([A-Za-z]{3})\s*[—–-]\s*(.+)$/);
+   if(match){const byCode=stationByCode.get(norm(match[1]));if(byCode&&norm(byCode.name)===norm(match[2]))station=byCode;}
+  }
+  if(!station)station=stations.find(s=>norm(s.name)===crs)||null;
+  if(!station)throw new Error('Enter a valid station name or CRS code from the station list.');
   return {crs: norm(station.code), name: station.name, lat:station.lat, lon:station.lon};
  }
  const clock=value=>{
@@ -139,14 +145,15 @@
   [first,second].forEach(item=>{if(item.platform)lastPlatforms[item.headcode]=item.platform});
   if(refresh)refresh.hidden=false;
  };
- open.addEventListener('click',async()=>{dateInput.value=today();results.innerHTML='';dialog.showModal();stationInput.disabled=true;try{await loadStations();stationInput.disabled=false;stationInput.focus()}catch(err){stationInput.innerHTML='<option value="">Station list unavailable</option>';results.innerHTML=`<p class="connection-status warning">${safe(err.message||'Unable to load station list.')}</p>`}});
+ open.addEventListener('click',async()=>{dateInput.value=today();results.innerHTML='';dialog.showModal();stationInput.disabled=true;try{await loadStations();stationInput.disabled=false;stationInput.focus()}catch(err){stationInput.value='';stationInput.disabled=true;results.innerHTML=`<p class="connection-status warning">${safe(err.message||'Unable to load station list.')}</p>`}});
  $('headcodeConnectionCheckerClose')?.addEventListener('click',()=>dialog.close());
  refresh?.addEventListener('click',async()=>{
   refresh.disabled=true;refresh.textContent='⏳ Refreshing…';
   try{await runCheck()}catch(err){results.innerHTML+=`<p class="connection-status warning">${safe(err.message||'Refresh failed')}</p>`}
   finally{refresh.disabled=false;refresh.textContent='↻ Refresh live information'}
  });
- stationInput.addEventListener('change',()=>{if(stationInput.value&&!stationByCode.has(norm(stationInput.value)))stationInput.value=''});
+ stationInput.addEventListener('input',()=>{stationInput.setCustomValidity('')});
+ stationInput.addEventListener('change',()=>{stationInput.setCustomValidity('')});
  [h1,h2].forEach(input=>input.addEventListener('input',()=>{input.value=norm(input.value).replace(/[^0-9A-Z]/g,'').slice(0,4)}));
  form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;submit.textContent='⏳ Checking…';

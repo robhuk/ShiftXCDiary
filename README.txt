@@ -1,3 +1,11 @@
+Staff Shift App version 1.3.408
+
+1.3.408: Headcode Lookup map renames Voyager map to Railway map and removes Humanitarian map. Adds OpenRailwayMap line infrastructure/name and maximum-speed overlays. Adds optional nearby trains within 10 miles of the selected train position, displayed as a compact headcode board with available location, route and running status.
+
+Staff Shift App version 1.3.408
+
+1.3.408: Headcode journey map labels the CARTO Voyager-style base layer as Railway map and removes Humanitarian map. Adds OpenRailwayMap line infrastructure/names and maximum-speed overlays. Optional nearby-train mode displays trains with reported positions within 10 miles of the selected train, with a compact headcode board and available running details.
+
 VERSION 1.3.402 ADDITION
 Headcode Lookup now automatically displays an inline journey map in the full train information view. The booked origin, calling points and destination are plotted where station coordinates are available, with the latest reported train position highlighted when it can be mapped. The train position is based on railway movement reports, not continuous GPS. Map tiles and live timetable lookup require an internet connection. Existing local shift data and storage keys are unchanged.
 
@@ -37,7 +45,11 @@ Railway Incident Statement Builder is available under Shift Tools / Reference. I
 Version 1.3.403: Headcode lookup journey map moved to the bottom of full train information and placed in a collapsible section, closed by default. Opening it triggers a Leaflet map resize so the route renders correctly.
 
 
-Version 1.3.405
+Version 1.3.407
 - Added a 🚂 train marker at the latest reported location on the headcode journey map. If the live movement feed reports the train as between two mapped calling points, the map places the marker approximately halfway between them and labels it as approximate. Where no mappable location is supplied, the app does not invent one.
 
-Version 1.3.405: Headcode Connection Checker now loads its station selector from the bundled stations.json directory. Only valid CRS codes from that list can be selected; each option displays the CRS code and station name (for example PNZ — Penzance and NCL — Newcastle).
+Version 1.3.407: Headcode Connection Checker now loads its station selector from the bundled stations.json directory. Only valid CRS codes from that list can be selected; each option displays the CRS code and station name (for example PNZ — Penzance and NCL — Newcastle).
+
+Version 1.3.407: Headcode Connection Checker station entry is now a type-to-search field with filtered datalist suggestions. Users may type a CRS code (for example NCL), a station name (Newcastle), or a suggested CRS — station label. The submitted value is accepted only when it matches the bundled stations.json directory.
+
+Version 1.3.407: Headcode Lookup journey map now has a full-screen view with an X close control, selectable map styles and independent visibility controls for booked route, calling points and train position.
