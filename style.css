@@ -1301,3 +1301,22 @@ html, body {
 .app-nav-train-codes{display:flex;flex-wrap:wrap;gap:3px;margin:-5px 10px 6px 40px;min-height:0}
 .app-nav-train-codes:empty,.app-nav-train-codes[hidden]{display:none!important}
 .app-nav-train-codes .train-summary-chip{padding:2px 5px;border-radius:4px;font-size:9px;line-height:1.1;font-weight:800}
+
+
+/* v1.3.399 – compact daily operational-log count in hamburger menu */
+.app-nav-log-count{margin-top:-5px;margin-bottom:6px}
+/* Keep the headcode lookup form at the top of the visible screen on mobile.
+   Do not autofocus the input on open: this prevents the keyboard opening over the form. */
+.headcode-lookup-dialog{position:fixed;inset-block-start:max(8px,env(safe-area-inset-top));inset-inline:0;margin-inline:auto;margin-block:0;max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - 8px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-top:8px}
+.headcode-lookup-dialog .dialoghead{position:sticky;top:0;z-index:2;background:#fff;padding-top:4px}
+
+
+/* v1.3.400 – categorised Shift Tools / Reference */
+.shift-tools-categories{display:grid;gap:10px;margin:10px 0 4px}
+.shift-tool-category{border:1px solid var(--line,#d7d7d7);border-radius:10px;overflow:hidden;background:var(--card,#fff)}
+.shift-tool-category>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#e6e6e6;color:#292929;font-weight:800;list-style:none;cursor:pointer;min-height:40px}
+.shift-tool-category>summary::-webkit-details-marker{display:none}
+.shift-tool-category>summary:after{content:'＋';font-size:1rem;color:#555}
+.shift-tool-category[open]>summary:after{content:'−'}
+.shift-tool-category .shift-tools-buttons{display:grid;grid-template-columns:1fr;gap:6px;margin:8px;padding:0}
+.shift-tool-category .shift-tools-buttons button{min-height:42px;text-align:left;padding:9px 12px}

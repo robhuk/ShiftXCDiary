@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.394', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.400', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -478,9 +478,17 @@ function renderShiftDetailsSummary(){
  summary.hidden=!parts.length;
  const menuSummary=$('appNavShiftSummary');if(menuSummary)menuSummary.textContent=parts.length?parts.join(' · '):'Shift details not entered';
 }
+function renderOperationalLogDayCount(){
+ const node=$('appNavLogCount');if(!node)return;
+ const target=String($('shiftDate')?.value||nowLocal()).slice(0,10);
+ const count=state.entries.filter(entry=>{const d=new Date(entry.timestamp);if(Number.isNaN(d.getTime()))return false;const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return key===target}).length;
+ node.textContent=`${count} ${count===1?'entry':'entries'} this day`;
+}
+
 function render(){
  renderShiftDetailsSummary();
  renderTrainSummary();
+ renderOperationalLogDayCount();
  $('trains').className=state.trains.length?'':'empty';
  $('trains').innerHTML=state.trains.length?state.trains.map((t,i)=>`<div class="trainrow${isCancelledTrain(t)?' cancelled-trainrow':''}"><div class="trainrow-main"><strong>${esc(t.headcode)}</strong><div class="muted">${esc(t.from||'Working')}${/(PASS|TAXI)/i.test(t.from||'')?` · ${esc(t.routeFrom||'—')} → ${esc(t.routeTo||'—')}`:needsUnit(t.from)?' · '+unitText(t):''}${cancellationReasonText(t)?`<div class="muted cancellation-reason-inline">Cancellation reason: ${esc(cancellationReasonText(t))}</div>`:''}</div>${t.trainiac?`<div class="trainiac-status">${esc(trainiacStatusText(t.trainiac))}${t.trainiac.delayReason?`<div class="trainiac-reason">Delay reason: ${esc(t.trainiac.delayReason)}</div>`:''}${t.trainiac.progress?.type==='cancelled'&&t.trainiac.reason?`<div class="trainiac-reason">Cancellation reason: ${esc(t.trainiac.reason)}</div>`:''}<small>Traini · updated ${esc(t.trainiac.fetchedAt?new Date(t.trainiac.fetchedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—')}</small></div>`:needsTrainiacLookup(t)?'<div class="trainiac-status trainiac-pending">Traini status: TBC</div>':''}</div><div class="entry-actions">${needsTrainiacLookup(t)?`<button type="button" class="entry-action" data-refresh-trainiac="${i}" aria-label="Refresh live train status" title="Refresh live status">↻</button>`:'' }<button type="button" class="entry-action" data-edit-train="${i}" aria-label="Edit train" title="Edit train">✏️</button><button type="button" class="remove" data-train="${i}" aria-label="Remove train">Remove</button></div></div>`).join(''):'No trains added yet.';
  $('entries').className='entries '+(state.entries.length?'':'empty');
@@ -1233,7 +1241,7 @@ async function checkForUpdates(reg,force=false){
 }
 if('serviceWorker'in navigator)window.addEventListener('load',async()=>{
  try{
-  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.394',{updateViaCache:'none'});
+  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.400',{updateViaCache:'none'});
   // Always check the deployed service-worker script on app launch; do not let an old
   // 12-hour throttle prevent a newly published build from being discovered.
   await checkForUpdates(reg,true);
@@ -1292,7 +1300,7 @@ renderShiftDetailsSummary();
  detailContent.innerHTML=`${alert}<section class="entry headcode-plain-info"><h3>Train information</h3><div>${top||'Train details unavailable'}</div><div><strong>Current location:</strong> ${safe(loc)}</div>${point?'<button type="button" class="secondary headcode-map-button" id="showTrainOnMap">📍 Show train on map</button>':''}<p class="muted">Loading timetable…</p></section>`;detail.showModal();$id('showTrainOnMap')?.addEventListener('click',()=>openTrainMap(point,loc));
  let timetable='';try{const match=await fetchCallingPoints(run);if(match&&Array.isArray(match.calling_points)){const calls=match.calling_points;const rows=calls.map((call,i)=>{const station=call.station||{};const platform=call.platform?.type==='known'?call.platform.number:'—';return `<tr><td>${i+1}</td><td>${safe(station.name||station.crs||'—')}</td><td>${safe(timeText(call.time||call.departs||call.departure))}</td><td>${safe(platform)}</td></tr>`}).join('');timetable=`<section class="entry"><h3>Timetable</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-timetable-table"><thead><tr><th>#</th><th>Station</th><th>Time</th><th>Plat.</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No calling points listed.</td></tr>'}</tbody></table></div></section>`}else{timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Calling-point information is not available from the live departure feed for this service.</p></section>`}}catch(err){timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Could not retrieve calling points: ${safe(err.message||'request failed')}.</p></section>`}
  const extra=Object.fromEntries(Object.entries(run).filter(([k])=>!['train','origin','destination','progress'].includes(k)));detailContent.innerHTML=`${alert}<section class="entry headcode-plain-info"><h3>Train information</h3><div>${top||'Train details unavailable'}</div><div><strong>Current location:</strong> ${safe(loc)}</div>${point?'<button type="button" class="secondary headcode-map-button" id="showTrainOnMap">📍 Show train on map</button>':''}</section>${timetable}<section class="entry"><h3>Live running details</h3>${renderValue(progress)}</section>${Object.keys(extra).length?`<section class="entry"><h3>Additional service information</h3>${renderValue(extra)}</section>`:''}`;$id('showTrainOnMap')?.addEventListener('click',()=>openTrainMap(point,loc));};
- open.addEventListener('click',()=>{date.value=today();results.textContent='';dialog.showModal();input.focus()});
+ open.addEventListener('click',()=>{date.value=today();results.textContent='';input.value='';dialog.showModal();dialog.scrollTop=0;});
  $id('headcodeLookupClose')?.addEventListener('click',()=>dialog.close());
  input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
  results.addEventListener('click',e=>{const card=e.target.closest('[data-headcode-run]');if(!card)return;const run=lastRuns[Number(card.dataset.headcodeRun)];if(run)showDetails(run)});
