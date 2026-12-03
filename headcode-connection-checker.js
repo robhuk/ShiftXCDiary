@@ -13,26 +13,37 @@
  let stations=null,stationByCode=new Map(),lastPlatforms={};
  async function loadStations(){
   if(stations)return stations;
-  const response=await fetch('./stations.json',{cache:'no-store'});
-  if(!response.ok)throw new Error('The offline station list could not be loaded.');
+  const response=await fetch(new URL('stations.json',document.baseURI).href,{cache:'no-store'});
+  if(!response.ok)throw new Error(`The station list could not be loaded (${response.status}).`);
   const data=await response.json();
-  if(!Array.isArray(data))throw new Error('The station list is not in the expected format.');
-  stations=data.filter(s=>s&&/^[A-Z]{3}$/.test(norm(s.code))&&String(s.name||'').trim()).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en-GB'));
-  stationByCode=new Map(stations.map(s=>[norm(s.code),s]));
-  stationOptions.innerHTML=stations.map(s=>`<option value="${safe(norm(s.code))} — ${safe(s.name)}"></option>`).join('');
+  const rows=Array.isArray(data)?data:(Array.isArray(data?.stations)?data.stations:[]);
+  if(!rows.length)throw new Error('The station list is empty or in an unsupported format.');
+  stations=rows.filter(s=>s&&/^[A-Z]{3}$/.test(norm(s.code||s.crs))&&String(s.name||s.station_name||'').trim())
+   .map(s=>({code:norm(s.code||s.crs),name:String(s.name||s.station_name).trim(),lat:s.lat,lon:s.lon}))
+   .sort((a,b)=>a.name.localeCompare(b.name,'en-GB'));
+  if(!stations.length)throw new Error('No valid CRS station entries were found in the station list.');
+  stationByCode=new Map(stations.map(s=>[s.code,s]));
+  stationOptions.innerHTML='';
   return stations;
  }
+ const updateStationSuggestions=()=>{
+  if(!stations||!stationOptions)return;
+  const q=norm(stationInput.value).replace(/\s+/g,' ');
+  if(!q){stationOptions.innerHTML='';return}
+  const matches=stations.filter(s=>s.code.startsWith(q)||norm(s.name).includes(q)||`${s.code} ${s.name}`.includes(q)).slice(0,30);
+  stationOptions.innerHTML=matches.map(s=>`<option value="${safe(s.code)} — ${safe(s.name)}"></option>`).join('');
+ };
  async function resolveStation(value){
-  const raw=String(value??'').trim();
-  const crs=norm(raw);
-  let station=stationByCode.get(crs);
-  if(!station){
-   const match=raw.match(/^([A-Za-z]{3})\s*[—–-]\s*(.+)$/);
-   if(match){const byCode=stationByCode.get(norm(match[1]));if(byCode&&norm(byCode.name)===norm(match[2]))station=byCode;}
+  if(!stations)await loadStations();
+  const raw=String(value??'').trim(),q=norm(raw).replace(/\s+/g,' ');
+  let station=stationByCode.get(q);
+  if(!station){let m=raw.match(/^([A-Za-z]{3})\s*[—–-]\s*(.+)$/)||raw.match(/^([A-Za-z]{3})\s+(.+)$/);
+   if(m){const candidate=stationByCode.get(norm(m[1]));if(candidate&&norm(candidate.name)===norm(m[2]))station=candidate;}
   }
-  if(!station)station=stations.find(s=>norm(s.name)===crs)||null;
-  if(!station)throw new Error('Enter a valid station name or CRS code from the station list.');
-  return {crs: norm(station.code), name: station.name, lat:station.lat, lon:station.lon};
+  if(!station){const m=raw.match(/^(.+?)\s*\(([A-Za-z]{3})\)$/);if(m){const candidate=stationByCode.get(norm(m[2]));if(candidate&&norm(candidate.name)===norm(m[1]))station=candidate;}}
+  if(!station)station=stations.find(s=>norm(s.name)===q)||null;
+  if(!station)throw new Error('Choose a valid station from the suggestions, or enter its exact three-letter CRS code (e.g. NCL).');
+  return {crs:station.code,name:station.name,lat:station.lat,lon:station.lon};
  }
  const clock=value=>{
   if(!value)return '';
@@ -67,7 +78,7 @@
   const payload=await response.json().catch(()=>null);
   if(!response.ok||payload?.type==='error')throw new Error(payload?.error?.message||`Traini returned ${response.status}`);
   const runs=(Array.isArray(payload?.data)?payload.data:[]).filter(r=>norm(r.train?.headcode)===headcode);
-  if(!runs.length)return null;
+  if(!runs.length)return [];
   const enriched=await Promise.all(runs.map(async run=>{
    try{
     const origin=run.origin?.crs;
@@ -83,9 +94,9 @@
     return {...run,calling_points:Array.isArray(match?.calling_points)?match.calling_points:[]};
    }catch{return {...run,calling_points:[]}}
   }));
-  // Prefer a matching service which actually calls at the selected station.
+  // Keep every matching service; never silently pick one when a headcode is duplicated.
   enriched.sort((a,b)=>Number(!!findStationCall(b,station))-Number(!!findStationCall(a,station)));
-  return enriched[0];
+  return enriched;
  }
  const serviceData=(headcode,run,station)=>{
   if(!run)return {headcode,missing:true};
@@ -124,26 +135,40 @@
    ${!data.foundAtStation?'<p class="muted">This service was found, but a calling point for the selected station was not returned.</p>':''}
   </article>`;
  };
+ let pendingComparison=null;
+ const serviceChoiceLabel=run=>{
+  const origin=run.origin?.name||run.origin?.crs||'Unknown origin',dest=run.destination?.name||run.destination?.crs||'Unknown destination';
+  const operator=run.train?.operator?.name||run.train?.operator?.code||'Operator not supplied';
+  const report=run.progress?.last_report||{},location=report.location?.name||report.location?.crs||'Location not reported';
+  const delay=report.delay_minutes,delayText=delay===null||delay===undefined||delay===''?'':` · ${formatDelay(Number(delay))}`;
+  return `${origin} → ${dest} · ${operator} · ${location}${delayText}`;
+ };
+ const renderChoice=(code,runs,index)=>{
+  if(!runs.length)return `<article class="connection-service-card"><h3>${safe(code)}</h3><p class="muted">No service found for this headcode on the selected date.</p></article>`;
+  const multiple=runs.length>1;
+  return `<label class="connection-service-card"><strong>${safe(code)} — ${multiple?'Select the correct service':'Service found'}</strong><select id="connectionPick${index}" ${multiple?'required':''}>${multiple?'<option value="">Choose the correct journey…</option>':''}${runs.map((run,i)=>`<option value="${i}" ${multiple?'':'selected'}>${safe(serviceChoiceLabel(run))}</option>`).join('')}</select>${multiple?'<small class="muted">More than one train uses this headcode. Check the origin, destination and reported location before selecting.</small>':''}</label>`;
+ };
+ const compareSelected=()=>{
+  if(!pendingComparison)return;
+  const {code1,code2,date,station,runs1,runs2}=pendingComparison,pick1=$('connectionPick1'),pick2=$('connectionPick2');
+  if((pick1&&pick1.value==='')||(pick2&&pick2.value===''))throw new Error('Select the correct service for each headcode before comparing.');
+  const first=serviceData(code1,runs1[pick1?Number(pick1.value):0],station),second=serviceData(code2,runs2[pick2?Number(pick2.value):0],station);
+  let comparison='';
+  if(first.expected&&second.expected){const x=minutes(first.expected),y=minutes(second.expected);if(x!==null&&y!==null){const diff=Math.abs(x-y),earlier=x<=y;comparison=`<div class="connection-difference"><span>Difference between expected times</span><strong>${diff} minute${diff===1?'':'s'}</strong>${safe(earlier?code1:code2)} is expected first · ${safe(earlier?first.expected:second.expected)} vs ${safe(earlier?second.expected:first.expected)}</div>`;}else comparison='<p class="muted">The expected times could not be compared because the feed did not provide a recognisable 24-hour time.</p>';}
+  else comparison='<p class="muted">A time comparison is unavailable until both expected times are supplied by the live feed.</p>';
+  results.innerHTML=`<p class="muted"><strong>${safe(station.name)} (${safe(station.crs)})</strong> · ${safe(date)}</p>${renderService(first)}${renderService(second)}${comparison}<p class="muted">Minimum interchange time: Not available from the connected feed. The displayed time difference is not a confirmed connection allowance.</p>`;
+  [first,second].forEach(item=>{if(item.platform)lastPlatforms[item.headcode]=item.platform});if(refresh)refresh.hidden=false;
+ };
  const runCheck=async()=>{
   const code1=norm(h1.value),code2=norm(h2.value),date=dateInput.value||today();
   if(!/^[0-9][A-Z][0-9]{2}$/.test(code1)||!/^[0-9][A-Z][0-9]{2}$/.test(code2))throw new Error('Enter two valid four-character headcodes, for example 1E79 and 1S35.');
   if(code1===code2)throw new Error('Enter two different headcodes to compare.');
   const station=await resolveStation(stationInput.value);
   results.innerHTML=`<p class="muted">Checking ${safe(station.name)} (${safe(station.crs)}) and retrieving both services…</p>`;
-  const [r1,r2]=await Promise.all([fetchRun(code1,date,station),fetchRun(code2,date,station)]);
-  const first=serviceData(code1,r1,station),second=serviceData(code2,r2,station);
-  const oldPlatforms={...lastPlatforms};
-  let comparison='';
-  if(first.expected&&second.expected){
-   const a=minutes(first.expected),b=minutes(second.expected);
-   if(a!==null&&b!==null){
-    const diff=Math.abs(a-b),firstEarlier=a<=b;
-    comparison=`<div class="connection-difference"><span>Difference between expected times</span><strong>${diff} minute${diff===1?'':'s'}</strong>${safe(firstEarlier?code1:code2)} is expected first · ${safe(firstEarlier?first.expected:second.expected)} vs ${safe(firstEarlier?second.expected:first.expected)}</div>`;
-   }else comparison='<p class="muted">The expected times could not be compared because the feed did not provide a recognisable 24-hour time.</p>';
-  }else comparison='<p class="muted">A time comparison is unavailable until both expected times are supplied by the live feed.</p>';
-  results.innerHTML=`<p class="muted"><strong>${safe(station.name)} (${safe(station.crs)})</strong> · ${safe(date)}</p>${renderService(first)}${renderService(second)}${comparison}<p class="muted">Minimum interchange time: Not available from the connected feed. The displayed time difference is not a confirmed connection allowance.</p>`;
-  [first,second].forEach(item=>{if(item.platform)lastPlatforms[item.headcode]=item.platform});
-  if(refresh)refresh.hidden=false;
+  const [runs1,runs2]=await Promise.all([fetchRun(code1,date,station),fetchRun(code2,date,station)]);
+  pendingComparison={code1,code2,date,station,runs1,runs2};
+  results.innerHTML=`<p class="muted"><strong>${safe(station.name)} (${safe(station.crs)})</strong> · ${safe(date)}</p>${renderChoice(code1,runs1,1)}${renderChoice(code2,runs2,2)}<button type="button" class="primary full" id="connectionCompareSelected">Compare selected services</button>`;
+  $('connectionCompareSelected')?.addEventListener('click',()=>{try{compareSelected()}catch(err){results.insertAdjacentHTML('beforeend',`<p class="connection-status warning">${safe(err.message)}</p>`)}});
  };
  open.addEventListener('click',async()=>{dateInput.value=today();results.innerHTML='';dialog.showModal();stationInput.disabled=true;try{await loadStations();stationInput.disabled=false;stationInput.focus()}catch(err){stationInput.value='';stationInput.disabled=true;results.innerHTML=`<p class="connection-status warning">${safe(err.message||'Unable to load station list.')}</p>`}});
  $('headcodeConnectionCheckerClose')?.addEventListener('click',()=>dialog.close());
@@ -152,8 +177,9 @@
   try{await runCheck()}catch(err){results.innerHTML+=`<p class="connection-status warning">${safe(err.message||'Refresh failed')}</p>`}
   finally{refresh.disabled=false;refresh.textContent='↻ Refresh live information'}
  });
- stationInput.addEventListener('input',()=>{stationInput.setCustomValidity('')});
+ stationInput.addEventListener('input',()=>{stationInput.setCustomValidity('');updateStationSuggestions()});
  stationInput.addEventListener('change',()=>{stationInput.setCustomValidity('')});
+ stationInput.addEventListener('blur',()=>{if(stationInput.value.trim())resolveStation(stationInput.value).then(()=>stationInput.setCustomValidity('')).catch(err=>stationInput.setCustomValidity(err.message))});
  [h1,h2].forEach(input=>input.addEventListener('input',()=>{input.value=norm(input.value).replace(/[^0-9A-Z]/g,'').slice(0,4)}));
  form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;submit.textContent='⏳ Checking…';

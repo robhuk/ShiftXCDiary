@@ -1329,8 +1329,8 @@ html, body {
 .headcode-map-content{padding:0 12px 12px}
 
 /* v1.3.405 — distinct train position marker */
-.headcode-train-position-icon{background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;font-size:29px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75));}
-.headcode-train-position-icon span{display:block;background:#fff;border:2px solid #a50034;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;}
+.headcode-train-position-icon{background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));}
+.headcode-train-position-icon span{box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #a50034;border-radius:50%;width:32px;height:32px;font-size:19px;line-height:1;overflow:hidden;}
 
 /* v1.3.407 — Headcode journey map full-screen view and selectable map layers */
 .headcode-map-fullscreen-shell{position:relative;width:100%}
