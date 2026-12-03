@@ -1340,11 +1340,109 @@ renderShiftDetailsSummary();
  const plain=(label,value)=>value===undefined||value===null||value===''?'':`<span><strong>${safe(label)}:</strong> ${safe(typeof value==='object'?(value.name||value.code||value.crs||JSON.stringify(value)):value)}</span>`;
  const fetchCallingPoints=async(run)=>{const origin=run.origin?.crs;if(!origin)return null;const params=new URLSearchParams({from_time:'00:00',to_time:'23:59',limit:'100'});const response=await fetch(`https://api.traini.ac/v1/departures/${encodeURIComponent(origin)}?${params}`,{method:'GET',mode:'cors',credentials:'omit'});if(!response.ok)throw new Error(`Calling-point lookup returned ${response.status}`);const body=await response.json();if(body.type!=='ok'||!Array.isArray(body.data))return null;const train=run.train||{};return body.data.find(item=>train.id&&item.train?.id===train.id)||body.data.find(item=>train.uid&&item.train?.uid===train.uid)||body.data.find(item=>String(item.train?.headcode||'').toUpperCase()===String(train.headcode||'').toUpperCase()&&item.origin?.crs===origin&&item.destination?.crs===run.destination?.crs)||null};
  const timeText=value=>{if(!value)return '—';if(typeof value==='string')return value.length>=16?value.slice(11,16):value;const scheduled=value.scheduled||'',estimate=value.estimate?.at||'';const clock=x=>x&&x.length>=16?x.slice(11,16):x||'';return clock(scheduled)+(estimate&&estimate!==scheduled?` (${clock(estimate)} live)`: '')};
- const showDetails=async(run)=>{const train=run.train||{},progress=run.progress||{},report=progress.last_report||{},locationObject=report.location||progress.location||{},loc=locationObject.name||locationObject.crs||'Not reported',point=coordinates(locationObject,report,progress);const delayRaw=report.delay_minutes??progress.delay_minutes,delay=delayRaw===null||delayRaw===undefined||delayRaw===''?null:Number(delayRaw);const reason=report.delay_reason||report.reason||report.description||progress.delay_reason||progress.reason||'';const isDelayed=delay!==null&&delay>0;const top=[plain('Headcode',train.headcode),plain('Operator',train.operator?.name||train.operator?.code||train.operator),plain('From',run.origin?.name||run.origin?.crs),plain('To',run.destination?.name||run.destination?.crs),plain('Service date',run.run_date),plain('Train',train.type||train.class||train.description),plain('Formation',train.formation) ].filter(Boolean).join(' · ');
- const alert=(isDelayed||reason||loc!=='Not reported')?`<div class="headcode-live-alert"><strong>LIVE RUNNING UPDATE</strong><div>${isDelayed?`⚠️ ${delay} minutes late`:'Delay: No delay reported'}</div>${reason?`<div><strong>Delay reason:</strong> ${safe(reason)}</div>`:''}<div><strong>Current location:</strong> ${safe(loc)}</div></div>`:'';
- detailContent.innerHTML=`${alert}<section class="entry headcode-plain-info"><h3>Train information</h3><div>${top||'Train details unavailable'}</div><div><strong>Current location:</strong> ${safe(loc)}</div><p class="muted">Loading timetable…</p></section>`;detail.showModal();
- let timetable='',callingPointMatch=null;try{callingPointMatch=await fetchCallingPoints(run);if(callingPointMatch&&Array.isArray(callingPointMatch.calling_points)){const calls=callingPointMatch.calling_points;const rows=calls.map((call,i)=>{const station=call.station||{};const platform=call.platform?.type==='known'?call.platform.number:'—';return `<tr><td>${i+1}</td><td>${safe(station.name||station.crs||'—')}</td><td>${safe(timeText(call.time||call.departs||call.departure))}</td><td>${safe(platform)}</td></tr>`}).join('');timetable=`<section class="entry"><h3>Timetable</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-timetable-table"><thead><tr><th>#</th><th>Station</th><th>Time</th><th>Plat.</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No calling points listed.</td></tr>'}</tbody></table></div></section>`}else{timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Calling-point information is not available from the live departure feed for this service.</p></section>`}}catch(err){timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Could not retrieve calling points: ${safe(err.message||'request failed')}.</p></section>`}
- const extra=Object.fromEntries(Object.entries(run).filter(([k])=>!['train','origin','destination','progress'].includes(k)));detailContent.innerHTML=`${alert}<section class="entry headcode-plain-info"><h3>Train information</h3><div>${top||'Train details unavailable'}</div><div><strong>Current location:</strong> ${safe(loc)}</div></section><details class="entry headcode-map-entry" id="headcodeJourneyMapSection"><summary>🗺️ Journey map &amp; train position</summary><div class="headcode-map-content"><div class="headcode-map-fullscreen-shell" id="headcodeMapFullscreenShell"><button type="button" class="secondary headcode-map-fullscreen-open" id="headcodeMapFullscreenOpen">⛶ Full screen map</button><div id="headcodeDetailMapCanvas" class="headcode-detail-map-canvas" role="img" aria-label="Map showing the booked train route, calling points and last reported train position"></div><button type="button" class="headcode-map-fullscreen-close" id="headcodeMapFullscreenClose" aria-label="Close full-screen map" hidden>×</button></div><p id="headcodeDetailMapSummary" class="muted">Loading journey map…</p></div></details>${timetable}<section class="entry"><h3>Live running details</h3>${renderValue(progress)}</section>${Object.keys(extra).length?`<section class="entry"><h3>Additional service information</h3>${renderValue(extra)}</section>`:''}`;const mapSection=$id('headcodeJourneyMapSection');mapSection?.addEventListener('toggle',()=>{if(mapSection.open){requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))}});const mapShell=$id('headcodeMapFullscreenShell'),mapOpen=$id('headcodeMapFullscreenOpen'),mapClose=$id('headcodeMapFullscreenClose');const closeMapFullscreen=()=>{mapShell?.classList.remove('is-fullscreen');document.body.classList.remove('headcode-map-fullscreen-active');if(mapClose)mapClose.hidden=true;if(mapOpen)mapOpen.hidden=false;requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))};mapOpen?.addEventListener('click',()=>{if(!mapSection.open)mapSection.open=true;mapShell?.classList.add('is-fullscreen');document.body.classList.add('headcode-map-fullscreen-active');mapOpen.hidden=true;if(mapClose)mapClose.hidden=false;requestAnimationFrame(()=>{trainMap?.invalidateSize({pan:false});if(trainMap){const b=trainMap.getBounds();if(b.isValid())trainMap.fitBounds(b,{padding:[35,35],maxZoom:12})}})});mapClose?.addEventListener('click',closeMapFullscreen);detail.addEventListener('close',closeMapFullscreen,{once:true});renderTrainMap(point,loc,run,report,callingPointMatch);};
+ const showDetails=async(run)=>{
+  const train=run.train||{},progress=run.progress||{},report=progress.last_report||{},locationObject=report.location||progress.location||{};
+  const loc=locationObject.name||locationObject.crs||'';
+  const point=coordinates(locationObject,report,progress);
+  const delayRaw=report.delay_minutes??progress.delay_minutes;
+  const delay=delayRaw===null||delayRaw===undefined||delayRaw===''?null:Number(delayRaw);
+  const reason=report.delay_reason||report.reason||report.description||progress.delay_reason||progress.reason||run.delay_reason||'';
+  const isDelayed=delay!==null&&delay>0;
+  const event=report.event||progress.event||'';
+  const reportAt=report.at||progress.at||'';
+  const reportTime=reportAt?new Date(reportAt).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}):'';
+  const status=progress.type==='cancelled'?'Cancelled':progress.type==='not_started'?'Not started':progress.type==='finished'?'Finished':progress.type==='running'?(delay===null?'Running':delay>0?`${delay} min late`:delay<0?`${Math.abs(delay)} min early`:'On time'):'Status unavailable';
+  const addRow=(rows,label,value)=>{
+   if(value===null||value===undefined||value==='')return;
+   let display=value;
+   if(typeof value==='object'){
+    if(Array.isArray(value))display=value.map(v=>typeof v==='object'?(v.name||v.crs||v.code||''):v).filter(Boolean).join(', ');
+    else display=value.name||value.crs||value.code||value.description||'';
+   }
+   if(display!==null&&display!==undefined&&String(display).trim()!=='')rows.push(`<tr><th scope="row">${safe(label)}</th><td>${safe(display)}</td></tr>`);
+  };
+  let timetable='',callingPointMatch=null;
+  try{
+   callingPointMatch=await fetchCallingPoints(run);
+   if(callingPointMatch&&Array.isArray(callingPointMatch.calling_points)){
+    const calls=callingPointMatch.calling_points;
+    const rows=calls.map((call,i)=>{
+     const station=call.station||{},platform=call.platform?.type==='known'?call.platform.number:'—';
+     return `<tr><td>${i+1}</td><td>${safe(station.name||station.crs||'—')}</td><td>${safe(timeText(call.time||call.departs||call.departure))}</td><td>${safe(platform)}</td></tr>`;
+    }).join('');
+    timetable=`<section class="entry"><h3>Timetable</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-timetable-table"><thead><tr><th>#</th><th>Station</th><th>Time</th><th>Plat.</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No calling points listed.</td></tr>'}</tbody></table></div></section>`;
+   }else timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Calling-point information is not available from the live departure feed for this service.</p></section>`;
+  }catch(err){timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Could not retrieve calling points: ${safe(err.message||'request failed')}.</p></section>`}
+
+  // The /v1/train response and the matching departure/calling-point record expose
+  // different parts of the train's descriptive and formation data. Prefer populated values.
+  const formationChanges=run.formation_changes??callingPointMatch?.formation_changes??train.formation_changes??[];
+  const joins=Array.isArray(formationChanges)?formationChanges.filter(change=>String(change?.type||change?.kind||'').toLowerCase()==='joins'):[];
+  const formedFrom=run.formed_from??callingPointMatch?.formed_from??train.formed_from??null;
+  const formationText=run.formation??callingPointMatch?.formation??train.formation??(run.coaches??callingPointMatch?.coaches??train.coaches?`${run.coaches??callingPointMatch?.coaches??train.coaches} coaches`:null);
+  const formationChangeText=Array.isArray(formationChanges)?formationChanges.map(change=>{
+   const kind=String(change?.type||change?.kind||'').toLowerCase();
+   const at=change?.at||change?.station||{};
+   const place=at.name||at.crs||'';
+   const note=change?.note||'';
+   return [kind==='joins'?'Joins':kind==='divides'?'Divides':kind,place,note].filter(Boolean).join(' · ');
+  }).filter(Boolean).join(' | '):'';
+  const joiningLocation=joins.map(change=>change?.at?.name||change?.at?.crs||change?.station?.name||change?.station?.crs||'').filter(Boolean).join(', ');
+  const formedFromText=formedFrom?[
+   formedFrom.headcode,
+   formedFrom.origin?.name||formedFrom.origin?.crs,
+   formedFrom.expected_arrival?`expected arrival ${timeText(formedFrom.expected_arrival)}`:''
+  ].filter(Boolean).join(' · '):'';
+  const trainRows=[];
+  addRow(trainRows,'Headcode',train.headcode);
+  addRow(trainRows,'Operator',train.operator?.name||train.operator?.code||train.operator);
+  addRow(trainRows,'Origin',run.origin?.name||run.origin?.crs);
+  addRow(trainRows,'Destination',run.destination?.name||run.destination?.crs);
+  addRow(trainRows,'Service date',run.run_date);
+  addRow(trainRows,'Train description',train.description||train.train_description||train.type||run.train_description);
+  addRow(trainRows,'Rolling-stock class',train.rolling_stock_class||train.rollingStockClass||train.stock_class||train.class||run.rolling_stock_class);
+  addRow(trainRows,'Formation',formationText);
+  addRow(trainRows,'Formation changes',formationChangeText);
+  addRow(trainRows,'Joining location',joiningLocation);
+  addRow(trainRows,'Formed from',formedFromText);
+  addRow(trainRows,'Current location',loc);
+  addRow(trainRows,'Last report time',reportTime);
+  addRow(trainRows,'Last report event',event?event.charAt(0).toUpperCase()+event.slice(1):'');
+  addRow(trainRows,'Platform',report.platform?.type==='known'?report.platform.number:progress.platform?.type==='known'?progress.platform.number:'');
+  const trainTable=trainRows.length?`<div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-info-table"><tbody>${trainRows.join('')}</tbody></table></div>`:'<p class="muted">Train details unavailable.</p>';
+
+  // Keep cancellation/disruption information in a separate red-bordered panel.
+  const cancelled=progress.type==='cancelled'||run.cancelled===true||run.status==='cancelled';
+  const cancellationSince=progress.since||run.cancelled_at||run.cancellation?.reported_at||'';
+  const cancellationReason=progress.reason||progress.cancel_reason||run.cancel_reason||run.cancellation?.reason?.description||run.cancellation_reason||'';
+  const planned=progress.planned??progress.cancel_planned??run.cancel_planned??run.cancellation?.reason?.planned;
+  const offRoute=report.off_route??progress.off_route??run.off_route;
+  const terminated=progress.type==='finished'&&(run.is_terminated===true||run.terminated===true);
+  const disruptionItems=[];
+  if(cancelled)disruptionItems.push(`<div><strong>Status:</strong> Cancelled</div>`);
+  else if(terminated)disruptionItems.push(`<div><strong>Status:</strong> Terminated short / service finished before its booked destination</div>`);
+  else if(isDelayed)disruptionItems.push(`<div><strong>Delay:</strong> ${delay} minutes late</div>`);
+  if(cancellationReason||reason)disruptionItems.push(`<div><strong>${cancelled?'Cancellation reason':'Disruption / delay reason'}:</strong> ${safe(cancellationReason||reason)}</div>`);
+  if(cancellationSince)disruptionItems.push(`<div><strong>${cancelled?'Cancellation reported':'Disruption reported'}:</strong> ${safe(new Date(cancellationSince).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))}</div>`);
+  if(planned!==undefined&&planned!==null)disruptionItems.push(`<div><strong>Cancellation type:</strong> ${planned?'Planned':'Unplanned'}</div>`);
+  if(offRoute===true)disruptionItems.push(`<div><strong>Route status:</strong> ⚠️ Train reported off its booked route</div>`);
+  if(!cancelled&&!terminated&&!isDelayed&&!reason&&offRoute!==true&&run.disruption?.description)disruptionItems.push(`<div><strong>Disruption:</strong> ${safe(run.disruption.description)}</div>`);
+  const disruptionPanel=disruptionItems.length?`<section class="headcode-disruption-panel" role="alert"><h3>${cancelled?'⚠️ CANCELLATION INFORMATION':'⚠️ DISRUPTION INFORMATION'}</h3>${disruptionItems.join('')}</section>`:'';
+  const liveSummary=`<section class="entry headcode-live-summary"><h3>Live running status</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-info-table"><tbody><tr><th scope="row">Status</th><td>${safe(status)}</td></tr>${delay!==null&&!isDelayed?`<tr><th scope="row">Delay</th><td>${delay<0?`${Math.abs(delay)} minutes early`:'On time'}</td></tr>`:''}${loc?`<tr><th scope="row">Last reported location</th><td>${safe(loc)}</td></tr>`:''}${reportTime?`<tr><th scope="row">Last report</th><td>${safe(reportTime)}${event?` · ${safe(event)}`:''}</td></tr>`:''}</tbody></table></div></section>`;
+
+  detailContent.innerHTML=`${disruptionPanel}<section class="entry headcode-plain-info"><h3>Train information</h3>${trainTable}<p class="muted">Loading timetable…</p></section>`;
+  detail.showModal();
+  const extra=Object.fromEntries(Object.entries(run).filter(([k])=>!['train','origin','destination','progress','formation_changes','formed_from','coaches','delay_reason','cancel_reason','cancelled_at','cancel_planned','cancellation','cancellation_reason'].includes(k)));
+  detailContent.innerHTML=`${disruptionPanel}<section class="entry headcode-plain-info"><h3>Train information</h3>${trainTable}</section>${liveSummary}<details class="entry headcode-map-entry" id="headcodeJourneyMapSection"><summary>🗺️ Journey map &amp; train position</summary><div class="headcode-map-content"><div class="headcode-map-fullscreen-shell" id="headcodeMapFullscreenShell"><button type="button" class="secondary headcode-map-fullscreen-open" id="headcodeMapFullscreenOpen">⛶ Full screen map</button><div id="headcodeDetailMapCanvas" class="headcode-detail-map-canvas" role="img" aria-label="Map showing the booked train route, calling points and last reported train position"></div><button type="button" class="headcode-map-fullscreen-close" id="headcodeMapFullscreenClose" aria-label="Close full-screen map" hidden>×</button></div><p id="headcodeDetailMapSummary" class="muted">Loading journey map…</p></div></details>${timetable}${Object.keys(extra).length?`<details class="entry"><summary>Additional service information</summary>${renderValue(extra)}</details>`:''}`;
+  const mapSection=$id('headcodeJourneyMapSection');
+  mapSection?.addEventListener('toggle',()=>{if(mapSection.open)requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))});
+  const mapShell=$id('headcodeMapFullscreenShell'),mapOpen=$id('headcodeMapFullscreenOpen'),mapClose=$id('headcodeMapFullscreenClose');
+  const closeMapFullscreen=()=>{mapShell?.classList.remove('is-fullscreen');document.body.classList.remove('headcode-map-fullscreen-active');if(mapClose)mapClose.hidden=true;if(mapOpen)mapOpen.hidden=false;requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))};
+  mapOpen?.addEventListener('click',()=>{if(!mapSection.open)mapSection.open=true;mapShell?.classList.add('is-fullscreen');document.body.classList.add('headcode-map-fullscreen-active');mapOpen.hidden=true;if(mapClose)mapClose.hidden=false;requestAnimationFrame(()=>{trainMap?.invalidateSize({pan:false});if(trainMap){const b=trainMap.getBounds();if(b.isValid())trainMap.fitBounds(b,{padding:[35,35],maxZoom:12})}})});
+  mapClose?.addEventListener('click',closeMapFullscreen);
+  detail.addEventListener('close',closeMapFullscreen,{once:true});
+  renderTrainMap(point,loc,run,report,callingPointMatch);
+ };
  open.addEventListener('click',()=>{date.value=today();results.textContent='';input.value='';dialog.showModal();dialog.scrollTop=0;});
  $id('headcodeLookupClose')?.addEventListener('click',()=>dialog.close());
  input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
