@@ -1294,3 +1294,10 @@ html, body {
 .connection-status.good{background:#e5f6eb;color:#17663b}
 .connection-checker-results .muted{line-height:1.5}
 .connection-data-note{margin-top:14px;font-size:11px}
+
+
+/* v1.3.398 – compact shift metadata and headcodes in hamburger navigation */
+.app-nav-subtext{display:block;margin:-5px 12px 5px 40px;color:#687386;font:600 10px/1.25 system-ui,-apple-system,sans-serif;white-space:normal;overflow-wrap:anywhere}
+.app-nav-train-codes{display:flex;flex-wrap:wrap;gap:3px;margin:-5px 10px 6px 40px;min-height:0}
+.app-nav-train-codes:empty,.app-nav-train-codes[hidden]{display:none!important}
+.app-nav-train-codes .train-summary-chip{padding:2px 5px;border-radius:4px;font-size:9px;line-height:1.1;font-weight:800}

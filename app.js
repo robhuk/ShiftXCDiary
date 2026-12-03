@@ -463,6 +463,7 @@ function renderTrainSummary(){
  const summary=$('trainsSummaryHeadcodes');if(!summary)return;
  summary.innerHTML=state.trains.map(trainSummaryHeadcode).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
+ const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=summary.innerHTML;menuCodes.hidden=!menuCodes.innerHTML;}
 }
 function renderShiftDetailsSummary(){
  const summary=$('shiftDetailsSummary');if(!summary)return;
@@ -475,6 +476,7 @@ function renderShiftDetailsSummary(){
  if(off)parts.push(`Off ${off}`);
  summary.textContent=parts.join(' · ');
  summary.hidden=!parts.length;
+ const menuSummary=$('appNavShiftSummary');if(menuSummary)menuSummary.textContent=parts.length?parts.join(' · '):'Shift details not entered';
 }
 function render(){
  renderShiftDetailsSummary();
@@ -496,7 +498,7 @@ function parseHoursInput(value){const raw=String(value||'').trim();if(/^\d{1,2}:
 function requestOriginalARHours(){if(!isARShift($('shiftJobNumber').value)||originalShiftHours)return;const entered=prompt('A/R (spare) shift entered. Enter the length of the original rostered shift (for example 8:40 or 8.67 hours). The average spare length from App Settings is pre-filled; change it if this shift was a different length.',getSpareTermLength());if(entered===null)return;const hours=parseHoursInput(entered);if(hours===null){alert('Please enter a valid shift length, for example 8:40 or 8.67 hours.');return}originalShiftHours=hours;updateOriginalShiftHoursLine();updateShiftLength();persist(true)}
 function shiftPayEstimate(){const on=$('bookOn')?.value,off=$('bookOff')?.value,date=$('shiftDate')?.value,job=$('shiftJobNumber')?.value||'';let mins=null;if(isARShift(job)&&originalShiftHours)mins=Math.round(originalShiftHours*60);else if(isSpareOrSafetyBrief(job))mins=Math.round(spareTermHours()*60);else if(on&&off){const [oh,om]=on.split(':').map(Number),[fh,fm]=off.split(':').map(Number);mins=fh*60+fm-(oh*60+om);if(mins<0)mins+=1440}if(mins===null||!date)return null;const paperworkMinutes=state.entries.reduce((n,e)=>n+Number(e.paperworkPaidMinutes||0),0);const sunday=new Date(date+'T12:00:00').getDay()===0,rates=getPayRates(),rate=Number(sunday?rates.sunday:rates.weekday),paperworkPayment=paperworkMinutes/60*rate;return {mins,sunday,rate,pay:mins/60*rate,paperworkMinutes,paperworkPayment,defaulted:!on||!off}}
 function updateShiftLength(){const on=$('bookOn')?.value,off=$('bookOff')?.value,out=$('shiftLength'),job=$('shiftJobNumber')?.value||'';if(!out)return;const estimate=shiftPayEstimate();out.textContent=on&&off?shiftLengthText(on,off):isARShift(job)&&originalShiftHours?`${Math.floor(originalShiftHours)}h ${String(Math.round((originalShiftHours%1)*60)).padStart(2,'0')}m (original shift)`:isSpareOrSafetyBrief(job)?`${shiftLengthText('00:00',getSpareTermLength())} (default)`: 'Not entered';const line=$('shiftPayEstimate');if(line){const e=estimate;line.textContent=e?`Basic shift pay: £${e.pay.toFixed(2)} (${e.sunday?'Sunday':'Monday–Saturday'} rate £${e.rate.toFixed(2)}/hour${e.defaulted?' · default / entered duration':''})${e.paperworkMinutes?` · Separate form payment: £${e.paperworkPayment.toFixed(2)}`:''}`:'Estimated shift pay: Enter date and shift times, or select A/R or SB duration'}}
-$('shiftJobNumber').addEventListener('input',()=>{updateShiftJobNumberStyle();updateShiftLength();updateOriginalShiftHoursLine();persist(true)});
+$('shiftJobNumber').addEventListener('input',()=>{updateShiftJobNumberStyle();updateShiftLength();updateOriginalShiftHoursLine();renderShiftDetailsSummary();persist(true)});
 $('shiftJobNumber').addEventListener('change',()=>{let job=String($('shiftJobNumber').value||'').trim().toUpperCase();if(job==='SPARE'){$('shiftJobNumber').value='A/R';job='A/R'}if(!isARShift(job))originalShiftHours=null;updateShiftJobNumberStyle();updateOriginalShiftHoursLine();if(isARShift(job))requestOriginalARHours();if(job==='REFRESH')persist(true);updateShiftLength();persist(true)});
 $('shiftIsRDW').addEventListener('change',()=>{persist(true);renderPayPeriodGrossPay(commissionPayPeriods())});
 ['shiftDate','shiftNotes','bookOn','bookOff'].forEach(id=>$(id).addEventListener('input',()=>{if(['shiftDate','bookOn','bookOff'].includes(id)){updateShiftLength();render()}persist(true)}));

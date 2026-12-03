@@ -36,6 +36,10 @@
    }else reload();
    return;
   }
+  if(target==='headcodeLookup'){
+   document.getElementById('openHeadcodeLookup')?.click();
+   return;
+  }
   if(target==='btpSmsGenerator'){
    document.getElementById('openBtpSmsGenerator')?.click();
    return;
