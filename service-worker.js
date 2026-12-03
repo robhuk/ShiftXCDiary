@@ -1,12 +1,12 @@
-const BUILD='1.3.375';
-const CACHE='xc-shiftapp-cache-v1.3.375-rules-pts-fully-removed';
+const BUILD='1.3.378';
+const CACHE='xc-shiftapp-cache-v1.3.378-voyager-capacity';
 const ASSETS=[
- './?v=1.3.375','./tir-builder.html?v=1.3.375','./railway-incident-statement-builder.html?v=1.3.375','./index.html?v=1.3.375','./customer-service-issues.html?v=1.3.375',
- './style.css?v=1.3.375','./app.js?v=1.3.375','./useful-links.js?v=1.3.375',
- './trains-near-me.js?v=1.3.375','./nav-inline.js?v=1.3.375','./around-me.js?v=1.3.375',
- './station-lookup.js?v=1.3.375','./station-inputs.js?v=1.3.375',
- './crossings.json?v=1.3.375','./stations.json?v=1.3.375','./manifest.json?v=1.3.375',
- './app-identity.json?v=1.3.375','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.378','./tir-builder.html?v=1.3.378','./railway-incident-statement-builder.html?v=1.3.378','./voyager-capacity-reminder.html?v=1.3.378','./index.html?v=1.3.378','./customer-service-issues.html?v=1.3.378',
+ './style.css?v=1.3.378','./app.js?v=1.3.378','./useful-links.js?v=1.3.378',
+ './trains-near-me.js?v=1.3.378','./nav-inline.js?v=1.3.378','./around-me.js?v=1.3.378',
+ './station-lookup.js?v=1.3.378','./station-inputs.js?v=1.3.378',
+ './crossings.json?v=1.3.378','./stations.json?v=1.3.378','./manifest.json?v=1.3.378',
+ './app-identity.json?v=1.3.378','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.375'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.378'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

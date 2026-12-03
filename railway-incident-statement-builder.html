@@ -209,30 +209,48 @@ document.querySelectorAll('#builder textarea').forEach(el=>{el.addEventListener(
 
 function val(id){return $(id)?.value.trim()||''}
 function generate(){
- const meta=[];
- if(val('date')) meta.push('Date: '+new Date(val('date')+'T12:00:00').toLocaleDateString('en-GB'));
- if(val('time')) meta.push('Approximate time: '+val('time'));
- if(val('headcode')) meta.push('Headcode: '+val('headcode'));
- if(val('origin')||val('destination')) meta.push('Service: '+[val('origin'),val('destination')].filter(Boolean).join(' to '));
- if(val('formation')) meta.push('Train formation: '+val('formation'));
- if(val('location')) meta.push('Incident location: '+val('location'));
- if(val('carriage')) meta.push('Carriage / area: '+val('carriage'));
- if(val('incidentType')) meta.push('Incident type: '+val('incidentType'));
+ const details=[];
+ const date=val('date')?new Date(val('date')+'T12:00:00').toLocaleDateString('en-GB'):'';
+ const time=val('time');
+ const service=[val('origin'),val('destination')].filter(Boolean).join(' to ');
+ const train=[];
+ if(val('headcode'))train.push('service '+val('headcode'));
+ if(service)train.push('travelling from '+service);
+ if(val('formation'))train.push('formed of '+val('formation'));
+ let opening='';
+ if(date||time||train.length||val('location')||val('carriage')||val('incidentType')){
+  opening='This statement relates to an incident'+(val('incidentType')?' involving '+val('incidentType').toLowerCase():'');
+  if(date)opening+=' on '+date;
+  if(time)opening+=' at approximately '+time;
+  if(train.length)opening+=' involving '+train.join(', ');
+  if(val('location'))opening+=' at '+val('location');
+  if(val('carriage'))opening+=', in '+val('carriage');
+  opening+='.';
+ }
  const paras=[];
- if(val('circumstances')) paras.push(val('circumstances'));
- if(val('account')) paras.push(val('account'));
- const specific=[...document.querySelectorAll('[data-specific="true"]')].map((e,i)=>e.value.trim()).filter(Boolean);
- if(specific.length) paras.push(specific.join('\n\n'));
- if(val('description')) paras.push('Description of person(s) involved:\n'+val('description'));
- if(val('actions')) paras.push('Actions taken:\n'+val('actions'));
- if(val('outcome')) paras.push('Outcome:\n'+val('outcome'));
+ if(opening)paras.push(opening);
+ if(val('circumstances'))paras.push(val('circumstances'));
+ if(val('account'))paras.push(val('account'));
+ const specific=[...document.querySelectorAll('[data-specific="true"]')].map(e=>{
+  const answer=e.value.trim(); if(!answer)return '';
+  return 'I would also like to record the following details: '+answer;
+ }).filter(Boolean);
+ if(specific.length)paras.push(...specific);
+ if(val('description'))paras.push('The person or people involved were described as follows: '+val('description'));
+ if(val('actions'))paras.push(val('actions'));
+ if(val('outcome'))paras.push(val('outcome'));
  const ev=[...document.querySelectorAll('input[name="evidence"]:checked')].map(e=>e.value);
- if(ev.length||val('evidenceNotes')) paras.push('Supporting evidence:\n'+[ev.length?'Evidence identified: '+ev.join(', '):'',val('evidenceNotes')].filter(Boolean).join('\n'));
- if(val('police')) paras.push('Police involvement:\n'+val('police'));
- if(val('additional')) paras.push(val('additional'));
- const output=['WITNESS STATEMENT',meta.join('\n'),...paras].filter(Boolean).join('\n\n');
- $('generated').textContent=output==='WITNESS STATEMENT'?'Complete the relevant fields above to generate your statement.':output;
- return output;
+ if(ev.length||val('evidenceNotes')){
+  let evidence='I am aware of the following potential supporting material';
+  if(ev.length)evidence+=': '+ev.join(', ');
+  if(val('evidenceNotes'))evidence+=(ev.length?'. ':'; ')+val('evidenceNotes');
+  evidence+='.'; paras.push(evidence);
+ }
+ if(val('police'))paras.push('Police or British Transport Police involvement was as follows: '+val('police'));
+ if(val('additional'))paras.push(val('additional'));
+ const output=['WITNESS STATEMENT',...paras].filter(Boolean).join('\n\n');
+ $('generated').textContent=paras.length?output:'Complete the relevant fields above to generate your statement.';
+ return paras.length?output:'';
 }
 $('refresh').onclick=generate;
 $('pdf').onclick=()=>{generate();window.print()};

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061B50">
+<title>🚆 Voyager Capacity Reminder – Staff Shift App</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=1.3.378">
+<style>
+.capacity-wrap{max-width:900px;margin:0 auto;padding:10px 13px 30px}
+.capacity-top{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.capacity-top a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:auto;margin:0}
+.capacity-title{background:linear-gradient(110deg,#061B50 0%,#0D2A65 62%,#C8102E 100%);border-bottom:3px solid #0755EF;color:#fff;border-radius:12px;padding:13px 16px;font-size:20px;font-weight:850;margin:10px 0 14px;box-shadow:0 3px 12px #0002}
+.capacity-card{background:#fff;color:#15213A;border:1px solid #e7e1e5;border-radius:17px;padding:16px;margin:0 0 14px;box-shadow:0 7px 22px #00000012}
+.capacity-card h2{font-size:17px;font-weight:850;margin:0 0 12px;color:#C8102E}
+.capacity-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.capacity-table th,.capacity-table td{border:1.5px solid #5b4b3d;padding:11px 9px;text-align:center}
+.capacity-table th{background:#f4eee4;color:#15213A;font-size:clamp(12px,2.6vw,15px);font-weight:850}
+.capacity-table td{background:#ffe6a0;color:#352b1d;font-size:clamp(14px,3vw,18px);font-weight:750}
+.capacity-table tbody tr:nth-child(even) td{background:#ffedbd}
+.capacity-table th:first-child,.capacity-table td:first-child{text-align:left;width:39%}
+.capacity-note{font-size:12px;color:#61718A;margin:9px 2px 0}
+.capacity-back{display:inline-flex;align-items:center;gap:7px;background:#061B50;color:#fff!important;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:800}
+@media(max-width:520px){.capacity-card{padding:11px}.capacity-table th,.capacity-table td{padding:9px 5px}.capacity-table th:first-child,.capacity-table td:first-child{width:36%}}
+</style>
+</head>
+<body>
+<header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt="" fetchpriority="high"></header>
+<main class="capacity-wrap">
+<div class="capacity-top"><a class="capacity-back" href="./index.html">← Back to Staff Shift App</a></div>
+<h1 class="capacity-title">🚆 Voyager Capacity Reminder</h1>
+<section class="capacity-card">
+<h2>Full &amp; Standing Guidance Figures</h2>
+<table class="capacity-table">
+<thead><tr><th>Stock Type</th><th>Full &amp; Standing Capacity<br>(FIRST)</th><th>Full &amp; Standing Capacity<br>(STD)</th></tr></thead>
+<tbody>
+<tr><td>4-car VOYAGER</td><td>40</td><td>260</td></tr>
+<tr><td>5-car VOYAGER</td><td>40</td><td>350</td></tr>
+<tr><td>8-car VOYAGER</td><td>80</td><td>520</td></tr>
+<tr><td>9-car VOYAGER</td><td>80</td><td>610</td></tr>
+<tr><td>10-car VOYAGER</td><td>80</td><td>700</td></tr>
+</tbody>
+</table>
+<p class="capacity-note">Figures transcribed from the supplied full and standing capacity reference image.</p>
+</section>
+<section class="capacity-card">
+<h2>Seating Capacity</h2>
+<table class="capacity-table">
+<thead><tr><th>Coach</th><th>Seating Capacity</th></tr></thead>
+<tbody>
+<tr><td>A (G)</td><td>26</td></tr>
+<tr><td>B (H)</td><td>66</td></tr>
+<tr><td>C (I)</td><td>66</td></tr>
+<tr><td>D (J)</td><td>66</td></tr>
+<tr><td>F (L)</td><td>42</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</body>
+</html>
