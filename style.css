@@ -1067,7 +1067,7 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
 .trains-summary-headcodes[hidden]{display:none!important}
 #trainsSection:not([open]) .trains-summary-headcodes{display:flex}
 #trainsSection[open] .trains-summary-headcodes{display:none}
-.train-summary-chip{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:7px;font-size:11px;line-height:1.15;font-weight:900;white-space:nowrap;color:#15301f;background:#d9f2df;border:1px solid #8ac99a;font-variant-numeric:tabular-nums}
+.train-summary-chip{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:4px 8px;border-radius:7px;font-size:11px;line-height:1.15;font-weight:900;white-space:nowrap;color:#15301f;background:#d9f2df;border:1px solid #8ac99a;font-variant-numeric:tabular-nums}.train-summary-main{display:block}.train-summary-location{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1.1;font-weight:700;opacity:.88}
 .train-summary-ontime{background:#d9f2df;border-color:#82c894;color:#14532d}
 .train-summary-warning{background:#fff0b8;border-color:#e4bd43;color:#684900}
 .train-summary-late,.train-summary-cancelled{background:#ffe0e3;border-color:#df8b98;color:#8b1025}
@@ -1297,7 +1297,7 @@ html, body {
 .app-nav-subtext{display:block;margin:-5px 12px 5px 40px;color:#687386;font:600 10px/1.25 system-ui,-apple-system,sans-serif;white-space:normal;overflow-wrap:anywhere}
 .app-nav-train-codes{display:flex;flex-wrap:wrap;gap:3px;margin:-5px 10px 6px 40px;min-height:0}
 .app-nav-train-codes:empty,.app-nav-train-codes[hidden]{display:none!important}
-.app-nav-train-codes .train-summary-chip{padding:2px 5px;border-radius:4px;font-size:9px;line-height:1.1;font-weight:800}
+.app-nav-train-codes .train-summary-chip{padding:2px 5px;border-radius:4px;font-size:9px;line-height:1.1;font-weight:800}.app-nav-train-codes .train-summary-location{max-width:100px;font-size:8px}
 
 
 /* v1.3.399 – compact daily operational-log count in hamburger menu */

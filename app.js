@@ -448,16 +448,23 @@ function trainSummaryHeadcode(t){
  if(/TAXI|No Train/i.test(activity)||!t?.headcode||['N/A',''].includes(String(t.headcode)))return '';
  const progress=t?.trainiac?.progress||{};
  const cancelled=isCancelledTrain(t)||progress.type==='cancelled';
- let tone='unknown';
+ let tone='unknown',delayLabel='';
  if(cancelled)tone='cancelled';
  else if(progress.type==='running'){
   const raw=progress.last_report?.delay_minutes;
   const delay=raw===null||raw===undefined||raw===''?null:Number(raw);
-  if(Number.isFinite(delay))tone=delay<=10?'ontime':delay<=19?'warning':'late';
+  if(Number.isFinite(delay)){
+   const minutes=Math.round(Math.abs(delay));
+   tone=delay<=10?'ontime':delay<=19?'warning':'late';
+   if(delay>0)delayLabel=` +${minutes}L`;
+   else if(delay<0)delayLabel=` ${minutes}E`;
+  }
  }
+ const report=progress.last_report||{};
+ const location=report.location?.name||report.location?.crs||'';
  const warning=cancelled?' ⚠️':'';
  const title=cancelled?'Cancelled':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
- return `<span class="train-summary-chip train-summary-${tone}" title="${title}">${esc(t.headcode)}${warning}</span>`;
+ return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(location?' · Last reported location: '+location:''))}"><span class="train-summary-main">${esc(t.headcode)}${esc(delayLabel)}${warning}</span>${location?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
 }
 function renderTrainSummary(){
  const summary=$('trainsSummaryHeadcodes');if(!summary)return;
@@ -1254,8 +1261,27 @@ if('serviceWorker'in navigator)window.addEventListener('load',async()=>{
  }catch(err){console.warn('Service worker registration failed',err)}
 });
 load();
-window.setTimeout(refreshAllTrainiac,1800);
-window.setInterval(()=>{if(document.visibilityState==='visible')refreshAllTrainiac()},120000);
+let trainiacMinuteRefreshTimer=null;
+function scheduleMinuteTrainiacRefresh(){
+ if(trainiacMinuteRefreshTimer!==null)window.clearTimeout(trainiacMinuteRefreshTimer);
+ trainiacMinuteRefreshTimer=null;
+ if(document.visibilityState!=='visible')return;
+ const untilMinute=60000-(Date.now()%60000);
+ trainiacMinuteRefreshTimer=window.setTimeout(async()=>{
+  trainiacMinuteRefreshTimer=null;
+  if(document.visibilityState==='visible')await refreshAllTrainiac();
+  scheduleMinuteTrainiacRefresh();
+ },untilMinute);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'){
+  refreshAllTrainiac();
+  scheduleMinuteTrainiacRefresh();
+ }else if(trainiacMinuteRefreshTimer!==null){
+  window.clearTimeout(trainiacMinuteRefreshTimer);trainiacMinuteRefreshTimer=null;
+ }
+});
+window.setTimeout(()=>{refreshAllTrainiac();scheduleMinuteTrainiacRefresh()},1800);
 window.addEventListener('storage',event=>{if(event.key===CUSTOMER_SERVICE_STORE)return;if(event.key!==STORE||!event.newValue)return;try{const incoming=JSON.parse(event.newValue);if(incoming?.appId!==APP_ID||!Array.isArray(incoming.entries))return;applyCurrentShift(incoming);state.deletedArchiveIds=Array.isArray(incoming.deletedArchiveIds)?incoming.deletedArchiveIds:state.deletedArchiveIds;state.archivedShifts=mergeArchiveRecords(state.archivedShifts,incoming.archivedShifts||[],state.deletedArchiveIds);render();renderArchivedShifts();}catch(err){console.warn('External daily-log update could not be loaded',err)}});
 ['shiftJobNumber','bookOn','bookOff'].forEach(id=>{
  const field=$(id);if(!field)return;
