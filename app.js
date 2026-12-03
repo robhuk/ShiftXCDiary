@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.378', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.381', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -1231,7 +1231,7 @@ async function checkForUpdates(reg,force=false){
 }
 if('serviceWorker'in navigator)window.addEventListener('load',async()=>{
  try{
-  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.373',{updateViaCache:'none'});
+  const reg=await navigator.serviceWorker.register('./service-worker.js?v=1.3.381',{updateViaCache:'none'});
   // Always check the deployed service-worker script on app launch; do not let an old
   // 12-hour throttle prevent a newly published build from being discovered.
   await checkForUpdates(reg,true);
@@ -1295,4 +1295,36 @@ renderShiftDetailsSummary();
  input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
  results.addEventListener('click',e=>{const card=e.target.closest('[data-headcode-run]');if(!card)return;const run=lastRuns[Number(card.dataset.headcodeRun)];if(run)showDetails(run)});
  form.addEventListener('submit',async e=>{e.preventDefault();const code=input.value.trim().toUpperCase();if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){results.textContent='Enter a valid headcode, for example 1V50.';return}submit.disabled=true;submit.textContent='⏳ Searching…';results.textContent='Checking live service information…';try{const q=new URLSearchParams({headcode:code,date:date.value||today()});const response=await fetch(`https://api.traini.ac/v1/train?${q}`,{method:'GET',mode:'cors',credentials:'omit'});const payload=await response.json();if(!response.ok||payload?.type==='error')throw new Error(payload?.error?.message||`Traini returned ${response.status}`);lastRuns=(Array.isArray(payload.data)?payload.data:[]).filter(x=>String(x?.train?.headcode||'').toUpperCase()===code);if(!lastRuns.length){results.textContent=`No service found for ${code} on ${date.value||today()}.`;return}results.innerHTML=lastRuns.map((run,i)=>{const origin=run.origin?.name||run.origin?.crs||'Unknown origin',dest=run.destination?.name||run.destination?.crs||'Unknown destination',progress=run.progress||{},report=progress.last_report||{},raw=report.delay_minutes,delay=raw===null||raw===undefined||raw===''?null:Number(raw);let status=progress.type==='cancelled'?'Cancelled':progress.type==='not_started'?'Not started':progress.type==='finished'?'Finished':progress.type==='running'?(delay===null?'Running':delay>0?`Delayed · ${delay} min late`:delay<0?`Early · ${Math.abs(delay)} min`:'On time'):'Status unavailable';const location=report.location?.name||report.location?.crs||'';return `<article class="entry headcode-run-card"><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-summary-table"><tbody><tr><th scope="row">Headcode</th><td><strong class="headcode-highlight">${safe(code)}</strong></td></tr><tr><th scope="row">Operator</th><td>${safe(run.train?.operator?.name||run.train?.operator?.code||'Train service')}</td></tr><tr><th scope="row">Origin</th><td>${safe(origin)}</td></tr><tr><th scope="row">Destination</th><td>${safe(dest)}</td></tr><tr><th scope="row">Status</th><td><strong>${safe(status)}</strong></td></tr><tr><th scope="row">Current location</th><td>${safe(location||'Not reported')}</td></tr><tr><th scope="row">Service date</th><td>${safe(run.run_date||date.value)}</td></tr></tbody></table></div><button type="button" class="primary full" data-headcode-run="${i}">View full train information</button></article>`}).join('')}catch(err){results.textContent=`Headcode lookup failed: ${err.message||'Unable to retrieve service information'}. Check your connection and try again.`}finally{submit.disabled=false;submit.textContent='🔎 Look up service'}});
+})();
+
+
+/* Pull-to-refresh is permitted only on the app's main menu screen.
+   Everywhere else (navigation, expanded sections, forms and dialogs) it is blocked. */
+(()=>{
+ let startY=null,startX=null;
+ const isMainMenu=()=>{
+  const dialogOpen=!!document.querySelector('dialog[open]');
+  const navOpen=!!document.querySelector('.app-nav-menu:not([hidden])');
+  const expandedSection=!!document.querySelector('main details[open]');
+  const editing=!!document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');
+  return !dialogOpen&&!navOpen&&!expandedSection&&!editing;
+ };
+ document.addEventListener('touchstart',e=>{
+  if(!e.touches||e.touches.length!==1){startY=startX=null;return;}
+  startY=e.touches[0].clientY;startX=e.touches[0].clientX;
+ },{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{
+  if(startY===null||!e.touches||e.touches.length!==1)return;
+  const y=e.touches[0].clientY,x=e.touches[0].clientX,dy=y-startY,dx=x-startX;
+  if(dy<=0||Math.abs(dx)>Math.abs(dy))return;
+  let node=e.target,canScroll=false;
+  while(node&&node!==document.body&&node!==document.documentElement){
+   const style=getComputedStyle(node),scrollable=/(auto|scroll)/.test(style.overflowY);
+   if(scrollable&&node.scrollHeight>node.clientHeight+1&&node.scrollTop>0){canScroll=true;break;}
+   node=node.parentElement;
+  }
+  if(!canScroll&&!isMainMenu())e.preventDefault();
+ },{passive:false,capture:true});
+ document.addEventListener('touchend',()=>{startY=startX=null;},{passive:true,capture:true});
+ document.addEventListener('touchcancel',()=>{startY=startX=null;},{passive:true,capture:true});
 })();
