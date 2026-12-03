@@ -1482,3 +1482,19 @@ renderShiftDetailsSummary();
    touchmove preventDefault handler could cancel normal page scrolling at the
    top/bottom of the page, especially while any main section was expanded.
    Native overscroll-behavior below continues to discourage pull-to-refresh. */
+
+
+/* v1.3.415: Shift action picker delegates to the existing action handlers. */
+(()=> {
+ const select=document.getElementById('shiftActionSelect');
+ const go=document.getElementById('shiftActionGo');
+ if(!select||!go)return;
+ go.addEventListener('click',()=>{
+  const targetId=select.value;
+  if(!targetId){const status=document.getElementById('status');if(status)status.textContent='Select a shift action first.';return;}
+  const target=document.getElementById(targetId);
+  if(!target){const status=document.getElementById('status');if(status)status.textContent='That shift action is unavailable.';return;}
+  target.click();
+  select.value='';
+ });
+})();

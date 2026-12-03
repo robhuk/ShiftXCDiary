@@ -1410,3 +1410,11 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  #trainsSection:not([open]) .train-summary-chip{padding:4px 5px;font-size:9px}
  #trainsSection:not([open]) .train-summary-location{max-width:min(150px,28vw);font-size:8px}
 }
+
+
+/* v1.3.415 — compact shift action selector; existing action handlers are preserved. */
+.shift-action-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.shift-action-picker select{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:var(--card,#fff);color:var(--text,#222);font:inherit}
+.shift-action-picker #shiftActionGo{min-width:76px}
+.shift-action-legacy{display:none!important}
+@media(max-width:420px){.shift-action-picker{grid-template-columns:minmax(0,1fr) 68px;gap:7px}.shift-action-picker #shiftActionGo{min-width:0;padding-inline:10px}}
