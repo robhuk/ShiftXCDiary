@@ -18,15 +18,10 @@
   stations=await response.json();return stations;
  }
  async function resolveStation(value){
-  const raw=String(value||'').trim(),upper=norm(raw);
-  if(/^[A-Z]{3}$/.test(upper))return {crs:upper,name:raw.toUpperCase()};
-  const list=await loadStations();
-  const exact=list.find(s=>norm(s.name)===upper);
-  if(exact)return {crs:exact.code,name:exact.name};
-  const matches=list.filter(s=>norm(s.name).includes(upper));
-  if(matches.length===1)return {crs:matches[0].code,name:matches[0].name};
-  if(matches.length>1)throw new Error(`More than one station matches “${raw}”: ${matches.slice(0,6).map(s=>`${s.name} (${s.code})`).join(', ')}. Enter the three-letter CRS code.`);
-  throw new Error(`Station “${raw}” was not found. Enter its three-letter CRS code.`);
+  const crs=norm(value);
+  if(!/^[A-Z]{3}$/.test(crs))throw new Error('Enter exactly three letters for the station CRS code, for example YRK.');
+  // A CRS code is the sole accepted station identifier; no station-name lookup.
+  return {crs,name:crs};
  }
  const clock=value=>{
   if(!value)return '';
@@ -146,6 +141,7 @@
   try{await runCheck()}catch(err){results.innerHTML+=`<p class="connection-status warning">${safe(err.message||'Refresh failed')}</p>`}
   finally{refresh.disabled=false;refresh.textContent='↻ Refresh live information'}
  });
+ stationInput.addEventListener('input',()=>{stationInput.value=norm(stationInput.value).replace(/[^A-Z]/g,'').slice(0,3)});
  [h1,h2].forEach(input=>input.addEventListener('input',()=>{input.value=norm(input.value).replace(/[^0-9A-Z]/g,'').slice(0,4)}));
  form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;submit.textContent='⏳ Checking…';
