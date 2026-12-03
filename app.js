@@ -443,7 +443,7 @@ function incidentFallbackNumber(entry){const incidents=state.entries.filter(e=>e
 function incidentTitle(entry){return String(entry.incidentName||'').trim()||`Incident ${incidentFallbackNumber(entry)}`}
 function nextIncidentReference(){const job=String($('shiftJobNumber').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const rawDate=String($('shiftDate').value||nowLocal());const match=rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);const date=match?`${match[3]}${match[2]}${match[1].slice(-2)}`:nowLocal().split('-').reverse().join('').slice(0,6);const prefix=job?`${job}-${date}-`:`${date}-`;const max=state.entries.filter(e=>e.type==='Incident'&&String(e.incidentRef||'').startsWith(prefix)).reduce((n,e)=>Math.max(n,Number(String(e.incidentRef).slice(prefix.length))||0),0);return `${prefix}${String(max+1).padStart(2,'0')}`;}
 function reportLines(value){return String(value??'').split('\n').filter(line=>{const t=line.trim();if(!t)return false;return !/^[^:]+:\s*$/.test(t)&&!/^\s*(?:—|-|Not recorded|None recorded|Not specified|No headcode)\s*$/i.test(t)})}
-function trainSummaryHeadcode(t){
+function trainSummaryHeadcode(t,includeLocation=true){
  const activity=String(t?.from||'');
  if(/TAXI|No Train/i.test(activity)||!t?.headcode||['N/A',''].includes(String(t.headcode)))return '';
  const progress=t?.trainiac?.progress||{};
@@ -464,13 +464,14 @@ function trainSummaryHeadcode(t){
  const location=report.location?.name||report.location?.crs||'';
  const warning=cancelled?' ⚠️':'';
  const title=cancelled?'Cancelled':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
- return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(location?' · Last reported location: '+location:''))}"><span class="train-summary-main">${esc(t.headcode)}${esc(delayLabel)}${warning}</span>${location?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
+ const showLocation=includeLocation&&!!location;
+ return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(showLocation?' · Last reported location: '+location:''))}"><span class="train-summary-main">${esc(t.headcode)}${esc(delayLabel)}${warning}</span>${showLocation?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
 }
 function renderTrainSummary(){
  const summary=$('trainsSummaryHeadcodes');if(!summary)return;
- summary.innerHTML=state.trains.map(trainSummaryHeadcode).filter(Boolean).join('');
+ summary.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,true)).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
- const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=summary.innerHTML;menuCodes.hidden=!menuCodes.innerHTML;}
+ const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');menuCodes.hidden=!menuCodes.innerHTML;}
 }
 function renderShiftDetailsSummary(){
  const summary=$('shiftDetailsSummary');if(!summary)return;

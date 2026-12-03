@@ -1387,3 +1387,26 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  .headcode-info-table td{width:62%}
  .headcode-disruption-panel{font-size:13px;padding:10px}
 }
+
+
+/* v1.3.414 — keep location details on the homepage only; widen collapsed train status area */
+#trainsSection:not([open]) .trains-summary-headcodes{
+ flex:1 1 auto;
+ width:auto;
+ max-width:calc(100% - 76px);
+ min-width:0;
+ justify-content:flex-end;
+ align-content:center;
+}
+#trainsSection:not([open]) .train-summary-chip{
+ max-width:100%;
+}
+#trainsSection:not([open]) .train-summary-location{
+ max-width:min(180px,30vw);
+}
+.app-nav-train-codes .train-summary-location{display:none!important}
+@media(max-width:520px){
+ #trainsSection:not([open]) .trains-summary-headcodes{max-width:calc(100% - 62px);gap:3px}
+ #trainsSection:not([open]) .train-summary-chip{padding:4px 5px;font-size:9px}
+ #trainsSection:not([open]) .train-summary-location{max-width:min(150px,28vw);font-size:8px}
+}
