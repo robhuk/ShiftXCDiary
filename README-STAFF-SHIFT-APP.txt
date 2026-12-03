@@ -1,4 +1,4 @@
-XC STAFF SHIFT APP — VERSION 1.3.373
+XC STAFF SHIFT APP — VERSION 1.3.395
 
 BACKUP MODE
 Local device storage and optional Android Files folder backup only.
@@ -23,5 +23,13 @@ The browser must support the File System Access directory picker for automatic Y
 The app does not transmit shift or archive data to Google Drive or any cloud backup service.
 
 
-VERSION 1.3.373 ADDITION
+VERSION 1.3.395 ADDITION
 Railway Incident Statement Builder is available under Shift Tools / Reference. It prepares first-person staff statements for railway incident reports or submission to BTP / Police, in an MG11-style format (not the official police MG11 form). The separate page is precached for offline access.
+
+
+VERSION 1.3.395 ADDITION
+Headcode Connection Checker is available under Shift Tools / Reference (not the hamburger navigation). Enter a station name or CRS code, two headcodes and a service date. The feature uses Traini service and calling-point data to show operator, origin, destination, booked / expected times, expected platform where supplied, and the difference between expected times. Live-feed fields may be unavailable for some services or stations. The time difference is informational and does not guarantee a valid passenger interchange.
+
+
+VERSION 1.3.395 ADDITION
+Headcode Connection Checker is available under Shift Tools / Reference (not the hamburger navigation). Enter a station name or CRS code, two headcodes and a service date. The feature uses Traini service and calling-point data to show operator, origin, destination, booked / expected times, expected platform where supplied, and the difference between expected times. Live-feed fields may be unavailable for some services or stations. The time difference is informational and does not guarantee a valid passenger interchange.
