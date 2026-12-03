@@ -208,7 +208,7 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
   <div class="dialoghead"><h2>🔍 Headcode Connection Checker</h2><button type="button" class="x" id="headcodeConnectionCheckerClose" aria-label="Close">×</button></div>
   <p class="muted">Compare two services at the same station. Booked and live expected times, operator, destination and platform are shown where supplied by the live feed.</p>
   <form id="headcodeConnectionCheckerForm">
-    <label>Station (CRS Code e.g. YRK)<input id="connectionStation" type="text" maxlength="3" minlength="3" placeholder="e.g. YRK" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{3}" title="Enter exactly three letters (the station CRS code)." required></label>
+    <label>Station<select id="connectionStation" required><option value="">Loading station list…</option></select><small class="muted">Choose a valid station from the bundled CRS station list.</small></label>
     <div class="dynamic-grid">
       <label>First headcode<input id="connectionHeadcode1" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="1E79" required pattern="[0-9][A-Za-z][0-9]{2}"></label>
       <label>Second headcode<input id="connectionHeadcode2" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="1S35" required pattern="[0-9][A-Za-z][0-9]{2}"></label>

@@ -2,10 +2,10 @@
   "app_id": "uk.co.crosscountry.shiftapp",
   "product_name": "Staff Shift App",
   "full_name": "Staff Shift App – Rail Staff Shift Diary",
-  "version": "1.3.402",
-  "build": "1.3.402",
+  "version": "1.3.405",
+  "build": "1.3.405",
   "storage_key": "uk.co.crosscountry.shiftapp.shiftdata.v1",
-  "service_worker_cache": "xc-shiftapp-cache-v1.3.402-inline-headcode-route-map",
+  "service_worker_cache": "xc-shiftapp-cache-v1.3.405-headcode-train-position",
   "manifest": "manifest.json",
   "entry_point": "index.html",
   "language": "en-GB",
@@ -182,9 +182,11 @@
     "Station Lookup: tap Live departures on a station result to display its Traini live departure board, including expected times, destination, headcode, platform, cancellation/delay status and supplied delay reasons; refreshes every 90 seconds while the selected board remains open.",
     "Added Bell & Buzzer Codes quick-reference reminder under Shift Tools → Safety & Operational Information, using the supplied reference image wording."
   ],
-  "releaseNotes": "v1.3.402: Headcode Lookup automatically displays an inline journey map with booked route, calling points and the latest mappable railway movement report when full train information is opened.",
-  "release_notes": "v1.3.402: Headcode Lookup automatically displays an inline journey map with booked route, calling points and the latest mappable railway movement report when full train information is opened.",
+  "releaseNotes": "1.3.405: Headcode Connection Checker station selection is populated from bundled stations.json; users can select only valid CRS-coded stations, with CRS code and station name shown together. Unknown or manually entered codes are rejected.\n1.3.405: Show a 🚂 marker at the latest reported train position; estimate a midpoint when the feed reports a section between two mapped calling points.\nv1.3.402: Headcode Lookup automatically displays an inline journey map with booked route, calling points and the latest mappable railway movement report when full train information is opened.",
+  "release_notes": "1.3.405: Headcode Connection Checker station selection is populated from bundled stations.json; users can select only valid CRS-coded stations, with CRS code and station name shown together. Unknown or manually entered codes are rejected.\n1.3.405: Show a 🚂 marker at the latest reported train position; estimate a midpoint when the feed reports a section between two mapped calling points.\nv1.3.402: Headcode Lookup automatically displays an inline journey map with booked route, calling points and the latest mappable railway movement report when full train information is opened.",
   "change_log": [
+    "1.3.405: Headcode Connection Checker station selection is populated from bundled stations.json; users can select only valid CRS-coded stations, with CRS code and station name shown together. Unknown or manually entered codes are rejected.",
+    "1.3.405: Show a 🚂 marker at the latest reported train position; estimate a midpoint when the feed reports a section between two mapped calling points.",
     "v1.3.369: Adds a Rules & PTS Expiry reminder with separate last-assessment dates, two-year expiry calculations and days-remaining indicators; dates are saved locally.",
     "v1.3.363: Removes the custom CrossCountry Control and Route Control phone-contact section from Useful Links & Resources; retains the BTP 61016 SMS generator there and relabels its hamburger shortcut as 👮🏻‍♂️📱 Text 61016.",
     "v1.3.362: Consolidates Customer Service Issues / Diary under Shift Tools / Reference.",
@@ -201,9 +203,13 @@
   "cache": "xc-shiftapp-cache-v1.3.402-inline-headcode-route-map",
   "backupPolicy": "Google Drive is the only backup destination. The active/current-day diary remains a local working copy and is never uploaded. Archived shifts are stored in dated Google Drive files by working date. A single-day restore replaces only that selected date with all of its cloud records; the active shift and other dates remain untouched.",
   "changelog": [
+    "1.3.405: Headcode Connection Checker station selection is populated from bundled stations.json; users can select only valid CRS-coded stations, with CRS code and station name shown together. Unknown or manually entered codes are rejected.",
+    "1.3.405: Show a 🚂 marker at the latest reported train position; estimate a midpoint when the feed reports a section between two mapped calling points.",
     "v1.3.357: Fixed nearby-train enrichment to query /v1/train by headcode and service date, matching the returned run by train ID/UID where available; added robust fallback parsing for operator, route, location and delay fields from position data."
   ],
   "changes": [
+    "1.3.405: Headcode Connection Checker station selection is populated from bundled stations.json; users can select only valid CRS-coded stations, with CRS code and station name shown together. Unknown or manually entered codes are rejected.",
+    "1.3.405: Show a 🚂 marker at the latest reported train position; estimate a midpoint when the feed reports a section between two mapped calling points.",
     "v1.3.369: Removes the Rules & PTS Expiry page and its in-app expiry alerts from Useful Links & Resources; retains Bell & Buzzer Codes and Emergency Call Reminder."
   ]
 }

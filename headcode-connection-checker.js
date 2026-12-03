@@ -10,18 +10,23 @@
  const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const norm=v=>String(v??'').trim().toUpperCase();
- let stations=null,lastPlatforms={};
+ let stations=null,stationByCode=new Map(),lastPlatforms={};
  async function loadStations(){
   if(stations)return stations;
   const response=await fetch('./stations.json',{cache:'no-store'});
   if(!response.ok)throw new Error('The offline station list could not be loaded.');
-  stations=await response.json();return stations;
+  const data=await response.json();
+  if(!Array.isArray(data))throw new Error('The station list is not in the expected format.');
+  stations=data.filter(s=>s&&/^[A-Z]{3}$/.test(norm(s.code))&&String(s.name||'').trim()).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en-GB'));
+  stationByCode=new Map(stations.map(s=>[norm(s.code),s]));
+  stationInput.innerHTML='<option value="">Select a station…</option>'+stations.map(s=>`<option value="${safe(norm(s.code))}">${safe(norm(s.code))} — ${safe(s.name)}</option>`).join('');
+  return stations;
  }
  async function resolveStation(value){
   const crs=norm(value);
-  if(!/^[A-Z]{3}$/.test(crs))throw new Error('Enter exactly three letters for the station CRS code, for example YRK.');
-  // A CRS code is the sole accepted station identifier; no station-name lookup.
-  return {crs,name:crs};
+  const station=stationByCode.get(crs);
+  if(!station)throw new Error('Select a valid station from the CRS station list.');
+  return {crs: norm(station.code), name: station.name, lat:station.lat, lon:station.lon};
  }
  const clock=value=>{
   if(!value)return '';
@@ -134,14 +139,14 @@
   [first,second].forEach(item=>{if(item.platform)lastPlatforms[item.headcode]=item.platform});
   if(refresh)refresh.hidden=false;
  };
- open.addEventListener('click',()=>{dateInput.value=today();results.innerHTML='';dialog.showModal();stationInput.focus()});
+ open.addEventListener('click',async()=>{dateInput.value=today();results.innerHTML='';dialog.showModal();stationInput.disabled=true;try{await loadStations();stationInput.disabled=false;stationInput.focus()}catch(err){stationInput.innerHTML='<option value="">Station list unavailable</option>';results.innerHTML=`<p class="connection-status warning">${safe(err.message||'Unable to load station list.')}</p>`}});
  $('headcodeConnectionCheckerClose')?.addEventListener('click',()=>dialog.close());
  refresh?.addEventListener('click',async()=>{
   refresh.disabled=true;refresh.textContent='⏳ Refreshing…';
   try{await runCheck()}catch(err){results.innerHTML+=`<p class="connection-status warning">${safe(err.message||'Refresh failed')}</p>`}
   finally{refresh.disabled=false;refresh.textContent='↻ Refresh live information'}
  });
- stationInput.addEventListener('input',()=>{stationInput.value=norm(stationInput.value).replace(/[^A-Z]/g,'').slice(0,3)});
+ stationInput.addEventListener('change',()=>{if(stationInput.value&&!stationByCode.has(norm(stationInput.value)))stationInput.value=''});
  [h1,h2].forEach(input=>input.addEventListener('input',()=>{input.value=norm(input.value).replace(/[^0-9A-Z]/g,'').slice(0,4)}));
  form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;submit.textContent='⏳ Checking…';

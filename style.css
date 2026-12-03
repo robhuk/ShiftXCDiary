@@ -1319,3 +1319,15 @@ html, body {
 .shift-tool-category .shift-tools-buttons button{min-height:42px;text-align:left;padding:9px 12px}
 
 .headcode-map-legend{display:block;margin-top:7px;font-size:12px;font-weight:700;color:#4d596b}
+
+/* v1.3.403 — journey map moved to the bottom and collapsed by default */
+.headcode-map-entry{padding:0!important}
+.headcode-map-entry>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:12px 14px;font-weight:700;cursor:pointer;list-style:none;color:var(--xc-red,#A50034)}
+.headcode-map-entry>summary::-webkit-details-marker{display:none}
+.headcode-map-entry>summary::after{content:'＋';margin-left:auto;font-size:18px}
+.headcode-map-entry[open]>summary::after{content:'−'}
+.headcode-map-content{padding:0 12px 12px}
+
+/* v1.3.405 — distinct train position marker */
+.headcode-train-position-icon{background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;font-size:29px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75));}
+.headcode-train-position-icon span{display:block;background:#fff;border:2px solid #a50034;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;}

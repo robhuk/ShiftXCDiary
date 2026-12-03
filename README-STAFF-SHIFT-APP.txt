@@ -62,3 +62,12 @@ VERSION 1.3.399 ADDITIONS
 
 VERSION 1.3.400 ADDITION
 Shift Tools / Reference is now arranged into four expandable categories. Tools are alphabetically ordered within each category, and category headers have a grey background for visual distinction.
+
+
+Version 1.3.403: Headcode lookup journey map moved to the bottom of full train information and placed in a collapsible section, closed by default. Opening it triggers a Leaflet map resize so the route renders correctly.
+
+
+Version 1.3.405
+- Added a 🚂 train marker at the latest reported location on the headcode journey map. If the live movement feed reports the train as between two mapped calling points, the map places the marker approximately halfway between them and labels it as approximate. Where no mappable location is supplied, the app does not invent one.
+
+Version 1.3.405: Headcode Connection Checker now loads its station selector from the bundled stations.json directory. Only valid CRS codes from that list can be selected; each option displays the CRS code and station name (for example PNZ — Penzance and NCL — Newcastle).
