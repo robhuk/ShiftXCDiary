@@ -1,4 +1,8 @@
-XC STAFF SHIFT APP — VERSION 1.3.373
+VERSION 1.3.401 ADDITION
+The hamburger navigation now includes a direct Connection checker shortcut. Headcode Lookup map view now plots the train's last-reported position and, where Traini supplies booked calling points and station coordinates are available, draws the booked route with station markers. The map tiles and live calling-point lookup require an internet connection; saved shift data and the existing local storage key are unchanged.
+
+
+XC STAFF SHIFT APP — VERSION 1.3.401
 
 BACKUP MODE
 Local device storage and optional Android Files folder backup only.

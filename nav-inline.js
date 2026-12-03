@@ -36,6 +36,10 @@
    }else reload();
    return;
   }
+  if(target==='headcodeConnectionChecker'){
+   document.getElementById('openHeadcodeConnectionChecker')?.click();
+   return;
+  }
   if(target==='headcodeLookup'){
    document.getElementById('openHeadcodeLookup')?.click();
    return;
