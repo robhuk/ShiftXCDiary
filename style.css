@@ -1418,3 +1418,26 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .shift-action-picker #shiftActionGo{min-width:76px}
 .shift-action-legacy{display:none!important}
 @media(max-width:420px){.shift-action-picker{grid-template-columns:minmax(0,1fr) 68px;gap:7px}.shift-action-picker #shiftActionGo{min-width:0;padding-inline:10px}}
+
+
+/* v1.3.416 — keep Shift actions dropdown and Go button on one line */
+#shiftActions .shift-action-picker{
+ display:flex;
+ flex-flow:row nowrap;
+ align-items:stretch;
+ width:100%;
+ gap:8px;
+}
+#shiftActions .shift-action-picker select{
+ flex:1 1 auto;
+ width:0;
+ min-width:0;
+}
+#shiftActions .shift-action-picker #shiftActionGo{
+ flex:0 0 76px;
+ width:76px;
+}
+@media(max-width:420px){
+ #shiftActions .shift-action-picker{display:flex;flex-wrap:nowrap}
+ #shiftActions .shift-action-picker #shiftActionGo{flex-basis:68px;width:68px}
+}
