@@ -1,30 +1,61 @@
-
-(()=> {
+(()=>{
+ 'use strict';
  const toggle=document.getElementById('appNavToggle');
  const menu=document.getElementById('appNavMenu');
  if(!toggle||!menu)return;
- const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open app navigation')};
- toggle.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;toggle.setAttribute('aria-expanded',String(opening));toggle.setAttribute('aria-label',opening?'Close app navigation':'Open app navigation')});
+ let navigationPending=false;
+ const close=()=>{
+  menu.hidden=true;
+  toggle.setAttribute('aria-expanded','false');
+  toggle.setAttribute('aria-label','Open app navigation');
+ };
+ toggle.addEventListener('click',event=>{
+  event.preventDefault();
+  const opening=menu.hidden;
+  menu.hidden=!opening;
+  toggle.setAttribute('aria-expanded',String(opening));
+  toggle.setAttribute('aria-label',opening?'Close app navigation':'Open app navigation');
+ });
  menu.addEventListener('click',event=>{
   const item=event.target.closest('[data-app-nav]');
-  if(!item)return;
+  if(!item||navigationPending)return;
+  event.preventDefault();
+  event.stopPropagation();
   const target=item.dataset.appNav;
   close();
-  if(target==='appSettings'){document.getElementById('driveSettingsOpen')?.click();return}
+  if(target==='appSettings'){
+   document.getElementById('driveSettingsOpen')?.click();
+   return;
+  }
   if(target==='refreshApp'){
-   item.disabled=true;item.textContent='⏳ Refreshing app…';
+   item.disabled=true;
+   item.textContent='⏳ Refreshing app…';
    const reload=()=>window.location.reload();
    if('serviceWorker' in navigator){
     navigator.serviceWorker.getRegistration().then(reg=>reg?reg.update().then(reload).catch(reload):reload()).catch(reload);
    }else reload();
    return;
   }
-  if(target==='btpSmsGenerator'){document.getElementById('openBtpSmsGenerator')?.click();return}
+  if(target==='btpSmsGenerator'){
+   document.getElementById('openBtpSmsGenerator')?.click();
+   return;
+  }
   const section=document.getElementById(target);
   if(!section)return;
+  navigationPending=true;
   if(section instanceof HTMLDetailsElement)section.open=true;
-  section.scrollIntoView({behavior:'smooth',block:'start'});
+  // Avoid long smooth-scroll animations on the large, dynamic PWA page.
+  // Instant scrolling is more reliable on iOS/Android when expanding panels.
+  requestAnimationFrame(()=>{
+   const top=section.getBoundingClientRect().top+window.scrollY-12;
+   window.scrollTo({top:Math.max(0,top),behavior:'auto'});
+   requestAnimationFrame(()=>{navigationPending=false;});
+  });
  });
- document.addEventListener('click',event=>{if(!event.target.closest('#appNavOverlay'))close()});
- document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
+ document.addEventListener('click',event=>{
+  if(!event.target.closest('#appNavOverlay'))close();
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')close();
+ });
 })();

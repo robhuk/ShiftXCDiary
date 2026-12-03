@@ -80,8 +80,9 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 <div class="field"><label for="headcode">Headcode</label><input id="headcode" maxlength="4" placeholder="e.g. 1V50" autocapitalize="characters"></div>
 <div class="field"><label for="formation">Train formation</label><select id="formation"><option value="">Select</option><option>Single Voyager – 4 car</option><option>Single Voyager – 5 car</option><option>Double Voyager – 8 car</option><option>Double Voyager – 9 car</option><option>Double Voyager – 10 car</option><option>Other / unknown</option></select></div>
 <div class="field"><label for="origin">Origin</label><input id="origin" placeholder="Starting station"></div>
+<div class="field"><label for="originTime">Origin departure time</label><input id="originTime" type="time"></div>
 <div class="field"><label for="destination">Destination</label><input id="destination" placeholder="Terminus / destination"></div>
-<div class="field"><label for="location">Incident location</label><input id="location" placeholder="Station or between stations"></div>
+<div class="field"><label for="location">Train location at the time of the incident</label><input id="location" placeholder="at Newcastle / travelling between Newcastle and Durham"></div>
 <div class="field"><label for="carriage">Carriage / area</label><input id="carriage" placeholder="e.g. Coach C, vestibule"></div>
 <div class="field full"><label for="incidentType">Incident type</label><select id="incidentType"><option value="">Select incident type</option><option>Assault on railway staff</option><option>Assault on passenger</option><option>Threatening or abusive behaviour</option><option>Public order incident</option><option>Fare evasion / ticket irregularity</option><option>Theft</option><option>Criminal damage</option><option>Intoxicated passenger</option><option>Harassment / sexual misconduct</option><option>Anti-social behaviour</option><option>Operational incident</option><option>Sporting event / football supporters</option><option>Overcrowding</option><option>Service disruption</option><option>Other</option></select></div>
 </div></section>
@@ -150,7 +151,7 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const baseIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','defaultJobDuties','responsibilities','date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional','vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'];
+const baseIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','defaultJobDuties','responsibilities','date','time','headcode','formation','origin','originTime','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional','vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'];
 const today=new Date(); $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 /* Remember role profile details locally for future statements on this device. */
@@ -279,21 +280,29 @@ function generate(){
  const details=[];
  const date=val('date')?new Date(val('date')+'T12:00:00').toLocaleDateString('en-GB'):'';
  const time=val('time');
- const service=[val('origin'),val('destination')].filter(Boolean).join(' to ');
+ const origin=val('origin'), destination=val('destination'), originTime=val('originTime');
+ const formation=val('formation');
  const train=[];
  if(val('headcode'))train.push('service '+val('headcode'));
- if(service)train.push('travelling from '+service);
- if(val('formation'))train.push('formed of '+val('formation'));
  let opening='';
- if(date||time||train.length||val('location')||val('carriage')||val('incidentType')){
-  opening='This statement relates to an incident'+(val('incidentType')?' involving '+val('incidentType').toLowerCase():'');
-  if(date)opening+=' on '+date;
-  if(time)opening+=' at approximately '+time;
-  if(train.length)opening+=' involving '+train.join(', ');
-  if(val('location'))opening+=' at '+val('location');
-  if(val('carriage'))opening+=', in '+val('carriage');
+ const route=origin&&destination?`The train was the ${origin} to ${destination} service`:(origin||destination?`The train was the service from ${origin||destination}`:'');
+ const formationText=formation?formation.replace(/\s*[–-]\s*/,' ').replace(/\b(\d+)\s*car\b/i,'formed of $1 coaches') : '';
+ if(route){
+  opening=route;
+  if(originTime)opening+=`, scheduled to depart ${origin} at ${originTime}`;
   opening+='.';
+  if(formation){
+   if(/single voyager/i.test(formation))opening+=' It was a single Voyager '+formationText.replace(/single voyager\s*/i,'').trim()+'.';
+   else if(/double voyager/i.test(formation))opening+=' It was a double Voyager '+formationText.replace(/double voyager\s*/i,'').trim()+'.';
+   else opening+=' The train formation was '+formationText+'.';
+  }
+ }else if(formation){
+  opening='The train was '+(/single voyager/i.test(formation)?'a single Voyager':/double voyager/i.test(formation)?'a double Voyager':formationText)+'.';
+  if(/single voyager/i.test(formation)||/double voyager/i.test(formation))opening=opening.replace(/\.$/,' '+formationText.replace(/^(?:Single|Double) Voyager\s*/i,'')+'.');
  }
+ if(train.length)opening+=(opening?' ':'')+train.join(', ')+'.';
+ if(val('location')){const trainLocation=val('location').replace(/^[,\s]+|[.\s]+$/g,'');opening+=(opening?' ':'')+'At the time of the incident, the train was '+trainLocation.charAt(0).toLowerCase()+trainLocation.slice(1)+'.';}
+ if(date||time){opening+=(opening?' ':'')+'The incident occurred'+(date?' on '+date:'')+(time?' at approximately '+time:'')+'.';}
  const paras=[];
  let roleIntro='';
  const role=val('jobRole');
@@ -320,7 +329,7 @@ function generate(){
  if(val('account'))paras.push(val('account'));
  const specific=[...document.querySelectorAll('[data-specific="true"]')].map(e=>{
   const answer=e.value.trim(); if(!answer)return '';
-  return 'I would also like to record the following details: '+answer;
+  return 'The following details are relevant to the incident: '+answer;
  }).filter(Boolean);
  if(specific.length)paras.push(...specific);
  if(val('description'))paras.push('The person or people involved were described as follows: '+val('description'));
