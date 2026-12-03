@@ -1,3 +1,8 @@
+XC STAFF SHIFT APP — VERSION 1.3.402
+
+HEADCODE LOOKUP MAP
+Opening full train information now automatically builds an inline journey map. It plots the booked route using the origin, calling points and destination where coordinates are available, and highlights the train's latest reported location when that location can be matched to a station coordinate. The marker represents the latest railway movement report, not continuous GPS tracking. Internet access is required for map tiles and live calling-point data.
+
 VERSION 1.3.401 ADDITION
 The hamburger navigation now includes a direct Connection checker shortcut. Headcode Lookup map view now plots the train's last-reported position and, where Traini supplies booked calling points and station coordinates are available, draws the booked route with station markers. The map tiles and live calling-point lookup require an internet connection; saved shift data and the existing local storage key are unchanged.
 

@@ -1,3 +1,6 @@
+VERSION 1.3.402 ADDITION
+Headcode Lookup now automatically displays an inline journey map in the full train information view. The booked origin, calling points and destination are plotted where station coordinates are available, with the latest reported train position highlighted when it can be mapped. The train position is based on railway movement reports, not continuous GPS. Map tiles and live timetable lookup require an internet connection. Existing local shift data and storage keys are unchanged.
+
 VERSION 1.3.401 ADDITION
 The hamburger navigation now includes a direct Connection checker shortcut. Headcode Lookup map view now plots the train's last-reported position and, where Traini supplies booked calling points and station coordinates are available, draws the booked route with station markers. The map tiles and live calling-point lookup require an internet connection; saved shift data and the existing local storage key are unchanged.
 
