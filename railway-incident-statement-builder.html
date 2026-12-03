@@ -64,6 +64,7 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 <div class="field"><label for="baseLocation">Your depot / base</label><input id="baseLocation" type="text" placeholder="e.g. Newcastle"></div>
 <div class="field"><label for="serviceYears">Length of railway service (years)</label><input id="serviceYears" type="number" min="0" max="80" step="1" placeholder="e.g. 12"></div>
 <div class="field"><label for="serviceStartDate">Or employment start date</label><input id="serviceStartDate" type="date"><p class="hint">If entered, completed years of service are calculated as at the incident date. Leave both service fields blank to omit this information.</p></div>
+<div class="field full"><label for="defaultJobDuties">Default job duties (Train Manager / Train Guard)</label><textarea id="defaultJobDuties" placeholder="Enter your standard daily duties">My daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties, examining passengers’ tickets and travel documents, safely dispatching trains, and communicating effectively with our Control team, passengers and staff.</textarea><p class="hint">This wording is used in the default statement introduction for Train Managers and Train Guards. You can edit it here and it will be remembered on this device.</p></div>
 <div class="field full"><label for="responsibilities">Your responsibilities relevant to this incident (optional)</label><textarea id="responsibilities" placeholder="Add the duties you were carrying out or responsible for at the time, such as managing the onboard service, passenger assistance, ticket examination, safety duties, dispatch or communicating with the driver / control. Only include duties that applied to you."></textarea><p class="hint">Your depot and service details are remembered on this device for future statements. You can edit the generated wording before submitting it.</p></div>
 </div></section>
 <div class="actions"><button type="button" class="primary" id="statementSettingsSave">Save settings</button><button type="button" class="secondary" id="statementSettingsDone">Close</button></div>
@@ -149,14 +150,15 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const baseIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','responsibilities','date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional','vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'];
+const baseIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','defaultJobDuties','responsibilities','date','time','headcode','formation','origin','destination','location','carriage','incidentType','circumstances','account','description','actions','outcome','evidenceNotes','police','additional','vpsPhysical','vpsEmotional','vpsPractical','vpsOngoing','vpsOther'];
 const today=new Date(); $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 /* Remember role profile details locally for future statements on this device. */
-const profileIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','responsibilities'];
+const profileIds=['jobRole','employerName','baseLocation','serviceYears','serviceStartDate','defaultJobDuties','responsibilities'];
 try{
  const savedProfile=JSON.parse(localStorage.getItem('railwayStatementProfile')||'null');
  if(savedProfile)profileIds.forEach(id=>{if(savedProfile[id]!==undefined&&savedProfile[id]!=='' )$(id).value=savedProfile[id]});
+ if(!savedProfile||savedProfile.defaultJobDuties===undefined||savedProfile.defaultJobDuties==='')$('defaultJobDuties').value='My daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties, examining passengers’ tickets and travel documents, safely dispatching trains, and communicating effectively with our Control team, passengers and staff.';
 }catch(e){}
 function saveStatementProfile(){
  try{localStorage.setItem('railwayStatementProfile',JSON.stringify(Object.fromEntries(profileIds.map(id=>[id,$(id).value]))));}catch(e){}
@@ -296,9 +298,9 @@ function generate(){
  let roleIntro='';
  const role=val('jobRole');
  if(role==='Train Manager'){
-  roleIntro='I am employed as a Train Manager and my daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties and examining passengers’ tickets and travel documents.';
+  roleIntro='I am employed as a Train Manager. '+(val('defaultJobDuties').trim()||'My daily duties include carrying out the responsibilities assigned to my role.')+'';
  }else if(role==='Train Guard'){
-  roleIntro='I am employed as a Train Guard and my daily duties include contributing to the safe movement and operation of passenger services, ensuring the safety of passengers and crew, carrying out revenue protection duties and examining passengers’ tickets and travel documents.';
+  roleIntro='I am employed as a Train Guard. '+(val('defaultJobDuties').trim()||'My daily duties include carrying out the responsibilities assigned to my role.')+'';
  }else if(role==='On-board Customer Service / Revenue Staff'){
   roleIntro='I am employed as an On-board Customer Service / Revenue member of staff and my daily duties include providing customer assistance and carrying out the duties assigned to my role.';
  }else if(role==='Other railway staff'){
