@@ -1522,7 +1522,7 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  .tracked-summary-operator{font-size:10px}
 }
 
-/* v1.3.436 — full-width tracker controls and hamburger tracked-service chips */
+/* v1.3.438 — full-width tracker controls and hamburger tracked-service chips */
 .tracked-services-map-wrap{width:100%}
 #openTrackedServicesMap{display:block;width:100%;min-height:48px}
 .tracked-page-actions{display:block;width:100%;margin:12px 0 0}
@@ -1537,14 +1537,14 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .tracked-map-refresh:active{transform:rotate(35deg)}
 @media(max-width:560px){.app-nav-tracked-codes{margin-left:40px;gap:5px}.app-nav-tracked-codes .train-summary-chip{min-width:82px;max-width:calc(50% - 3px)}}
 
-/* v1.3.436 — tracked-services label and persistent collapsed-menu quick bubbles */
+/* v1.3.438 — tracked-services label and persistent collapsed-menu quick bubbles */
 .app-nav-collapsed-tracked{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;width:min(270px,calc(100vw - 24px));max-height:88px;overflow-y:auto;padding:0 2px 2px}
 .app-nav-collapsed-tracked:empty,.app-nav-collapsed-tracked[hidden]{display:none!important}
 .app-nav-collapsed-tracked .train-summary-chip{display:inline-flex;flex:0 1 auto;min-width:0;max-width:calc(50% - 2px);padding:4px 6px;border-radius:6px;font-size:9px;line-height:1.05;box-shadow:0 2px 7px #0003}
 .app-nav-collapsed-tracked .train-summary-main{font-size:10px;white-space:nowrap}
 .app-nav-collapsed-tracked .train-summary-location{display:none!important}
 
-/* v1.3.436 — My trains menu chips expand naturally so complete headcodes remain visible */
+/* v1.3.438 — My trains menu chips expand naturally so complete headcodes remain visible */
 .app-nav-train-codes{
  display:flex;
  flex-wrap:wrap;
@@ -1579,7 +1579,7 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 }
 
 
-/* v1.3.436 — tracked-service headcodes displayed in the main Tracked services bar */
+/* v1.3.438 — tracked-service headcodes displayed in the main Tracked services bar */
 .track-services-summary-codes{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;min-width:0;margin:0 6px}
 .track-services-summary-codes:empty,.track-services-summary-codes[hidden]{display:none!important}
 .track-services-summary-codes .train-summary-chip{display:inline-flex;flex:0 1 auto;min-width:0;max-width:100%;padding:3px 6px;border-radius:5px;font-size:9px;line-height:1.05;font-weight:850;white-space:nowrap}
@@ -1589,7 +1589,7 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .track-service-page>.collapse-summary h2{flex:0 0 auto}
 @media(max-width:560px){.track-services-summary-codes{gap:3px;margin:0 2px}.track-services-summary-codes .train-summary-chip{padding:3px 4px}.track-services-summary-codes .train-summary-main{font-size:9px}}
 
-/* v1.3.436 — compact one-line tracker entry and location placement */
+/* v1.3.438 — compact one-line tracker entry and location placement */
 .track-service-form{grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
 .track-service-form label{min-width:0;font-size:12px}
 .track-service-form input{min-width:0;height:38px;min-height:38px;padding:6px 9px;font-size:14px}
@@ -1606,7 +1606,7 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  .track-services-summary-codes .train-summary-location{max-width:100px}
 }
 
-/* v1.3.436 — separate worked and tracked trains; lifecycle icons + timekeeping dots */
+/* v1.3.438 — separate worked and tracked trains; lifecycle icons + timekeeping dots */
 .app-nav-group-label{display:block;margin:0 10px 2px 40px;padding-top:3px;color:#687386;font:800 9px/1.2 system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .app-nav-group-label[hidden]{display:none!important}
 .app-nav-train-codes,.app-nav-tracked-codes{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:flex-start;gap:5px;margin-left:40px;margin-right:8px;min-width:0;width:calc(100% - 48px);overflow:visible}
@@ -1620,11 +1620,11 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .train-time-dot-late,.train-time-dot-cancelled{background:#d51f35}
 .train-time-dot-unknown{background:#89909a}
 
-/* v1.3.436 — hamburger My trains shows worked headcodes only, without captions */
+/* v1.3.438 — hamburger My trains shows worked headcodes only, without captions */
 #appNavWorkedLabel,#appNavTrackedLabel,#appNavTrackedCodes{display:none!important}
 
 
-/* v1.3.436 — keep every worked headcode fully visible in the hamburger menu */
+/* v1.3.438 — keep every worked headcode fully visible in the hamburger menu */
 .app-nav-menu{min-width:0;max-width:calc(100vw - 20px);overflow-x:hidden}
 .app-nav-train-codes{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:5px;margin:0 6px 9px 8px;padding:0 2px;min-width:0;max-width:100%;width:auto;overflow:visible}
 .app-nav-train-codes .train-summary-chip{box-sizing:border-box;display:inline-flex;flex:0 1 auto;min-width:0;max-width:100%;width:auto;padding:5px 7px;font-size:10px;line-height:1.25;white-space:normal;overflow:visible}
@@ -1633,7 +1633,7 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .app-nav-train-codes .train-summary-location{display:none!important}
 
 
-/* v1.3.436 — prevent worked-train boards being vertically clipped in the hamburger menu */
+/* v1.3.438 — prevent worked-train boards being vertically clipped in the hamburger menu */
 .app-nav-menu{align-items:stretch;gap:5px}
 .app-nav-menu>button{flex:0 0 auto}
 .app-nav-train-codes{
@@ -1669,3 +1669,27 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  overflow-wrap:normal;
  word-break:normal;
 }
+
+
+/* v1.3.438 — CrossCountry-styled expand controls */
+.collapse-indicator{
+ box-sizing:border-box;
+ width:34px;
+ height:34px;
+ flex:0 0 34px;
+ display:inline-grid;
+ place-items:center;
+ border:1px solid #e4b64b;
+ border-radius:11px;
+ background:linear-gradient(145deg,#A50034 0%,#790027 100%);
+ color:#FFD45C;
+ font-size:27px;
+ font-weight:800;
+ line-height:1;
+ box-shadow:0 2px 5px rgba(55,0,20,.18),inset 0 1px 0 rgba(255,255,255,.18);
+ transform:rotate(0deg);
+ transition:transform .2s ease,box-shadow .2s ease;
+}
+.collapsible:not([open]) .collapse-indicator{transform:rotate(0deg)}
+.collapsible[open] .collapse-indicator{transform:rotate(90deg)}
+.collapse-summary:active .collapse-indicator{box-shadow:0 1px 2px rgba(55,0,20,.2);transform:scale(.96)}
