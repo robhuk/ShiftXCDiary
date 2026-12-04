@@ -207,29 +207,91 @@ async function importLocalBackupFile(file){
   finally{const input=$('localBackupFileInput');if(input)input.value=''}
 }
 async function importLocalBackupFolder(){
-  if(!window.showDirectoryPicker){backupStatus('Folder import is not supported by this browser.','Not supported');return}
+  if(!window.showDirectoryPicker){
+    backupStatus('Folder restore is not supported by this browser. Open the PWA in a compatible browser with folder access, or use Export backup files.','Not supported');
+    return;
+  }
   try{
     const picked=await window.showDirectoryPicker({id:'xc-shiftapp-import-folder',mode:'read'});
-    const root=await picked.getDirectoryHandle('XC Shift App Backups');
-    const imported=[];
-    for await(const [yearName,yearHandle] of root.entries()){
-      if(yearHandle.kind!=='directory'||!/^\d{4}$/.test(yearName))continue;
-      for await(const [monthName,monthHandle] of yearHandle.entries()){
-        if(monthHandle.kind!=='directory'||!/^\d{2}$/.test(monthName))continue;
-        for await(const [fileName,fileHandle] of monthHandle.entries()){
-          if(fileHandle.kind!=='file'||!/^(\d{2})_(\d{2})_(\d{2})\.json$/.test(fileName))continue;
-          const data=JSON.parse(await (await fileHandle.getFile()).text());
-          if(data.appId!==APP_ID||!Array.isArray(data.archivedShifts))continue;
-          imported.push(...data.archivedShifts);
+    let root=picked;
+    // Accept either the XC Shift App Backups folder itself or its parent folder.
+    try{root=await picked.getDirectoryHandle('XC Shift App Backups')}catch{}
+    const filesFound=[];
+    async function scanDirectory(directory){
+      for await(const [name,handle] of directory.entries()){
+        if(handle.kind==='directory'){
+          await scanDirectory(handle);
+        }else if(handle.kind==='file'&&/\.json$/i.test(name)){
+          filesFound.push({name,handle});
         }
       }
     }
-    if(!imported.length){backupStatus('No valid XC Shift App dated backups were found in that folder.','No backups found');return}
+    await scanDirectory(root);
+    const imported=[];
+    const importedDeletedIds=[];
+    let validFiles=0, invalidFiles=0;
+    for(const item of filesFound){
+      try{
+        const data=JSON.parse(await (await item.handle.getFile()).text());
+        if(data?.appId!==APP_ID||!Array.isArray(data.archivedShifts))continue;
+        const records=data.archivedShifts.filter(record=>record&&typeof record==='object'&&record.shift&&typeof record.shift==='object');
+        if(!records.length)continue;
+        validFiles++;
+        imported.push(...records);
+        if(Array.isArray(data.deletedArchiveIds))importedDeletedIds.push(...data.deletedArchiveIds.filter(x=>typeof x==='string'));
+      }catch(err){
+        invalidFiles++;
+        console.warn('Skipping unreadable local backup file',item.name,err);
+      }
+    }
+    if(!imported.length){
+      backupStatus(`No valid XC Shift App backups were found. Checked ${filesFound.length} JSON file(s). Make sure you select the XC Shift App Backups folder or its parent.`, 'No backups found');
+      return;
+    }
+
+    // Restore the newest available app-wide settings snapshot without replacing the active shift.
+    const newest=imported.slice().sort((a,b)=>String(b.updatedAt||b.archivedAt||b.shift?.date||'').localeCompare(String(a.updatedAt||a.archivedAt||a.shift?.date||'')))[0];
+    if(newest){
+      if(Array.isArray(newest.customerServiceEntries))localStorage.setItem(CUSTOMER_SERVICE_STORE,JSON.stringify(newest.customerServiceEntries));
+      if(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(newest.spareTermLength||'')))localStorage.setItem(SPARE_TERM_LENGTH_KEY,newest.spareTermLength);
+      if(Number.isFinite(Number(newest.annualBasicSalary))&&Number(newest.annualBasicSalary)>=0)localStorage.setItem(ANNUAL_BASIC_SALARY_KEY,String(Number(newest.annualBasicSalary)));
+      if(newest.calendarCodes&&typeof newest.calendarCodes==='object'){
+        calendarCodes=newest.calendarCodes;
+        localStorage.setItem(CALENDAR_CODES_KEY,JSON.stringify(calendarCodes));
+      }
+      if(newest.leaveScheduledTimes&&typeof newest.leaveScheduledTimes==='object'){
+        leaveScheduledTimes=newest.leaveScheduledTimes;
+        localStorage.setItem(LEAVE_TIMES_KEY,JSON.stringify(leaveScheduledTimes));
+      }
+      if(newest.safetyBriefHours&&typeof newest.safetyBriefHours==='object'){
+        safetyBriefHours=newest.safetyBriefHours;
+        localStorage.setItem(SB_HOURS_KEY,JSON.stringify(safetyBriefHours));
+      }
+      if(newest.payRates&&Number.isFinite(Number(newest.payRates.weekday))&&Number.isFinite(Number(newest.payRates.sunday))){
+        localStorage.setItem(PAY_RATE_KEY,JSON.stringify({weekday:Number(newest.payRates.weekday),sunday:Number(newest.payRates.sunday)}));
+      }
+      if(newest.commissionRates&&Number.isFinite(Number(newest.commissionRates.perScan))&&Number.isFinite(Number(newest.commissionRates.salesPercent))){
+        localStorage.setItem(COMMISSION_RATE_KEY,JSON.stringify({perScan:Number(newest.commissionRates.perScan),salesPercent:Number(newest.commissionRates.salesPercent)}));
+      }
+    }
+
     const previous=state.archivedShifts.slice();
+    const beforeCount=previous.length;
+    // Preserve existing local records; merge by stable archive ID and do not apply imported
+    // deletion tombstones, which could otherwise remove records already on this device.
     state.archivedShifts=mergeArchiveRecords(state.archivedShifts,imported,state.deletedArchiveIds);
-    if(!persist(true,true)){state.archivedShifts=previous;throw new Error('Imported backups could not be saved to this device.')}
-    renderArchivedShifts();backupStatus(`${imported.length} archived shift record(s) imported. Existing records were retained.`, 'Import complete');
-  }catch(err){if(err.name!=='AbortError')backupStatus(err.message||'Could not import local backups.','Import failed')}
+    const afterCount=state.archivedShifts.length;
+    if(!persist(true,true)){
+      state.archivedShifts=previous;
+      throw new Error('Restored records could not be saved to this device. Your previous archive has been retained.');
+    }
+    renderArchivedShifts();
+    if(typeof renderArchiveCalendar==='function')renderArchiveCalendar();
+    const added=Math.max(0,afterCount-beforeCount);
+    backupStatus(`RESTORE ALL complete: ${validFiles} backup file(s) read, ${imported.length} archived shift record(s) processed, ${added} new record(s) added. Existing records and your active shift were retained.${invalidFiles?` ${invalidFiles} unreadable file(s) skipped.`:''}`, 'Restore complete');
+  }catch(err){
+    if(err.name!=='AbortError')backupStatus(err.message||'Could not restore all local backups.','Restore failed');
+  }
 }
 function persist(silent=false,skipCloudBackup=false){try{const active=currentShiftSnapshot();if(archiveEditingRecord){archiveEditingRecord.entries=state.entries;archiveEditingRecord.trains=state.trains;archiveEditingRecord.updatedAt=stamp();/* Keep the live diary's arrays isolated while an archived shift is being edited. */if(archiveActiveState){active.entries=archiveActiveState.entries;active.trains=archiveActiveState.trains}}state.archivedShifts=mergeArchiveRecords([],state.archivedShifts,state.deletedArchiveIds);const payload=JSON.stringify({...active,archivedShifts:state.archivedShifts,deletedArchiveIds:state.deletedArchiveIds});localStorage.setItem(STORE,payload);const verify=JSON.parse(localStorage.getItem(STORE)||'null');if(!verify||!Array.isArray(verify.archivedShifts))throw new Error('Saved diary could not be verified');if(!silent)status('Saved on this device · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));if(!skipCloudBackup)queueLocalArchiveBackup();return true}catch(err){console.warn('Diary save failed',err);if(!silent)status('Could not save locally. Check device storage settings.');return false}}
 $('driveSettingsOpen').addEventListener('click',()=>$('driveBackupDialog').showModal());
