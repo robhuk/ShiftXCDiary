@@ -456,45 +456,48 @@ function trainSummaryHeadcode(t,includeLocation=true){
  if(/TAXI|No Train/i.test(activity)||!t?.headcode||['N/A',''].includes(String(t.headcode)))return '';
  const progress=t?.trainiac?.progress||{};
  const cancelled=isCancelledTrain(t)||progress.type==='cancelled';
+ const notStarted=progress.type==='not_started',finished=progress.type==='finished';
+ const report=progress.last_report||{},raw=report.delay_minutes;
+ const delay=raw===null||raw===undefined||raw===''?null:Number(raw);
  let tone='unknown',delayLabel='';
- if(cancelled)tone='cancelled';
- else if(progress.type==='running'){
-  const raw=progress.last_report?.delay_minutes;
-  const delay=raw===null||raw===undefined||raw===''?null:Number(raw);
-  if(Number.isFinite(delay)){
-   const minutes=Math.round(Math.abs(delay));
-   tone=delay<=10?'ontime':delay<=19?'warning':'late';
-   if(delay>0)delayLabel=` +${minutes}L`;
-   else if(delay<0)delayLabel=` ${minutes}E`;
-  }
+ if(cancelled)tone='late';
+ else if(Number.isFinite(delay)){
+  tone=delay<=10?'ontime':delay<=19?'warning':'late';
+  if(delay>0)delayLabel=` +${Math.round(delay)}L`;
+  else if(delay<0)delayLabel=` ${Math.round(Math.abs(delay))}E`;
  }
- const report=progress.last_report||{};
+ const lifecycle=cancelled?'🚫':notStarted?'⏳':finished?'🏁':'';
  const location=report.location?.name||report.location?.crs||'';
- const warning=cancelled?' ⚠️':'';
- const title=cancelled?'Cancelled':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
+ const title=cancelled?'Cancelled':notStarted?'Not started':finished?'Journey finished':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
  const showLocation=includeLocation&&!!location;
- return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(showLocation?' · Last reported location: '+location:''))}"><span class="train-summary-main">${esc(t.headcode)}${esc(delayLabel)}${warning}</span>${showLocation?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
+ return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(showLocation?' · Last reported location: '+location:''))}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${tone}" aria-hidden="true"></i>${esc(t.headcode)}${esc(delayLabel)}${lifecycle?` ${lifecycle}`:''}</span>${showLocation?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
 }
 function renderTrainSummary(){
  const summary=$('trainsSummaryHeadcodes');if(!summary)return;
  summary.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,true)).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
- const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');menuCodes.hidden=!menuCodes.innerHTML;}
+ const menuCodes=$('appNavTrainCodes');
+ if(menuCodes){
+  menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');
+  menuCodes.hidden=!menuCodes.innerHTML;
+  const workedLabel=$('appNavWorkedLabel');if(workedLabel)workedLabel.hidden=!menuCodes.innerHTML;
+ }
  const trackedCodes=$('appNavTrackedCodes');
  const trackedMarkup=trackedServices.map(item=>{
   const d=trackedStatusData(item);
   const delay=d.delay===null?'':d.delay>0?` +${Math.round(d.delay)}L`:d.delay<0?` ${Math.round(Math.abs(d.delay))}E`:'';
-  const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏸️':'';
+  const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏳':d.progress.type==='finished'?' 🏁':'';
   const location=d.notStarted?d.origin:d.location||d.label||'Location unavailable';
   return {d,head:`${esc(item.headcode)}${esc(delay)}${stateIcon}`,location};
  });
  if(trackedCodes){
-  trackedCodes.innerHTML=trackedMarkup.map(({d,head})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${head}"><span class="train-summary-main">${head}</span></span>`).join('');
+  trackedCodes.innerHTML=trackedMarkup.map(({d,head})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${head}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${d.dot}" aria-hidden="true"></i>${head}</span></span>`).join('');
   trackedCodes.hidden=!trackedCodes.innerHTML;
+  const trackedLabel=$('appNavTrackedLabel');if(trackedLabel)trackedLabel.hidden=!trackedCodes.innerHTML;
  }
  const mainMenuCodes=$('trackServicesSummaryCodes');
  if(mainMenuCodes){
-  mainMenuCodes.innerHTML=trackedMarkup.map(({d,head,location})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${esc(location)}"><span class="train-summary-main">${head}</span><small class="train-summary-location">${esc(location)}</small></span>`).join('');
+  mainMenuCodes.innerHTML=trackedMarkup.map(({d,head,location})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${esc(location)}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${d.dot}" aria-hidden="true"></i>${head}</span><small class="train-summary-location">${esc(location)}</small></span>`).join('');
   mainMenuCodes.hidden=!mainMenuCodes.innerHTML;
  }
 }
@@ -663,11 +666,11 @@ function trackedStatusData(item){
  const operator=item?.trainiac?.operator||'Operator unavailable';
  let dot='unknown',label='Status unavailable',boardText=item.headcode;
  if(cancelled){dot='cancelled';label='Cancelled';boardText+='  🚫'}
- else if(notStarted){dot='ontime';label='Not started';boardText+='  ⏸️'}
+ else if(notStarted){dot='unknown';label='Not started';boardText+='  ⏳'}
  else if(progress.type==='running'){
   if(Number.isFinite(delay)){dot=delay<=10?'ontime':delay<=19?'warning':'late';if(delay>0)boardText+=` +${Math.round(delay)}L`;else if(delay<0)boardText+=` ${Math.round(Math.abs(delay))}E`}
   label=location||'Running · location unavailable';
- }else if(progress.type==='finished'){dot='ontime';label='Finished'}
+ }else if(progress.type==='finished'){dot=Number.isFinite(delay)?(delay<=10?'ontime':delay<=19?'warning':'late'):'unknown';label='Finished';boardText+='  🏁'}
  return {progress,report,delay,location,origin,destination,operator,dot,label,boardText,cancelled,notStarted};
 }
 
@@ -723,8 +726,9 @@ function mapServiceStatus(item){
  const notStarted=progress.type==='not_started';
  let tone='unknown',suffix='',symbol='';
  if(cancelled){tone='late';symbol='🚫'}
- else if(notStarted){tone='unknown';symbol='⏸️'}
- else if(progress.type==='running'&&Number.isFinite(delay)){
+ else if(notStarted){tone='unknown';symbol='⏳'}
+ else if(progress.type==='finished'){symbol='🏁'}
+ if(!cancelled&&!notStarted&&Number.isFinite(delay)){
   tone=delay<=10?'ontime':delay<=19?'warning':'late';
   if(delay>0)suffix=` +${Math.round(delay)}L`;
   else if(delay<0)suffix=` ${Math.round(Math.abs(delay))}E`;
