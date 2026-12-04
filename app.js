@@ -489,10 +489,10 @@ function renderTrainSummary(){
    return `<span class="train-summary-chip train-summary-${d.dot}" title="${esc(d.location||d.label||'Tracked service')}"><span class="train-summary-main">${esc(item.headcode)}${esc(delay)}${stateIcon}</span><small class="train-summary-location">${esc(d.notStarted?d.origin:d.location||d.label||'Location unavailable')}</small></span>`;
   }).join('');
   trackedCodes.hidden=!trackedCodes.innerHTML;
-  const collapsedCodes=$('appNavCollapsedTracked');
-  if(collapsedCodes){
-   collapsedCodes.innerHTML=trackedCodes.innerHTML;
-   collapsedCodes.hidden=!collapsedCodes.innerHTML;
+  const mainMenuCodes=$('trackServicesSummaryCodes');
+  if(mainMenuCodes){
+   mainMenuCodes.innerHTML=trackedCodes.innerHTML;
+   mainMenuCodes.hidden=!mainMenuCodes.innerHTML;
   }
  }
 }
@@ -786,15 +786,17 @@ async function renderTrackedServicesMap(){
  merged.forEach(point=>{
   const {item,status,station,lat,lon,sources}=point;
   const dot=status.tone==='ontime'?'#19b85a':status.tone==='warning'?'#f0bd22':status.tone==='late'?'#d51f35':'#89909a';
+  const isWorked=sources.has('Worked');
   const text=`${item.headcode}${status.suffix}${status.symbol?' '+status.symbol:''}`;
-  const icon=L.divIcon({className:'tracked-map-marker-wrap',html:`<div class="tracked-map-marker"><span class="tracked-map-dot" style="background:${dot}"></span><span class="tracked-map-led">${esc(text)}</span></div>`,iconSize:null,iconAnchor:[8,16]});
-  const details=[`<strong>${esc(item.headcode)}</strong> ${status.symbol||''}`,`<span>${esc([...sources].join(' · '))}</span>`,`<span>${esc(station.name||station.code)}</span>`,status.origin||status.destination?`<span>${esc(status.origin)} → ${esc(status.destination)}</span>`:'',status.operator?`<span>Operator: ${esc(status.operator)}</span>`:'',status.delay!==null&&Number.isFinite(status.delay)?`<span>${status.delay>0?`${Math.round(status.delay)} min late`:status.delay<0?`${Math.round(Math.abs(status.delay))} min early`:'On time'}</span>`:'',status.notStarted?'<span>Not started</span>':status.cancelled?'<span>Cancelled</span>':''].filter(Boolean).join('<br>');
+  const icon=L.divIcon({className:'tracked-map-marker-wrap',html:`<div class="tracked-map-marker"><span class="tracked-map-dot" style="background:${dot}"></span><span class="tracked-map-led">${isWorked?'⭐️ ':''}${esc(text)}</span></div>`,iconSize:null,iconAnchor:[8,16]});
+  const details=[`<strong>${isWorked?'⭐️ ':''}${esc(item.headcode)}</strong> ${status.symbol||''}`,`<span>${esc([...sources].join(' · '))}${isWorked?' · ⭐️ Entered as a train worked':''}</span>`,`<span>${esc(station.name||station.code)}</span>`,status.origin||status.destination?`<span>${esc(status.origin)} → ${esc(status.destination)}</span>`:'',status.operator?`<span>Operator: ${esc(status.operator)}</span>`:'',status.delay!==null&&Number.isFinite(status.delay)?`<span>${status.delay>0?`${Math.round(status.delay)} min late`:status.delay<0?`${Math.round(Math.abs(status.delay))} min early`:'On time'}</span>`:'',status.notStarted?'<span>Not started</span>':status.cancelled?'<span>Cancelled</span>':''].filter(Boolean).join('<br>');
   L.marker([lat,lon],{icon}).bindPopup(details).addTo(trackedMapLayer);
   bounds.push([lat,lon]);
  });
- // Always fit every plotted service, including a single service at a useful zoom.
- if(bounds.length>1)trackedMap.fitBounds(bounds,{padding:[75,75],maxZoom:8});
- else trackedMap.setView(bounds[0],8);
+ // Default overview: show the whole UK, including Northern Ireland and Shetland.
+ // Service markers remain plotted; zoom in manually for local detail.
+ const ukOverview=L.latLngBounds([[49.8,-8.7],[60.9,2.1]]);
+ trackedMap.fitBounds(ukOverview,{padding:[18,18],animate:false});
  requestAnimationFrame(()=>trackedMap?.invalidateSize({pan:false}));
 }
 
