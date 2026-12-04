@@ -1,12 +1,12 @@
-const BUILD='1.3.425';
-const CACHE='xc-shiftapp-cache-v1.3.425-tracker-map-fix';
+const BUILD='1.3.427';
+const CACHE='xc-shiftapp-cache-v1.3.427-tracked-services-quick-bubbles';
 const ASSETS=[
- './?v=1.3.425','./tir-builder.html?v=1.3.425','./railway-incident-statement-builder.html?v=1.3.425','./voyager-capacity-reminder.html?v=1.3.425','./index.html?v=1.3.425','./customer-service-issues.html?v=1.3.425',
- './style.css?v=1.3.425','./app.js?v=1.3.425','./headcode-connection-checker.js?v=1.3.425','./useful-links.js?v=1.3.425',
- './trains-near-me.js?v=1.3.425','./nav-inline.js?v=1.3.425','./around-me.js?v=1.3.425',
- './station-lookup.js?v=1.3.425','./station-inputs.js?v=1.3.425',
- './crossings.json?v=1.3.425','./stations.json?v=1.3.425','./manifest.json?v=1.3.425',
- './app-identity.json?v=1.3.425','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.427','./tir-builder.html?v=1.3.427','./railway-incident-statement-builder.html?v=1.3.427','./voyager-capacity-reminder.html?v=1.3.427','./index.html?v=1.3.427','./customer-service-issues.html?v=1.3.427',
+ './style.css?v=1.3.427','./app.js?v=1.3.427','./headcode-connection-checker.js?v=1.3.427','./useful-links.js?v=1.3.427',
+ './trains-near-me.js?v=1.3.427','./nav-inline.js?v=1.3.427','./around-me.js?v=1.3.427',
+ './station-lookup.js?v=1.3.427','./station-inputs.js?v=1.3.427',
+ './crossings.json?v=1.3.427','./stations.json?v=1.3.427','./manifest.json?v=1.3.427',
+ './app-identity.json?v=1.3.427','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.425'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.427'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

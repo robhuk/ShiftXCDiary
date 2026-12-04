@@ -480,6 +480,21 @@ function renderTrainSummary(){
  summary.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,true)).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
  const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');menuCodes.hidden=!menuCodes.innerHTML;}
+ const trackedCodes=$('appNavTrackedCodes');
+ if(trackedCodes){
+  trackedCodes.innerHTML=trackedServices.map(item=>{
+   const d=trackedStatusData(item);
+   const delay=d.delay===null?'':d.delay>0?` +${Math.round(d.delay)}L`:d.delay<0?` ${Math.round(Math.abs(d.delay))}E`:'';
+   const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏸️':'';
+   return `<span class="train-summary-chip train-summary-${d.dot}" title="${esc(d.location||d.label||'Tracked service')}"><span class="train-summary-main">${esc(item.headcode)}${esc(delay)}${stateIcon}</span><small class="train-summary-location">${esc(d.notStarted?d.origin:d.location||d.label||'Location unavailable')}</small></span>`;
+  }).join('');
+  trackedCodes.hidden=!trackedCodes.innerHTML;
+  const collapsedCodes=$('appNavCollapsedTracked');
+  if(collapsedCodes){
+   collapsedCodes.innerHTML=trackedCodes.innerHTML;
+   collapsedCodes.hidden=!collapsedCodes.innerHTML;
+  }
+ }
 }
 function renderShiftDetailsSummary(){
  const summary=$('shiftDetailsSummary');if(!summary)return;
@@ -684,10 +699,10 @@ function trackedServiceCard(item,index,compact=false){
 }
 
 function renderTrackedServices(){
- const home=$('trackedServicesHome'),homeList=$('trackedServicesHomeList'),pageList=$('trackedServicesPageList'),count=$('trackedServicesCount');
+ const pageList=$('trackedServicesPageList');
  const visible=trackedServices.length>0;
- if(home){home.hidden=!visible;if(count)count.textContent=visible?`(${trackedServices.length})`:'';if(homeList)homeList.innerHTML=trackedServices.map((t,i)=>trackedServiceCard(t,i,true)).join('')}
  if(pageList)pageList.innerHTML=visible?trackedServices.map((t,i)=>trackedServiceCard(t,i,false)).join(''):'<p class="muted">No services pinned yet. Enter a headcode above to start tracking.</p>';
+ renderTrainSummary();
  const mapWrap=$('trackedServicesMapWrap');
  if(mapWrap)mapWrap.hidden=!(trackedServices.length||state.trains.some(t=>t?.headcode&&!/TAXI|No Train|Tracking only/i.test(String(t.from||''))));
  if($('trackedServicesMapDialog')?.open)renderTrackedServicesMap();
@@ -778,8 +793,8 @@ async function renderTrackedServicesMap(){
   bounds.push([lat,lon]);
  });
  // Always fit every plotted service, including a single service at a useful zoom.
- if(bounds.length>1)trackedMap.fitBounds(bounds,{padding:[55,55],maxZoom:11});
- else trackedMap.setView(bounds[0],11);
+ if(bounds.length>1)trackedMap.fitBounds(bounds,{padding:[75,75],maxZoom:8});
+ else trackedMap.setView(bounds[0],8);
  requestAnimationFrame(()=>trackedMap?.invalidateSize({pan:false}));
 }
 
@@ -813,6 +828,7 @@ $('openTrackedServicesMap')?.addEventListener('click',()=>{
  requestAnimationFrame(()=>renderTrackedServicesMap());
 });
 $('closeTrackedServicesMap')?.addEventListener('click',()=>{$('trackedServicesMapDialog')?.close()});
+$('refreshTrackedServicesMap')?.addEventListener('click',async()=>{await refreshAllTrackedServices();await renderTrackedServicesMap();});
 $('trackedServicesMapDialog')?.addEventListener('close',()=>{if(trackedMap){setTimeout(()=>trackedMap?.invalidateSize({pan:false}),80)}});
 $('trackServiceForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const input=$('trackServiceHeadcode'),code=cleanHead(input.value);
