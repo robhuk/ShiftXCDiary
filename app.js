@@ -502,7 +502,6 @@ function renderOperationalLogDayCount(){
 }
 
 function render(){
- const noWorkedBanner=$('appNavNoTrainsBanner');if(noWorkedBanner)noWorkedBanner.hidden=state.trains.length>0;
  renderShiftDetailsSummary();
  renderTrainSummary();
  renderTrackedServices();
@@ -654,27 +653,47 @@ function trackedStatusData(item){
  }else if(progress.type==='finished'){dot='ontime';label='Finished'}
  return {progress,report,delay,location,origin,destination,operator,dot,label,boardText,cancelled,notStarted};
 }
+
 function trackedServiceCard(item,index,compact=false){
  const d=trackedStatusData(item),run=item.trainiac||{};
- return `<article class="tracked-service-card ${compact?'tracked-service-compact':''}">
- <div class="tracked-board"><span class="tracked-dot tracked-dot-${d.dot}"></span><strong>${esc(d.boardText)}</strong><span class="tracked-pin">📌</span></div>
- <div class="tracked-service-details">
- <div><b>Current location:</b> ${esc(d.notStarted?d.origin:d.location||d.label)}</div>
- <div><b>Delay:</b> ${d.delay===null?'—':d.delay>0?`${Math.round(d.delay)} min late`:d.delay<0?`${Math.round(Math.abs(d.delay))} min early`:'On time'}</div>
- <div><b>Origin → Destination:</b> ${esc(d.origin)} → ${esc(d.destination)}</div>
- <div><b>Operator:</b> ${esc(d.operator)}</div>
+ const delayText=d.delay===null?'—':d.delay>0?`+${Math.round(d.delay)}L`:d.delay<0?`${Math.round(Math.abs(d.delay))}E`:'On time';
+ const locationText=d.notStarted?d.origin:(d.location||d.label);
+ const operatorCode=d.operator||'—';
+ return `<details class="tracked-service-card ${compact?'tracked-service-compact':''}">
+ <summary class="tracked-service-summary">
+  <span class="tracked-dot tracked-dot-${d.dot}"></span>
+  <span class="tracked-summary-headcode">${esc(item.headcode)}${d.symbol?' '+d.symbol:''}</span>
+  <span class="tracked-summary-delay">${esc(delayText)}</span>
+  <span class="tracked-summary-location">${esc(locationText)}</span>
+  <span class="tracked-summary-operator">${esc(operatorCode)}</span>
+  <span class="tracked-summary-chevron">⌄</span>
+ </summary>
+ <div class="tracked-service-expanded">
+  <div class="tracked-board"><span class="tracked-dot tracked-dot-${d.dot}"></span><strong>${esc(d.boardText)}</strong><span class="tracked-pin">📌</span></div>
+  <div class="tracked-service-details">
+   <div><b>Current location:</b> ${esc(locationText)}</div>
+   <div><b>Delay:</b> ${d.delay===null?'—':d.delay>0?`${Math.round(d.delay)} min late`:d.delay<0?`${Math.round(Math.abs(d.delay))} min early`:'On time'}</div>
+   <div><b>Origin → Destination:</b> ${esc(d.origin)} → ${esc(d.destination)}</div>
+   <div><b>Operator:</b> ${esc(operatorCode)}</div>
+   <div><b>Service status:</b> ${esc(d.progress.type||'Status unavailable')}${d.symbol?' '+d.symbol:''}</div>
+  </div>
+  ${d.location&&d.progress.type==='running'?`<div class="tracked-map-note">📍 Last reported position: ${esc(d.location)}</div>`:''}
+  <div class="tracked-card-actions"><small>Updated ${esc(run.fetchedAt?new Date(run.fetchedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not yet updated')}</small><button type="button" class="danger" data-clear-tracked="${index}">Clear train</button></div>
  </div>
- ${d.location&&d.progress.type==='running'?`<div class="tracked-map-note">📍 Last reported position: ${esc(d.location)}</div>`:''}
- <div class="tracked-card-actions"><small>Updated ${esc(run.fetchedAt?new Date(run.fetchedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not yet updated')}</small><button type="button" class="danger" data-clear-tracked="${index}">Clear train</button></div>
- </article>`;
+ </details>`;
 }
+
 function renderTrackedServices(){
  const home=$('trackedServicesHome'),homeList=$('trackedServicesHomeList'),pageList=$('trackedServicesPageList'),count=$('trackedServicesCount');
  const visible=trackedServices.length>0;
  if(home){home.hidden=!visible;if(count)count.textContent=visible?`(${trackedServices.length})`:'';if(homeList)homeList.innerHTML=trackedServices.map((t,i)=>trackedServiceCard(t,i,true)).join('')}
  if(pageList)pageList.innerHTML=visible?trackedServices.map((t,i)=>trackedServiceCard(t,i,false)).join(''):'<p class="muted">No services pinned yet. Enter a headcode above to start tracking.</p>';
- renderTrackedServicesMap();
+ const mapWrap=$('trackedServicesMapWrap');
+ if(mapWrap)mapWrap.hidden=!(trackedServices.length||state.trains.some(t=>t?.headcode&&!/TAXI|No Train|Tracking only/i.test(String(t.from||''))));
+ if($('trackedServicesMapDialog')?.open)renderTrackedServicesMap();
 }
+
+
 
 
 let trackedMap=null,trackedMapLayer=null,trackedStationRows=null;
@@ -695,39 +714,29 @@ function mapServiceStatus(item){
  }
  const loc=report.location||{};
  const locationName=loc.name||loc.crs||'';
- const origin=item?.trainiac?.origin||'';
- const originCrs=item?.trainiac?.originCrs||'';
- const destination=item?.trainiac?.destination||'';
- const operator=item?.trainiac?.operator||'';
- return {tone,delay,suffix,symbol,locationName,origin,originCrs,destination,operator,cancelled,notStarted,progress,report};
+ return {tone,delay,suffix,symbol,locationName,origin:item?.trainiac?.origin||'',originCrs:item?.trainiac?.originCrs||'',destination:item?.trainiac?.destination||'',operator:item?.trainiac?.operator||'',cancelled,notStarted,progress,report};
 }
 async function renderTrackedServicesMap(){
- const wrap=$('trackedServicesMapWrap'),canvas=$('trackedServicesMap');
- if(!wrap||!canvas)return;
+ const dialog=$('trackedServicesMapDialog'),canvas=$('trackedServicesFullMap');
+ if(!dialog||!canvas||!dialog.open)return;
  const all=[
   ...trackedServices.map(item=>({...item,_mapSource:'Pinned'})),
   ...state.trains.filter(t=>t?.headcode&&!/TAXI|No Train|Tracking only/i.test(String(t.from||''))).map(item=>({...item,_mapSource:'Worked'}))
  ];
  const candidates=all.map(item=>({item,status:mapServiceStatus(item)}));
- if(!candidates.length){wrap.hidden=true;return}
- wrap.hidden=false;
- if(!window.L){canvas.innerHTML='<p class="muted">The map library is unavailable. Train details remain available in the lists.</p>';return}
+ if(!window.L){canvas.innerHTML='<p class="muted">The map library is unavailable.</p>';return}
  if(!trackedStationRows){
   try{const response=await fetch('./stations.json',{cache:'no-store'});trackedStationRows=response.ok?await response.json():[]}
   catch{trackedStationRows=[]}
  }
- const locate=(status)=>{
+ const locate=status=>{
   const loc=status.report?.location||{};
   const code=String(loc.crs||'').toUpperCase();
   const name=String(loc.name||'').trim().toLowerCase();
   let station=trackedStationRows.find(s=>code&&String(s.code||'').toUpperCase()===code);
   if(!station&&name)station=trackedStationRows.find(s=>String(s.name||'').trim().toLowerCase()===name);
-  if(!station&&(status.notStarted||status.cancelled)&&status.originCrs){
-   station=trackedStationRows.find(s=>String(s.code||'').toUpperCase()===String(status.originCrs).toUpperCase());
-  }
-  if(!station&&(status.notStarted||status.cancelled)&&status.origin){
-   station=trackedStationRows.find(s=>String(s.name||'').trim().toLowerCase()===String(status.origin).trim().toLowerCase());
-  }
+  if(!station&&(status.notStarted||status.cancelled)&&status.originCrs)station=trackedStationRows.find(s=>String(s.code||'').toUpperCase()===String(status.originCrs).toUpperCase());
+  if(!station&&(status.notStarted||status.cancelled)&&status.origin)station=trackedStationRows.find(s=>String(s.name||'').trim().toLowerCase()===String(status.origin).trim().toLowerCase());
   return station;
  };
  const located=candidates.map(({item,status})=>{
@@ -737,21 +746,20 @@ async function renderTrackedServicesMap(){
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
   return {item,status,station,lat,lon};
  }).filter(Boolean);
- const missing=candidates.length-located.length;
  if(!located.length){
-  canvas.innerHTML=`<p class="muted">No matching station positions are available yet for these services. Live reported locations will appear here when they can be matched to the station directory.${missing?` (${missing} without a mappable position.)`:''}</p>`;
+  canvas.innerHTML='<div class="tracked-map-empty">No train positions can currently be matched to the station directory. Live reported positions will appear here when available.</div>';
   if(trackedMap){trackedMap.remove();trackedMap=null;trackedMapLayer=null}
   return;
  }
+ // The map is created only after the dialog is visible, avoiding Leaflet's zero-size hidden-container bug.
  if(!trackedMap){
   canvas.innerHTML='';
-  trackedMap=L.map(canvas,{zoomControl:true,scrollWheelZoom:false}).setView([located[0].lat,located[0].lon],7);
+  trackedMap=L.map(canvas,{zoomControl:true,scrollWheelZoom:true}).setView([located[0].lat,located[0].lon],7);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(trackedMap);
   trackedMapLayer=L.layerGroup().addTo(trackedMap);
- }else if(!canvas.querySelector('.leaflet-container')){canvas.innerHTML=''}
+ }
  trackedMapLayer.clearLayers();
  const bounds=[];
- // If the same service is both pinned and worked, show one marker with both labels.
  const merged=new Map();
  located.forEach(point=>{
   const id=point.item.trainiac?.train_id||`${point.item.headcode}|${point.item.trainiac?.run_date||''}`;
@@ -764,32 +772,22 @@ async function renderTrackedServicesMap(){
   const {item,status,station,lat,lon,sources}=point;
   const dot=status.tone==='ontime'?'#19b85a':status.tone==='warning'?'#f0bd22':status.tone==='late'?'#d51f35':'#89909a';
   const text=`${item.headcode}${status.suffix}${status.symbol?' '+status.symbol:''}`;
-  const icon=L.divIcon({
-   className:'tracked-map-marker-wrap',
-   html:`<div class="tracked-map-marker"><span class="tracked-map-dot" style="background:${dot}"></span><span class="tracked-map-led">${esc(text)}</span></div>`,
-   iconSize:null,iconAnchor:[8,16]
-  });
-  const details=[
-   `<strong>${esc(item.headcode)}</strong> ${status.symbol||''}`,
-   `<span>${esc([...sources].join(' · '))}</span>`,
-   `<span>${esc(station.name||station.code)}</span>`,
-   status.origin||status.destination?`<span>${esc(status.origin)} → ${esc(status.destination)}</span>`:'',
-   status.operator?`<span>${esc(status.operator)}</span>`:'',
-   status.delay!==null&&Number.isFinite(status.delay)?`<span>${status.delay>0?`${Math.round(status.delay)} min late`:status.delay<0?`${Math.round(Math.abs(status.delay))} min early`:'On time'}</span>`:'',
-   status.notStarted?'<span>Not started</span>':status.cancelled?'<span>Cancelled</span>':''
-  ].filter(Boolean).join('<br>');
+  const icon=L.divIcon({className:'tracked-map-marker-wrap',html:`<div class="tracked-map-marker"><span class="tracked-map-dot" style="background:${dot}"></span><span class="tracked-map-led">${esc(text)}</span></div>`,iconSize:null,iconAnchor:[8,16]});
+  const details=[`<strong>${esc(item.headcode)}</strong> ${status.symbol||''}`,`<span>${esc([...sources].join(' · '))}</span>`,`<span>${esc(station.name||station.code)}</span>`,status.origin||status.destination?`<span>${esc(status.origin)} → ${esc(status.destination)}</span>`:'',status.operator?`<span>Operator: ${esc(status.operator)}</span>`:'',status.delay!==null&&Number.isFinite(status.delay)?`<span>${status.delay>0?`${Math.round(status.delay)} min late`:status.delay<0?`${Math.round(Math.abs(status.delay))} min early`:'On time'}</span>`:'',status.notStarted?'<span>Not started</span>':status.cancelled?'<span>Cancelled</span>':''].filter(Boolean).join('<br>');
   L.marker([lat,lon],{icon}).bindPopup(details).addTo(trackedMapLayer);
   bounds.push([lat,lon]);
  });
- if(bounds.length>1)trackedMap.fitBounds(bounds,{padding:[35,35],maxZoom:10});else trackedMap.setView(bounds[0],10);
- setTimeout(()=>trackedMap?.invalidateSize({pan:false}),120);
+ // Always fit every plotted service, including a single service at a useful zoom.
+ if(bounds.length>1)trackedMap.fitBounds(bounds,{padding:[55,55],maxZoom:11});
+ else trackedMap.setView(bounds[0],11);
+ requestAnimationFrame(()=>trackedMap?.invalidateSize({pan:false}));
 }
 
 async function addTrackedService(headcode,serviceDate){
- if(trackedServices.some(x=>x.headcode===headcode)){status(`${headcode} is already being tracked.`);return}
  status(`Looking up ${headcode}…`);
  const selection=await getTrainiacSelection(headcode,serviceDate);
  if(!selection){status(`No service found for ${headcode}. Check the headcode and try again.`);return}
+ if(selection.train_id&&trackedServices.some(x=>x.headcode===headcode&&x.trainiac?.train_id===selection.train_id)){status(`${headcode} — this exact service is already pinned.`);return}
  trackedServices.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2),headcode,addedAt:stamp(),trainiac:selection});
  saveTrackedServices();renderTrackedServices();status(`${headcode} pinned for tracking.`);
 }
@@ -803,12 +801,19 @@ async function refreshTrackedService(index){
   if(run)item.trainiac=await trainiacSelection(run);
   else item.trainiac={...item.trainiac,lookupError:true,reason:'No current train update',fetchedAt:stamp()};
  }catch(error){item.trainiac={...item.trainiac,lookupError:true,reason:'Live status temporarily unavailable',fetchedAt:stamp()}}
- saveTrackedServices();renderTrackedServices();
+ saveTrackedServices();renderTrackedServices();if($('trackedServicesMapDialog')?.open)renderTrackedServicesMap();
 }
 async function refreshAllTrackedServices(){
  if(document.visibilityState!=='visible'||!trackedServices.length)return;
  for(let i=0;i<trackedServices.length;i++)await refreshTrackedService(i);
 }
+$('openTrackedServicesMap')?.addEventListener('click',()=>{
+ const dialog=$('trackedServicesMapDialog');if(!dialog)return;
+ dialog.showModal();
+ requestAnimationFrame(()=>renderTrackedServicesMap());
+});
+$('closeTrackedServicesMap')?.addEventListener('click',()=>{$('trackedServicesMapDialog')?.close()});
+$('trackedServicesMapDialog')?.addEventListener('close',()=>{if(trackedMap){setTimeout(()=>trackedMap?.invalidateSize({pan:false}),80)}});
 $('trackServiceForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const input=$('trackServiceHeadcode'),code=cleanHead(input.value);
  if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){input.focus();status('Enter a valid four-character headcode, for example 1V50.');return}
@@ -825,7 +830,7 @@ $('clearAllTrackedServices')?.addEventListener('click',async()=>{
  const confirmed=await customConfirm({title:'Clear tracked services?',message:`Remove all ${trackedServices.length} pinned services from the tracker?`,accept:'Clear all',danger:true});
  if(!confirmed)return;trackedServices=[];saveTrackedServices();renderTrackedServices();status('All tracked services cleared.');
 });
-$('trackPageClose')?.addEventListener('click',()=>{$('trackServicePage').hidden=true;});
+
 $('openCustomerServiceDiaryMenu')?.addEventListener('click',()=>{window.location.href='./customer-service-issues.html'});
 $('noWorkedTrainClose')?.addEventListener('click',()=>$('noWorkedTrainDialog').close());
 $('noWorkedTrainAdd')?.addEventListener('click',()=>{$('noWorkedTrainDialog').close();$('addTrain').click()});
@@ -941,8 +946,8 @@ dyn.addEventListener('input',e=>{if(e.target.matches('.paperwork-report-quantity
 function updatePaperworkPreview(){const out=$('paperworkTotalPreview');if(!out)return;let count=0;dyn.querySelectorAll('.paperwork-report-quantity').forEach(x=>{const n=Number(x.value);if(Number.isSafeInteger(n)&&n>0)count+=n});const unclaimed=$('paperworkPaymentNotClaimed')?.checked===true;out.textContent=unclaimed?`Total: ${count} ${count===1?'form':'forms'} · Payment not claimed · No overtime added`:`Total: ${count} ${count===1?'form':'forms'} · ${count*20} minutes paid`;}
 function paperworkReportRowHtml(index){return `<div class="paperwork-report-row" data-paperwork-row="${index}"><label>Choose report<select class="paperwork-report-type" required><option value="">Select report type…</option><option>OPS Report</option><option>Accident Report</option><option>Assault Report</option><option>Power Door Irregularity</option><option>Witness Statement (XC)</option><option value="Other">Other (please state)</option></select></label><label>Quantity<input class="paperwork-report-quantity" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" required placeholder="0"></label><label class="paperwork-other-wrap hidden">Please state other report<input class="paperwork-other-text" type="text" maxlength="120" placeholder="Describe the form"></label><button type="button" class="paperwork-remove secondary" data-paperwork-remove aria-label="Remove report row" ${index===0?'disabled':''}>Remove</button></div>`}
 function fields(){
- $('bookOnFlagWrap')?.classList.toggle('hidden',type.value!=='Control Message');
- if(type.value!=='Control Message'&&$('bookOnFlag'))$('bookOnFlag').checked=false;const common=(id,label,placeholder='')=>`<label>${label}<input id="${id}" placeholder="${placeholder}"></label>`;if(!type.value){dyn.innerHTML='';$('relatedTrainWrap').classList.add('hidden');$('descriptionLabel').classList.add('hidden');return}const noDescription=['Estimated shift pay','Total shift earnings','Add shift pay','Special stop order / not to call'].includes(type.value);const descriptionLabel=$('descriptionLabel'),descriptionInput=$('description');descriptionLabel.classList.toggle('hidden',noDescription);descriptionInput.required=false;if(noDescription)descriptionInput.value='';let html='';switch(type.value){case'Paperwork Complete (payment)':html=`<p class="muted">Each completed form earns a separate payment equivalent to 20 minutes at your applicable hourly rate. This is paid in addition to basic shift pay and does not extend your Book off time. Enter a whole-number quantity for each report type.</p><div id="paperworkReportRows">${paperworkReportRowHtml(0)}</div><button type="button" class="secondary" id="paperworkAddRow">＋ Add another report type</button><p class="paperwork-total-preview muted" id="paperworkTotalPreview">Total: 0 forms · 0 minutes paid</p><label class="checkline paperwork-unclaimed-option"><input type="checkbox" id="paperworkPaymentNotClaimed"> Payment not claimed</label><small class="muted">Tick this to log paperwork completion only. No separate form payment will be claimed.</small>`;break;case'Set swap':html=`<label>New unit number<input id="setSwapUnit" type="text" maxlength="6" required placeholder="Six digit unit number or N/A"></label><small class="muted">Enter the replacement unit number for the set swap.</small>`;break;case'Special stop order / not to call':html=`<label>Affected headcode<select id="specialStopTrain" required><option value="">Select affected headcode…</option>${state.trains.map((tr,i)=>`<option value="${esc(tr.id||String(i))}">${esc(tr.headcode||'No headcode')} · ${esc(tr.from||'Working')}</option>`).join('')}</select></label><fieldset class="assist-options"><legend>Instruction</legend><label class="assist-option"><input type="checkbox" id="specialStopOrder" value="Special stop order"><span>Special stop order</span></label><label class="assist-option"><input type="checkbox" id="notToCall" value="Not to call"><span>Not to call</span></label></fieldset><label>What station?<input id="specialStopStation" maxlength="120" required placeholder="Enter station name"></label><p class="muted">Select the affected train, choose the applicable instruction and enter the station.</p>`;break;case'Incident':html=`<label>Incident name / description (optional)<input id="incidentName" maxlength="100" placeholder="e.g. Passenger disturbance, medical emergency"></label><label>Incident location (optional)<input id="incidentLocation" maxlength="160" placeholder="Station / between stations / on board"></label><p class="muted">Give this incident a clear name and, if known, its location.</p>`;break;case'Defect':html=common('coach','Coach letter','e.g. A')+`<label>PVN (optional)<input id="defectPvn" type="text" pattern="(?:[0-9]{1,6}|N/?A)" maxlength="6" autocomplete="off" placeholder="Six digit unit number or N/A"><small class="muted">Optional — up to six digits or N/A.</small></label><div id="defectUnitWrap"></div><label>Defect category<select id="defectCategory"><option>⚠️ Safety Critical</option><option>🛠️ Non-Safety Critical</option><option>🚆 Service Critical</option><option>🎨 Cosmetic</option><option>🟡 Minor</option><option>📝 Other</option></select></label>`;break;case'XC Tally Counter':html=`<label>Station<input id="tallyStation" maxlength="100" placeholder="Enter station name" required></label><div class="xc-tally-panel"><div class="xc-tally-class"><strong>First Class</strong><div class="xc-tally-controls"><button type="button" class="secondary" data-tally="first" data-step="-1">−</button><output id="tallyFirstDisplay">0</output><button type="button" class="primary" data-tally="first" data-step="1">+</button></div><input type="hidden" id="tallyFirst" value="0"></div><div class="xc-tally-class"><strong>Standard Class</strong><div class="xc-tally-controls"><button type="button" class="secondary" data-tally="standard" data-step="-1">−</button><output id="tallyStandardDisplay">0</output><button type="button" class="primary" data-tally="standard" data-step="1">+</button></div><input type="hidden" id="tallyStandard" value="0"></div></div><fieldset class="passenger-set-options"><legend>Train portion</legend><label class="checkline"><input type="radio" name="passengerTrainSet" value="Front Set"> Front Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Back Set"> Back Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Whole Train" checked> Whole Train</label></fieldset><p class="muted">Select Front Set, Back Set or Whole Train, then use + and − to record First Class and Standard Class passenger totals. The count will be added to the existing Passenger Counts report.</p>`;break;case'Passenger Counts':html=`<div class="dynamic-grid"><label>First Class<input id="firstCount" type="number" min="0" step="1" value="0"></label><label>Standard Class<input id="standardCount" type="number" min="0" step="1" value="0"></label></div><label>CRS / location<input id="passengerLocation" maxlength="120" placeholder="Enter station name or CRS code (e.g. York or YRK)" autocomplete="off" required></label><small class="muted">Search the installed UK station list by station name or three-letter CRS code. Select a result to save it as Station Name [CRS], for example York [YRK]. For a location between stations, enter it manually.</small><label class="checkline"><input id="fullStanding" type="checkbox"> Full and standing</label><fieldset class="passenger-set-options"><legend>Train portion</legend><label class="checkline"><input type="radio" name="passengerTrainSet" value="Front Set"> Front Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Back Set"> Back Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Whole Train" checked> Whole Train</label></fieldset>`;break;case'Full and standing':html=`<label>Full and standing details<button type="button" id="chooseFullStanding" class="secondary full">🛑 Select full and standing details</button><input type="hidden" id="fullStandingData" value=""><small id="fullStandingSelected" class="muted">No details selected yet.</small></label>`;break;case'Delay':html=`<label>Delay (minutes)<input id="delayMinutes" type="number" min="0" step="1" value="0" required></label><label>Reason for delay<select id="delayReason" required><option value="">Select a delay reason…</option>${DELAY_REASONS.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="Other">Other — please state</option></select></label><label class="checkline"><input id="delayControlAware" type="checkbox"> Control Aware?</label><small class="muted">Tick if Control are aware of this delay.</small>`;break;case'Ticket commission':{const rates=getCommissionRates();html=`<div class="dynamic-grid"><label>Ticket scans<input id="commissionScans" type="number" min="0" step="1" value="0" required></label><label>Ticket sales (£)<input id="commissionSales" type="number" min="0" step="0.01" value="0.00" required></label></div><p class="muted">Current rates: £${Number(rates.perScan).toFixed(3)} per scan + ${Number(rates.salesPercent)}% of ticket sales. Change these in App Settings.</p><p id="commissionPreview" class="muted">Estimated commission: £0.00</p>`;break;}case'Shift equipment':html=`<div class="dynamic-grid"><label>BWV Cam number<input id="bwvCamNumber" type="number" min="0" step="1" inputmode="numeric" placeholder="Camera number"></label><label>Ticket machine set number<input id="ticketMachineNumber" type="number" min="0" step="1" inputmode="numeric" placeholder="Machine number"></label></div><p class="muted">Enter the equipment issued for this shift.</p>`;break;case'Late book off':html=`<label>Delay minutes<input id="lateBookOffMinutes" type="number" min="1" step="1" required placeholder="Enter delay in minutes"></label><label>Reason for delay<select id="lateBookOffReason" required><option value="">Select a reason…</option><option>Signal failure</option><option>Points failure</option><option>Track fault / infrastructure fault</option><option>Train fault</option><option>Train crew / staffing issue</option><option>Previous train running late</option><option>Congestion / late running</option><option>Passenger incident</option><option>Emergency services incident</option><option>Trespass / person on the line</option><option>Police incident</option><option>Medical emergency</option><option>Level crossing incident</option><option>Weather conditions</option><option>Speed restrictions</option><option>Engineering works</option><option>Other</option></select></label><label id="lateBookOffOtherReasonWrap" class="hidden">Specify delay reason<input id="lateBookOffOtherReason" maxlength="240" placeholder="Enter delay reason"></label><p class="muted">The new book-off time will be calculated from the Book off time in Shift details.</p>`;break;case'Train cancelled':html=`<label>Location cancelled<input id="cancelLocation" required maxlength="160" placeholder="Station / location"></label><label>Cancellation reason<textarea id="cancelReason" rows="3" required placeholder="Why was the train cancelled?"></textarea></label>`;break;case'Ticket acceptance':html=`<fieldset id="ticketMultipleOperators" class="assist-options"><legend>Ticket acceptance for</legend>${['Scotrail','LNER','TPE','LUMO','NORTHERN','EMR','WMT','AVANTI WC'].map(x=>`<label class="assist-option"><input type="checkbox" name="ticketOperatorChoice" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}<label class="assist-option"><input type="checkbox" id="ticketOperatorOther" value="Other"><span>Other</span></label></fieldset><small id="ticketOperatorCustom" class="muted"></small><div class="dynamic-grid">${common('ticketStation1','Station 1','Enter station name')}${common('ticketStation2','Station 2','Enter station name')}</div><label>Reason<select id="ticketReason"><option value="">Select railway delay / incident reason…</option><optgroup label="Infrastructure / signalling">${['Points failure','Signal failure','Signalling equipment failure','Track defect / obstruction','Overhead line equipment failure','Level crossing fault','Power supply failure'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><optgroup label="Train / operational">${['Train fault','Door fault','Brake fault','On-train equipment failure','Train crew availability','Staff availability','Late start / late running','Congestion / platforming','Connection held','Operational incident','Engineering works / possession','Speed restriction'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><optgroup label="Passenger / external incident">${['Passenger taken ill / medical emergency','Passenger disturbance / disorder','Police incident / emergency services','Trespass incident','Person hit by train','Fatality','Vandalism / malicious damage','Obstruction on the line','Fire / smoke','Security alert','Adverse weather','Flooding'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><option value="Other">Other</option></select><small id="ticketReasonCustom" class="muted"></small></label><label>Notes (optional)<textarea id="ticketNotes" rows="3" placeholder="Additional ticket acceptance notes…"></textarea></label>`;break;case'Assist':html=`<div class="dynamic-grid">${common('coach','Coach letter','e.g. B')}${common('seat','Seat number','e.g. 42')}</div><fieldset class="assist-options"><legend>Assistance required</legend>${[['Wheelchair Asst ♿️','wheelchair'],['Ramp Required ↗️','ramp'],['Assistance Dog 🦮','assistanceDog'],['VIP 🧑‍🦯','vip'],['Other Mobility','otherMobility'],['Luggage Assist','luggage'],['General Assist','general'],['Other / unknown','otherUnknown']].map(([label,id])=>`<label class="assist-option"><input type="checkbox" name="assistType" value="${label}" id="assist-${id}"><span>${label}</span></label>`).join('')}</fieldset>`;break;case'Train Diversion':html=`<label>Diversionary route<select id="diversionRoute" required><option value="">Select a route…</option>${state.diversionRoutes.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('')}<option value="Other">Other</option></select></label><div id="otherDiversionWrap" class="hidden"><label>Enter diversionary route<input id="otherDiversionRoute" maxlength="120" placeholder="Enter route taken"></label><label class="checkline"><input id="saveDiversionRoute" type="checkbox" checked> Add this route to the dropdown for future use</label></div>`;break;case'Incident Update':html=`<input type="hidden" id="incidentTarget"><label>Incident update<textarea id="incidentUpdateText" rows="5" placeholder="Enter the latest incident update…" required></textarea></label>`;break;}
+const common=(id,label,placeholder='')=>`<label>${label}<input id="${id}" placeholder="${placeholder}"></label>`;if(!type.value){dyn.innerHTML='';$('relatedTrainWrap').classList.add('hidden');$('descriptionLabel').classList.add('hidden');return}const noDescription=['Estimated shift pay','Total shift earnings','Add shift pay','Special stop order / not to call'].includes(type.value);const descriptionLabel=$('descriptionLabel'),descriptionInput=$('description');descriptionLabel.classList.toggle('hidden',noDescription);descriptionInput.required=false;if(noDescription)descriptionInput.value='';let html='';switch(type.value){case'Paperwork Complete (payment)':html=`<p class="muted">Each completed form earns a separate payment equivalent to 20 minutes at your applicable hourly rate. This is paid in addition to basic shift pay and does not extend your Book off time. Enter a whole-number quantity for each report type.</p><div id="paperworkReportRows">${paperworkReportRowHtml(0)}</div><button type="button" class="secondary" id="paperworkAddRow">＋ Add another report type</button><p class="paperwork-total-preview muted" id="paperworkTotalPreview">Total: 0 forms · 0 minutes paid</p><label class="checkline paperwork-unclaimed-option"><input type="checkbox" id="paperworkPaymentNotClaimed"> Payment not claimed</label><small class="muted">Tick this to log paperwork completion only. No separate form payment will be claimed.</small>`;break;case'Set swap':html=`<label>New unit number<input id="setSwapUnit" type="text" maxlength="6" required placeholder="Six digit unit number or N/A"></label><small class="muted">Enter the replacement unit number for the set swap.</small>`;break;case'Special stop order / not to call':html=`<label>Affected headcode<select id="specialStopTrain" required><option value="">Select affected headcode…</option>${state.trains.map((tr,i)=>`<option value="${esc(tr.id||String(i))}">${esc(tr.headcode||'No headcode')} · ${esc(tr.from||'Working')}</option>`).join('')}</select></label><fieldset class="assist-options"><legend>Instruction</legend><label class="assist-option"><input type="checkbox" id="specialStopOrder" value="Special stop order"><span>Special stop order</span></label><label class="assist-option"><input type="checkbox" id="notToCall" value="Not to call"><span>Not to call</span></label></fieldset><label>What station?<input id="specialStopStation" maxlength="120" required placeholder="Enter station name"></label><p class="muted">Select the affected train, choose the applicable instruction and enter the station.</p>`;break;case'Incident':html=`<label>Incident name / description (optional)<input id="incidentName" maxlength="100" placeholder="e.g. Passenger disturbance, medical emergency"></label><label>Incident location (optional)<input id="incidentLocation" maxlength="160" placeholder="Station / between stations / on board"></label><p class="muted">Give this incident a clear name and, if known, its location.</p>`;break;case'Defect':html=common('coach','Coach letter','e.g. A')+`<label>PVN (optional)<input id="defectPvn" type="text" pattern="(?:[0-9]{1,6}|N/?A)" maxlength="6" autocomplete="off" placeholder="Six digit unit number or N/A"><small class="muted">Optional — up to six digits or N/A.</small></label><div id="defectUnitWrap"></div><label>Defect category<select id="defectCategory"><option>⚠️ Safety Critical</option><option>🛠️ Non-Safety Critical</option><option>🚆 Service Critical</option><option>🎨 Cosmetic</option><option>🟡 Minor</option><option>📝 Other</option></select></label>`;break;case'XC Tally Counter':html=`<label>Station<input id="tallyStation" maxlength="100" placeholder="Enter station name" required></label><div class="xc-tally-panel"><div class="xc-tally-class"><strong>First Class</strong><div class="xc-tally-controls"><button type="button" class="secondary" data-tally="first" data-step="-1">−</button><output id="tallyFirstDisplay">0</output><button type="button" class="primary" data-tally="first" data-step="1">+</button></div><input type="hidden" id="tallyFirst" value="0"></div><div class="xc-tally-class"><strong>Standard Class</strong><div class="xc-tally-controls"><button type="button" class="secondary" data-tally="standard" data-step="-1">−</button><output id="tallyStandardDisplay">0</output><button type="button" class="primary" data-tally="standard" data-step="1">+</button></div><input type="hidden" id="tallyStandard" value="0"></div></div><fieldset class="passenger-set-options"><legend>Train portion</legend><label class="checkline"><input type="radio" name="passengerTrainSet" value="Front Set"> Front Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Back Set"> Back Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Whole Train" checked> Whole Train</label></fieldset><p class="muted">Select Front Set, Back Set or Whole Train, then use + and − to record First Class and Standard Class passenger totals. The count will be added to the existing Passenger Counts report.</p>`;break;case'Passenger Counts':html=`<div class="dynamic-grid"><label>First Class<input id="firstCount" type="number" min="0" step="1" value="0"></label><label>Standard Class<input id="standardCount" type="number" min="0" step="1" value="0"></label></div><label>CRS / location<input id="passengerLocation" maxlength="120" placeholder="Enter station name or CRS code (e.g. York or YRK)" autocomplete="off" required></label><small class="muted">Search the installed UK station list by station name or three-letter CRS code. Select a result to save it as Station Name [CRS], for example York [YRK]. For a location between stations, enter it manually.</small><label class="checkline"><input id="fullStanding" type="checkbox"> Full and standing</label><fieldset class="passenger-set-options"><legend>Train portion</legend><label class="checkline"><input type="radio" name="passengerTrainSet" value="Front Set"> Front Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Back Set"> Back Set</label><label class="checkline"><input type="radio" name="passengerTrainSet" value="Whole Train" checked> Whole Train</label></fieldset>`;break;case'Full and standing':html=`<label>Full and standing details<button type="button" id="chooseFullStanding" class="secondary full">🛑 Select full and standing details</button><input type="hidden" id="fullStandingData" value=""><small id="fullStandingSelected" class="muted">No details selected yet.</small></label>`;break;case'Delay':html=`<label>Delay (minutes)<input id="delayMinutes" type="number" min="0" step="1" value="0" required></label><label>Reason for delay<select id="delayReason" required><option value="">Select a delay reason…</option>${DELAY_REASONS.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="Other">Other — please state</option></select></label><label class="checkline"><input id="delayControlAware" type="checkbox"> Control Aware?</label><small class="muted">Tick if Control are aware of this delay.</small>`;break;case'Ticket commission':{const rates=getCommissionRates();html=`<div class="dynamic-grid"><label>Ticket scans<input id="commissionScans" type="number" min="0" step="1" value="0" required></label><label>Ticket sales (£)<input id="commissionSales" type="number" min="0" step="0.01" value="0.00" required></label></div><p class="muted">Current rates: £${Number(rates.perScan).toFixed(3)} per scan + ${Number(rates.salesPercent)}% of ticket sales. Change these in App Settings.</p><p id="commissionPreview" class="muted">Estimated commission: £0.00</p>`;break;}case'Shift equipment':html=`<div class="dynamic-grid"><label>BWV Cam number<input id="bwvCamNumber" type="number" min="0" step="1" inputmode="numeric" placeholder="Camera number"></label><label>Ticket machine set number<input id="ticketMachineNumber" type="number" min="0" step="1" inputmode="numeric" placeholder="Machine number"></label></div><p class="muted">Enter the equipment issued for this shift.</p>`;break;case'Late book off':html=`<label>Delay minutes<input id="lateBookOffMinutes" type="number" min="1" step="1" required placeholder="Enter delay in minutes"></label><label>Reason for delay<select id="lateBookOffReason" required><option value="">Select a reason…</option><option>Signal failure</option><option>Points failure</option><option>Track fault / infrastructure fault</option><option>Train fault</option><option>Train crew / staffing issue</option><option>Previous train running late</option><option>Congestion / late running</option><option>Passenger incident</option><option>Emergency services incident</option><option>Trespass / person on the line</option><option>Police incident</option><option>Medical emergency</option><option>Level crossing incident</option><option>Weather conditions</option><option>Speed restrictions</option><option>Engineering works</option><option>Other</option></select></label><label id="lateBookOffOtherReasonWrap" class="hidden">Specify delay reason<input id="lateBookOffOtherReason" maxlength="240" placeholder="Enter delay reason"></label><p class="muted">The new book-off time will be calculated from the Book off time in Shift details.</p>`;break;case'Train cancelled':html=`<label>Location cancelled<input id="cancelLocation" required maxlength="160" placeholder="Station / location"></label><label>Cancellation reason<textarea id="cancelReason" rows="3" required placeholder="Why was the train cancelled?"></textarea></label>`;break;case'Ticket acceptance':html=`<fieldset id="ticketMultipleOperators" class="assist-options"><legend>Ticket acceptance for</legend>${['Scotrail','LNER','TPE','LUMO','NORTHERN','EMR','WMT','AVANTI WC'].map(x=>`<label class="assist-option"><input type="checkbox" name="ticketOperatorChoice" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}<label class="assist-option"><input type="checkbox" id="ticketOperatorOther" value="Other"><span>Other</span></label></fieldset><small id="ticketOperatorCustom" class="muted"></small><div class="dynamic-grid">${common('ticketStation1','Station 1','Enter station name')}${common('ticketStation2','Station 2','Enter station name')}</div><label>Reason<select id="ticketReason"><option value="">Select railway delay / incident reason…</option><optgroup label="Infrastructure / signalling">${['Points failure','Signal failure','Signalling equipment failure','Track defect / obstruction','Overhead line equipment failure','Level crossing fault','Power supply failure'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><optgroup label="Train / operational">${['Train fault','Door fault','Brake fault','On-train equipment failure','Train crew availability','Staff availability','Late start / late running','Congestion / platforming','Connection held','Operational incident','Engineering works / possession','Speed restriction'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><optgroup label="Passenger / external incident">${['Passenger taken ill / medical emergency','Passenger disturbance / disorder','Police incident / emergency services','Trespass incident','Person hit by train','Fatality','Vandalism / malicious damage','Obstruction on the line','Fire / smoke','Security alert','Adverse weather','Flooding'].map(x=>`<option>${esc(x)}</option>`).join('')}</optgroup><option value="Other">Other</option></select><small id="ticketReasonCustom" class="muted"></small></label><label>Notes (optional)<textarea id="ticketNotes" rows="3" placeholder="Additional ticket acceptance notes…"></textarea></label>`;break;case'Assist':html=`<div class="dynamic-grid">${common('coach','Coach letter','e.g. B')}${common('seat','Seat number','e.g. 42')}</div><fieldset class="assist-options"><legend>Assistance required</legend>${[['Wheelchair Asst ♿️','wheelchair'],['Ramp Required ↗️','ramp'],['Assistance Dog 🦮','assistanceDog'],['VIP 🧑‍🦯','vip'],['Other Mobility','otherMobility'],['Luggage Assist','luggage'],['General Assist','general'],['Other / unknown','otherUnknown']].map(([label,id])=>`<label class="assist-option"><input type="checkbox" name="assistType" value="${label}" id="assist-${id}"><span>${label}</span></label>`).join('')}</fieldset>`;break;case'Train Diversion':html=`<label>Diversionary route<select id="diversionRoute" required><option value="">Select a route…</option>${state.diversionRoutes.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('')}<option value="Other">Other</option></select></label><div id="otherDiversionWrap" class="hidden"><label>Enter diversionary route<input id="otherDiversionRoute" maxlength="120" placeholder="Enter route taken"></label><label class="checkline"><input id="saveDiversionRoute" type="checkbox" checked> Add this route to the dropdown for future use</label></div>`;break;case'Incident Update':html=`<input type="hidden" id="incidentTarget"><label>Incident update<textarea id="incidentUpdateText" rows="5" placeholder="Enter the latest incident update…" required></textarea></label>`;break;}
+ if(type.value==='Control Message')html+=`<label class="checkline control-book-on-flag"><input id="bookOnFlag" type="checkbox"> 🚩 Book on flag?</label>`;
  refreshRelatedTrain();
  dyn.innerHTML=html;
  if(type.value==='Ticket commission'){const update=()=>{const scans=Number($('commissionScans')?.value)||0,sales=Number($('commissionSales')?.value)||0,rates=getCommissionRates(),per=Number(rates.perScan)||0,pct=Number(rates.salesPercent)||0;const total=scans*per+sales*pct/100;if($('commissionPreview'))$('commissionPreview').textContent=`Estimated commission: £${total.toFixed(2)} (£${(scans*per).toFixed(2)} scans + £${(sales*pct/100).toFixed(2)} sales)`};['commissionScans','commissionSales'].forEach(id=>$(id)?.addEventListener('input',update));update();}
