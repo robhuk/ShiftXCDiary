@@ -191,6 +191,21 @@ async function exportLocalBackupFiles(){
   }
   backupStatus(`${count} JSON backup file(s) downloaded. Use Choose backup folder for automatic Year / Month folders.`, 'Downloaded');
 }
+async function importLocalBackupFile(file){
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!data||data.appId!==APP_ID||!Array.isArray(data.archivedShifts))throw new Error('This is not a valid XC Shift App archived-day JSON backup.');
+    const imported=data.archivedShifts.filter(record=>record&&typeof record==='object'&&record.shift&&typeof record.shift==='object');
+    if(!imported.length)throw new Error('The JSON backup does not contain any archived shift records.');
+    const previous=state.archivedShifts.slice();
+    state.archivedShifts=mergeArchiveRecords(state.archivedShifts,imported,state.deletedArchiveIds);
+    if(!persist(true,true)){state.archivedShifts=previous;throw new Error('Imported backup could not be saved to this device.')}
+    renderArchivedShifts();
+    backupStatus(`${imported.length} archived shift record(s) imported from ${file.name}. Existing records were retained.`, 'Import complete');
+  }catch(err){backupStatus(err.message||'Could not import the selected JSON backup.','Import failed')}
+  finally{const input=$('localBackupFileInput');if(input)input.value=''}
+}
 async function importLocalBackupFolder(){
   if(!window.showDirectoryPicker){backupStatus('Folder import is not supported by this browser.','Not supported');return}
   try{
@@ -239,6 +254,8 @@ $('localBackupNow').addEventListener('click',writeArchiveFiles);
 $('localBackupReconnect')?.addEventListener('click',reconnectLocalBackupFolder);
 $('localBackupExport').addEventListener('click',exportLocalBackupFiles);
 $('localBackupImport').addEventListener('click',importLocalBackupFolder);
+$('localBackupImportFile')?.addEventListener('click',()=>$('localBackupFileInput')?.click());
+$('localBackupFileInput')?.addEventListener('change',event=>importLocalBackupFile(event.target.files?.[0]));
 loadBackupDirectoryHandle();
 window.addEventListener('pagehide',()=>persist(true,true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist(true,true)});
