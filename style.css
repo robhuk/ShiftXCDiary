@@ -1441,3 +1441,51 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
  #shiftActions .shift-action-picker{display:flex;flex-wrap:nowrap}
  #shiftActions .shift-action-picker #shiftActionGo{flex-basis:68px;width:68px}
 }
+
+/* v1.3.420 — pinned service tracker */
+.track-service-page{scroll-margin-top:12px}
+.track-service-page[hidden]{display:none!important}
+.track-service-page .sectionhead{display:flex;align-items:center;justify-content:space-between}
+.track-service-page .sectionhead h2{margin:0}
+.track-page-close{font-size:28px}
+.track-service-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:12px 0}
+.track-service-form button{min-height:46px;white-space:nowrap}
+.tracked-services-home{margin-top:12px;border:1px solid #d8e1ef;border-radius:12px;background:#f7f9fd;padding:10px}
+.tracked-services-home>summary{font-weight:800;color:#10234d;cursor:pointer;padding:4px}
+.tracked-service-card{margin:10px 0;padding:12px;border:1px solid #d6dfeb;border-radius:12px;background:#fff;box-shadow:0 2px 7px #061b5010}
+.tracked-board{display:flex;align-items:center;gap:9px;background:#050807;border-radius:7px;padding:10px 12px;color:#a8f28a;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1px;font-weight:900;text-shadow:0 0 6px #69ef56;min-width:0}
+.tracked-board strong{font-size:18px;flex:1;overflow-wrap:anywhere}
+.tracked-pin{font-family:system-ui,sans-serif;text-shadow:none}
+.tracked-dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;background:#89909a;box-shadow:0 0 5px currentColor}
+.tracked-dot-ontime{background:#20b85a;color:#20b85a}
+.tracked-dot-warning{background:#f0bf22;color:#f0bf22}
+.tracked-dot-late,.tracked-dot-cancelled{background:#d51f35;color:#d51f35}
+.tracked-dot-unknown{background:#89909a;color:#89909a}
+.tracked-service-details{display:grid;gap:5px;margin-top:10px;font-size:13px}
+.tracked-service-details b{color:#263d66}
+.tracked-map-note{margin-top:8px;padding:7px 9px;background:#eef5ff;border-radius:7px;font-size:12px}
+.tracked-card-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.tracked-card-actions small{color:#6c7788}
+.tracked-card-actions button{padding:6px 10px;font-size:12px}
+.tracked-service-compact .tracked-service-details{font-size:12px}
+.full-standing-station{display:inline-block;background:#b00020;color:#fff!important;font-weight:900;padding:4px 8px;border-radius:5px;margin:2px 0}
+#noWorkedTrainDialog{z-index:9999}
+@media(max-width:520px){.track-service-form{grid-template-columns:1fr}.track-service-form button{width:100%}.tracked-board strong{font-size:16px}}
+
+.tracked-services-map-wrap{margin:12px 0;padding:10px;border:1px solid #d7e0ed;border-radius:12px;background:#f7f9fd}
+.tracked-services-map-wrap h3{font-size:14px;margin:0 0 8px;color:#10234d}
+#trackedServicesMap{height:260px;min-height:220px;border-radius:9px;overflow:hidden;background:#e7edf5}
+
+.app-nav-no-trains-banner{margin:0 12px 8px;padding:8px 10px;border-radius:8px;background:#fff0ef;color:#a30020;font-weight:850;font-size:12px}
+.app-nav-no-trains-banner[hidden]{display:none!important}
+.tracked-page-actions{display:flex;justify-content:flex-end;margin:8px 0}
+.tracked-page-actions button{font-size:12px;padding:7px 10px}
+
+
+/* v1.3.423 — combined worked and pinned service map markers */
+.tracked-map-marker-wrap{background:transparent!important;border:0!important}
+.tracked-map-marker{display:flex;align-items:center;gap:5px;white-space:nowrap;transform:translateY(-3px)}
+.tracked-map-dot{display:block;width:13px;height:13px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 5px #0008;flex:0 0 13px}
+.tracked-map-led{display:inline-block;padding:4px 7px;border:1px solid #34443a;border-radius:3px;background:#030706;color:#a9ff91;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;font-weight:900;letter-spacing:.7px;line-height:1.2;text-shadow:0 0 5px #5df34b;box-shadow:0 1px 5px #0006}
+.tracked-services-map-wrap .leaflet-popup-content{line-height:1.55}
+.tracked-services-map-wrap .leaflet-popup-content strong{font-family:ui-monospace,monospace;font-size:15px}
