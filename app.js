@@ -481,19 +481,21 @@ function renderTrainSummary(){
  summary.hidden=!summary.innerHTML;
  const menuCodes=$('appNavTrainCodes');if(menuCodes){menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');menuCodes.hidden=!menuCodes.innerHTML;}
  const trackedCodes=$('appNavTrackedCodes');
+ const trackedMarkup=trackedServices.map(item=>{
+  const d=trackedStatusData(item);
+  const delay=d.delay===null?'':d.delay>0?` +${Math.round(d.delay)}L`:d.delay<0?` ${Math.round(Math.abs(d.delay))}E`:'';
+  const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏸️':'';
+  const location=d.notStarted?d.origin:d.location||d.label||'Location unavailable';
+  return {d,head:`${esc(item.headcode)}${esc(delay)}${stateIcon}`,location};
+ });
  if(trackedCodes){
-  trackedCodes.innerHTML=trackedServices.map(item=>{
-   const d=trackedStatusData(item);
-   const delay=d.delay===null?'':d.delay>0?` +${Math.round(d.delay)}L`:d.delay<0?` ${Math.round(Math.abs(d.delay))}E`:'';
-   const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏸️':'';
-   return `<span class="train-summary-chip train-summary-${d.dot}" title="${esc(d.location||d.label||'Tracked service')}"><span class="train-summary-main">${esc(item.headcode)}${esc(delay)}${stateIcon}</span><small class="train-summary-location">${esc(d.notStarted?d.origin:d.location||d.label||'Location unavailable')}</small></span>`;
-  }).join('');
+  trackedCodes.innerHTML=trackedMarkup.map(({d,head})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${head}"><span class="train-summary-main">${head}</span></span>`).join('');
   trackedCodes.hidden=!trackedCodes.innerHTML;
-  const mainMenuCodes=$('trackServicesSummaryCodes');
-  if(mainMenuCodes){
-   mainMenuCodes.innerHTML=trackedCodes.innerHTML;
-   mainMenuCodes.hidden=!mainMenuCodes.innerHTML;
-  }
+ }
+ const mainMenuCodes=$('trackServicesSummaryCodes');
+ if(mainMenuCodes){
+  mainMenuCodes.innerHTML=trackedMarkup.map(({d,head,location})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${esc(location)}"><span class="train-summary-main">${head}</span><small class="train-summary-location">${esc(location)}</small></span>`).join('');
+  mainMenuCodes.hidden=!mainMenuCodes.innerHTML;
  }
 }
 function renderShiftDetailsSummary(){
