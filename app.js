@@ -483,7 +483,11 @@ function renderTrainSummary(){
  }
  const mainMenuCodes=$('trackServicesSummaryCodes');
  if(mainMenuCodes){
-  mainMenuCodes.innerHTML=trackedMarkup.map(({d,head,location})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${esc(location)}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${d.dot}" aria-hidden="true"></i>${head}</span><small class="train-summary-location">${esc(location)}</small></span>`).join('');
+  mainMenuCodes.innerHTML=trackedServices.map(item=>{
+   const d=trackedStatusData(item);
+   const location=d.notStarted?d.origin:(d.location||d.label);
+   return `<span class="train-summary-chip train-summary-${d.dot}" title="${esc(location)}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${d.dot}" aria-hidden="true"></i>${esc(d.boardText)}</span><small class="train-summary-location">${esc(location)}</small></span>`;
+  }).join('');
   mainMenuCodes.hidden=!mainMenuCodes.innerHTML;
  }
 }
