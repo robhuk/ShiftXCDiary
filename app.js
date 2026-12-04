@@ -480,20 +480,6 @@ function renderTrainSummary(){
  if(menuCodes){
   menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');
   menuCodes.hidden=!menuCodes.innerHTML;
-  const workedLabel=$('appNavWorkedLabel');if(workedLabel)workedLabel.hidden=!menuCodes.innerHTML;
- }
- const trackedCodes=$('appNavTrackedCodes');
- const trackedMarkup=trackedServices.map(item=>{
-  const d=trackedStatusData(item);
-  const delay=d.delay===null?'':d.delay>0?` +${Math.round(d.delay)}L`:d.delay<0?` ${Math.round(Math.abs(d.delay))}E`:'';
-  const stateIcon=d.cancelled?' 🚫':d.notStarted?' ⏳':d.progress.type==='finished'?' 🏁':'';
-  const location=d.notStarted?d.origin:d.location||d.label||'Location unavailable';
-  return {d,head:`${esc(item.headcode)}${esc(delay)}${stateIcon}`,location};
- });
- if(trackedCodes){
-  trackedCodes.innerHTML=trackedMarkup.map(({d,head})=>`<span class="train-summary-chip train-summary-${d.dot}" title="${head}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${d.dot}" aria-hidden="true"></i>${head}</span></span>`).join('');
-  trackedCodes.hidden=!trackedCodes.innerHTML;
-  const trackedLabel=$('appNavTrackedLabel');if(trackedLabel)trackedLabel.hidden=!trackedCodes.innerHTML;
  }
  const mainMenuCodes=$('trackServicesSummaryCodes');
  if(mainMenuCodes){
