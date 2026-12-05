@@ -1,12 +1,12 @@
-const BUILD='1.3.472';
-const CACHE='xc-shiftapp-cache-v1.3.472-fleet-register';
+const BUILD='1.3.474';
+const CACHE='xc-shiftapp-cache-v1.3.474-unit-status-options';
 const ASSETS=[
- './?v=1.3.472','./tir-builder.html?v=1.3.472','./railway-incident-statement-builder.html?v=1.3.472','./voyager-capacity-reminder.html?v=1.3.472','./index.html?v=1.3.472','./customer-service-issues.html?v=1.3.472',
- './style.css?v=1.3.472','./app.js?v=1.3.472','./headcode-connection-checker.js?v=1.3.472','./useful-links.js?v=1.3.472',
- './trains-near-me.js?v=1.3.472','./nav-inline.js?v=1.3.472','./around-me.js?v=1.3.472',
- './station-lookup.js?v=1.3.472','./station-inputs.js?v=1.3.472',
- './crossings.json?v=1.3.472','./stations.json?v=1.3.472','./manifest.json?v=1.3.472',
- './app-identity.json?v=1.3.472','./fleet-register.js?v=1.3.472','./fleet-register-seed.json?v=1.3.472','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.474','./tir-builder.html?v=1.3.474','./railway-incident-statement-builder.html?v=1.3.474','./voyager-capacity-reminder.html?v=1.3.474','./index.html?v=1.3.474','./customer-service-issues.html?v=1.3.474',
+ './style.css?v=1.3.474','./app.js?v=1.3.474','./headcode-connection-checker.js?v=1.3.474','./useful-links.js?v=1.3.474',
+ './trains-near-me.js?v=1.3.474','./nav-inline.js?v=1.3.474','./around-me.js?v=1.3.474',
+ './station-lookup.js?v=1.3.474','./station-inputs.js?v=1.3.474',
+ './crossings.json?v=1.3.474','./stations.json?v=1.3.474','./manifest.json?v=1.3.474',
+ './app-identity.json?v=1.3.474','./unit-status-options.js?v=1.3.474','./unit-status-options-seed.json?v=1.3.474','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.472'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.474'))||(await caches.match('./index.html'));
    throw error;
   }
  })());
