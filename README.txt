@@ -1,3 +1,7 @@
+STAFF SHIFT APP VERSION 1.3.467
+NEW FEATURE: FLEET & VEHICLE REGISTER
+A new Fleet & Vehicle Register is available from the hamburger menu. It uses a separate local database, supports unit and vehicle search, adding/editing/deleting units, adding/removing vehicles, adding new train classes, and JSON/CSV export with JSON restore. Initial fleet data is labelled by confidence: Class 220 vehicle sequences are historical reference data; Class 221 vehicle sequences are provisional; Class 170 units are listed with individual vehicle numbers pending verification. Verify current formations and vehicle swaps before operational use.
+
 Staff Shift App version 1.3.408
 
 1.3.408: Headcode Lookup map renames Voyager map to Railway map and removes Humanitarian map. Adds OpenRailwayMap line infrastructure/name and maximum-speed overlays. Adds optional nearby trains within 10 miles of the selected train position, displayed as a compact headcode board with available location, route and running status.
