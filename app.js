@@ -381,7 +381,9 @@ async function emailAllPassengerCountsForDay(){
  const date=today.split('-').reverse().join('/');
  const body=[...sections,'* [F&S] - denotes full and standing'].join('\n\n');
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(body)}catch(err){console.warn('Passenger count text copy unavailable',err)}
- window.location.href=`mailto:?subject=${encodeURIComponent(`Passenger counts - ${date}`)}&body=${encodeURIComponent(body)}`;
+ const headcodes=[...groups.keys()].filter(hc=>hc!=='NO-HEADC0DE');
+ const subjectHeadcodes=headcodes.join('/');
+ window.location.href=`mailto:?subject=${encodeURIComponent(`Passenger counts ${date}${subjectHeadcodes?' '+subjectHeadcodes:''}`)}&body=${encodeURIComponent(body)}`;
  status(`Email prepared with all ${entries.length} passenger-count entries recorded today across ${groups.size} train(s). Full and standing is shown as [F&S] after the station name. No files are attached.`);
 }
 let passengerGroupEditingHeadcode=null;
