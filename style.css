@@ -1695,3 +1695,10 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .collapse-summary:active .collapse-indicator{box-shadow:0 1px 2px rgba(55,0,20,.2);transform:scale(.96)}
 
 .log-attachments{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:9px;background:#f5f2ed;border-radius:8px}.log-attachment-link{display:block;overflow-wrap:anywhere;padding:5px 0;color:#8b1238;text-decoration:underline;font-size:.92em}
+
+
+.passenger-table-actions{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+.passenger-edit-cell{box-sizing:border-box;width:100%;min-width:68px;min-height:38px;padding:6px;border:1px solid #aeb8c5;border-radius:6px;background:#fff;color:#18212d;font:inherit}
+.passenger-edit-station{min-width:115px}
+.passenger-count-group .entrytop{align-items:center;flex-wrap:wrap}
+.passenger-count-group .passenger-table-wrap{margin-top:8px}
