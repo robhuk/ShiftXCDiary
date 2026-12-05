@@ -352,28 +352,29 @@ async function emailAllPassengerCountsForDay(){
  const getNote=e=>{const m=String(e.text||'').match(/^Notes(?:\s*\([^\n]*?\))?:\s*([\s\S]*?)(?=\n[A-Z][^\n]*:|$)/im);return m?.[1]?.trim()||''};
  const groups=new Map();
  entries.forEach(e=>{
-  const hc=linkedHeadcode(e)||'No headcode recorded';
+  const hc=passengerGroupHeadcode(e);
   if(!groups.has(hc))groups.set(hc,[]);
   groups.get(hc).push(e);
  });
  const sections=[];
  for(const [hc,items] of groups){
-  const lines=[`**Passenger Counts — ${hc}**`,'Station | First Class | Standard Class'];
-  const extras=[];
+  const heading=hc==='NO-HEADC0DE'?'Passenger Counts — No headcode recorded':`Passenger Counts — ${hc}`;
+  const lines=[`**${heading}**`,'Station | First Class | Standard Class'];
+  const notes=[];
   items.forEach(e=>{
    const c=e.passengerCounts||{};
-   lines.push(`${getStation(e)} | ${Number(c.first)||0} | ${Number(c.standard)||0}`);
-   if(e.fullStanding)extras.push(`🔴 FULL & STANDING${e.fullStandingCrs?' @ '+e.fullStandingCrs:''}`);
-   const note=getNote(e);if(note)extras.push(`Note: ${note}`);
+   const station=getStation(e)+(e.fullStanding?' [F&S]':'');
+   lines.push(`${station} | ${Number(c.first)||0} | ${Number(c.standard)||0}`);
+   const note=getNote(e);if(note)notes.push(`Note: ${note}`);
   });
-  if(extras.length)lines.push('',...extras);
+  if(notes.length)lines.push('',...notes);
   sections.push(lines.join('\n'));
  }
  const date=today.split('-').reverse().join('/');
- const body=sections.join('\n\n');
+ const body=[...sections,'* [F&S] - denotes full and standing'].join('\n\n');
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(body)}catch(err){console.warn('Passenger count text copy unavailable',err)}
  window.location.href=`mailto:?subject=${encodeURIComponent(`Passenger counts - ${date}`)}&body=${encodeURIComponent(body)}`;
- status(`Email prepared with ${entries.length} passenger-count entries across ${groups.size} train(s). No files are attached; the formatted counts are in the email body and copied to the clipboard.`);
+ status(`Email prepared with all ${entries.length} passenger-count entries recorded today across ${groups.size} train(s). Full and standing is shown as [F&S] after the station name. No files are attached.`);
 }
 let passengerGroupEditingHeadcode=null;
 function passengerGroupHtml(group){
