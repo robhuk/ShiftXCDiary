@@ -1,12 +1,12 @@
-const BUILD='1.3.452';
-const CACHE='xc-shiftapp-cache-v1.3.452-passenger-actions';
+const BUILD='1.3.454';
+const CACHE='xc-shiftapp-cache-v1.3.454-no-count-timestamp';
 const ASSETS=[
- './?v=1.3.452','./tir-builder.html?v=1.3.452','./railway-incident-statement-builder.html?v=1.3.452','./voyager-capacity-reminder.html?v=1.3.452','./index.html?v=1.3.452','./customer-service-issues.html?v=1.3.452',
- './style.css?v=1.3.452','./app.js?v=1.3.452','./headcode-connection-checker.js?v=1.3.452','./useful-links.js?v=1.3.452',
- './trains-near-me.js?v=1.3.452','./nav-inline.js?v=1.3.452','./around-me.js?v=1.3.452',
- './station-lookup.js?v=1.3.452','./station-inputs.js?v=1.3.452',
- './crossings.json?v=1.3.452','./stations.json?v=1.3.452','./manifest.json?v=1.3.452',
- './app-identity.json?v=1.3.452','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.454','./tir-builder.html?v=1.3.454','./railway-incident-statement-builder.html?v=1.3.454','./voyager-capacity-reminder.html?v=1.3.454','./index.html?v=1.3.454','./customer-service-issues.html?v=1.3.454',
+ './style.css?v=1.3.454','./app.js?v=1.3.454','./headcode-connection-checker.js?v=1.3.454','./useful-links.js?v=1.3.454',
+ './trains-near-me.js?v=1.3.454','./nav-inline.js?v=1.3.454','./around-me.js?v=1.3.454',
+ './station-lookup.js?v=1.3.454','./station-inputs.js?v=1.3.454',
+ './crossings.json?v=1.3.454','./stations.json?v=1.3.454','./manifest.json?v=1.3.454',
+ './app-identity.json?v=1.3.454','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.452'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.454'))||(await caches.match('./index.html'));
    throw error;
   }
  })());
