@@ -1702,3 +1702,11 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .passenger-edit-station{min-width:115px}
 .passenger-count-group .entrytop{align-items:center;flex-wrap:wrap}
 .passenger-count-group .passenger-table-wrap{margin-top:8px}
+
+
+.passenger-actions-menu{position:relative;display:inline-block}
+.passenger-actions-menu>summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:32px;cursor:pointer;font-size:22px;font-weight:700;line-height:1}
+.passenger-actions-menu>summary::-webkit-details-marker{display:none}
+.passenger-actions-popover{position:absolute;right:0;top:calc(100% + 5px);z-index:60;display:flex;flex-direction:column;gap:3px;min-width:190px;padding:7px;background:#fff;border:1px solid #d8dce3;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.passenger-actions-popover button{width:100%;border:0;border-radius:6px;background:#fff;color:#24202a;padding:10px 9px;text-align:left;font:inherit;white-space:nowrap}
+.passenger-actions-popover button:active{background:#f4e9ed}
