@@ -31,7 +31,9 @@ async function drawTrainMap(list){
  const el=$('trainsNearMeMap'),legend=$('trainsNearMeMapLegend');if(!el)return;
  if(!window.L){legend.textContent='Map unavailable. Reopen this screen once the map library has loaded.';return;}
  if(trainMap){try{trainMap.remove()}catch{}trainMap=null;}trainMapLayers=[];
- trainMap=L.map(el,{zoomControl:true,scrollWheelZoom:true,preferCanvas:true}).setView(position?[position.lat,position.lon]:[54.5,-2.5],position?9:6);
+ trainMap=L.map(el,{zoomControl:false,scrollWheelZoom:true,preferCanvas:true}).setView(position?[position.lat,position.lon]:[54.5,-2.5],position?9:6);
+ L.control.zoom({position:'topright'}).addTo(trainMap);
+ const settingsControl=L.control({position:'topleft'});settingsControl.onAdd=()=>{const box=L.DomUtil.create('div','leaflet-control map-options-control');box.innerHTML='<details><summary>⚙ Map options</summary><div class=\"map-options-menu\"></div></details>';L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);const menu=box.querySelector('.map-options-menu');['trainsNearTrainSelect','trainsNearMapType','trainsNearRoutesToggle'].forEach(id=>{const field=$(id)?.closest('label');if(field)menu.appendChild(field)});return box};settingsControl.addTo(trainMap);
  const base={standard:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}),railway:L.tileLayer('https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenRailwayMap'}),satellite:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'})};
  mapType=$('trainsNearMapType')?.value||mapType||'standard';(base[mapType]||base.standard).addTo(trainMap);
  const lookup=await loadStationLookup(),bounds=[],legendItems=[];
