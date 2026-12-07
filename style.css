@@ -1797,3 +1797,6 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .map-options-menu .map-route-toggle{justify-content:flex-start}
 .map-options-menu input[type=checkbox]{width:19px;height:19px;accent-color:#A50034}
 .tracked-map-dialog-head>.map-select-control,.tracked-map-dialog-head>.map-route-toggle,.trains-near-map-heading>.map-select-control,.trains-near-map-heading>.map-route-toggle{display:none}
+
+/* v1.3.485: worked train headings open the comprehensive Traini detail dialog */
+.trainrow-info-trigger{display:inline-flex;align-items:center;border:0;background:transparent;padding:0;margin:0 0 3px;text-align:left;cursor:pointer;color:var(--xc);font:inherit}.trainrow-info-trigger strong{color:var(--xc)}.trainrow-info-trigger:active{opacity:.7}.trainrow-info-trigger:focus-visible{outline:3px solid #75A4FF;outline-offset:3px;border-radius:5px}.worked-train-loading{opacity:.65;cursor:progress!important}
