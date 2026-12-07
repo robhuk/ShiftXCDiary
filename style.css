@@ -1738,3 +1738,9 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .map-route-toggle input{width:18px;height:18px;accent-color:#a50034;margin:0}
 .trains-near-map-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .tracked-map-dialog-head .map-route-toggle{margin-left:auto;margin-right:8px}
+
+
+.map-select-control{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4a4650;white-space:nowrap}
+.map-select-control select{max-width:145px;min-width:110px;padding:6px 8px;border:1px solid #c9c2c7;border-radius:8px;background:#fff;color:#24202a;font-size:12px}
+.tracked-map-dialog-head .map-select-control{margin-left:6px}
+@media(max-width:600px){.tracked-map-dialog-head{flex-wrap:wrap}.tracked-map-dialog-head .map-select-control select{max-width:115px;min-width:95px}.tracked-map-dialog-head .map-route-toggle{margin-left:0}}

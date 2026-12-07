@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.478', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.479', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -864,7 +864,7 @@ function renderTrackedServices(){
 
 
 
-let trackedMap=null,trackedMapLayer=null,trackedStationRows=null,trackedRoutesVisible=true;
+let trackedMap=null,trackedMapLayer=null,trackedStationRows=null,trackedRoutesVisible=true,trackedBaseLayers=null,trackedMapType='standard';
 function mapServiceStatus(item){
  const progress=item?.trainiac?.progress||{};
  const report=progress.last_report||{};
@@ -893,6 +893,10 @@ async function renderTrackedServicesMap(){
   ...state.trains.filter(t=>t?.headcode&&!/TAXI|No Train|Tracking only/i.test(String(t.from||''))).map(item=>({...item,_mapSource:'Worked'}))
  ];
  const candidates=all.map(item=>({item,status:mapServiceStatus(item)}));
+ const trainSelect=$('trackedTrainSelect');
+ if(trainSelect){const current=trainSelect.value||'all';trainSelect.innerHTML='<option value="all">All trains</option>'+candidates.map((x,i)=>`<option value="${i}">${esc(x.item.headcode||'Train '+(i+1))} · ${esc(x.item._mapSource)}</option>`).join('');trainSelect.value=[...trainSelect.options].some(o=>o.value===current)?current:'all';}
+ const selectedTracked=trainSelect?.value||'all';
+ const visibleCandidates=selectedTracked==='all'?candidates:candidates.filter((x,i)=>String(i)===selectedTracked);
  if(!window.L){canvas.innerHTML='<p class="muted">The map library is unavailable.</p>';return}
  if(!trackedStationRows){
   try{const response=await fetch('./stations.json',{cache:'no-store'});trackedStationRows=response.ok?await response.json():[]}
@@ -908,7 +912,7 @@ async function renderTrackedServicesMap(){
   if(!station&&(status.notStarted||status.cancelled)&&status.origin)station=trackedStationRows.find(s=>String(s.name||'').trim().toLowerCase()===String(status.origin).trim().toLowerCase());
   return station;
  };
- const located=candidates.map(({item,status})=>{
+ const located=visibleCandidates.map(({item,status})=>{
   const station=locate(status);
   if(!station)return null;
   const lat=Number(station.lat),lon=Number(station.lon);
@@ -924,9 +928,16 @@ async function renderTrackedServicesMap(){
  if(!trackedMap){
   canvas.innerHTML='';
   trackedMap=L.map(canvas,{zoomControl:true,scrollWheelZoom:true}).setView([located[0].lat,located[0].lon],7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(trackedMap);
+  trackedBaseLayers={
+   standard:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}),
+   railway:L.tileLayer('https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenRailwayMap'}),
+   satellite:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'})
+  };
+  trackedMapType=$('trackedMapType')?.value||'standard';(trackedBaseLayers[trackedMapType]||trackedBaseLayers.standard).addTo(trackedMap);
   trackedMapLayer=L.layerGroup().addTo(trackedMap);
  }
+ const requestedType=$('trackedMapType')?.value||trackedMapType||'standard';
+ if(trackedBaseLayers&&requestedType!==trackedMapType){Object.values(trackedBaseLayers).forEach(layer=>{if(trackedMap.hasLayer(layer))trackedMap.removeLayer(layer)});(trackedBaseLayers[requestedType]||trackedBaseLayers.standard).addTo(trackedMap);trackedMapType=requestedType;}
  trackedMapLayer.clearLayers();
  const bounds=[];
  const merged=new Map();
@@ -939,7 +950,7 @@ async function renderTrackedServicesMap(){
  });
  const routeColours=['#d71920','#1565c0','#008a45','#8e44ad','#e67e22','#008c95','#c2185b','#5d6d7e'];
  if(trackedRoutesVisible){
-  candidates.forEach(({item,status},index)=>{
+  visibleCandidates.forEach(({item,status},index)=>{
    const raw=status.calling_points?.length?status.calling_points:(item.trainiac?.calling_points||[]);
    if(!Array.isArray(raw)||!raw.length)return;
    const sequence=[{name:status.origin,crs:status.originCrs},...raw.map(x=>x.station||x.location||x),{name:status.destination}];
@@ -998,6 +1009,7 @@ async function refreshAllTrackedServices(){
  for(let i=0;i<trackedServices.length;i++)await refreshTrackedService(i);
 }
 $('trackedRoutesToggle')?.addEventListener('change',e=>{trackedRoutesVisible=!!e.target.checked;renderTrackedServicesMap()});
+$('trackedTrainSelect')?.addEventListener('change',()=>renderTrackedServicesMap());$('trackedMapType')?.addEventListener('change',()=>renderTrackedServicesMap());
 $('openTrackedServicesMap')?.addEventListener('click',()=>{
  const dialog=$('trackedServicesMapDialog');if(!dialog)return;
  dialog.showModal();
