@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.476', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.478', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -775,6 +775,7 @@ async function trainiacSelection(run){
   destination:run?.destination?.name||'',
   run_date:run?.run_date||'',
   progress,
+  calling_points:run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.train?.calling_points||run?.schedule?.calling_points||[],
   reason:progress.type==='cancelled'?(progress.reason||''):'',
   delayReason,
   fetchedAt:new Date().toISOString()
@@ -863,7 +864,7 @@ function renderTrackedServices(){
 
 
 
-let trackedMap=null,trackedMapLayer=null,trackedStationRows=null;
+let trackedMap=null,trackedMapLayer=null,trackedStationRows=null,trackedRoutesVisible=true;
 function mapServiceStatus(item){
  const progress=item?.trainiac?.progress||{};
  const report=progress.last_report||{};
@@ -936,6 +937,25 @@ async function renderTrackedServicesMap(){
   if(existing)existing.sources.add(point.item._mapSource);
   else merged.set(key,{...point,sources:new Set([point.item._mapSource])});
  });
+ const routeColours=['#d71920','#1565c0','#008a45','#8e44ad','#e67e22','#008c95','#c2185b','#5d6d7e'];
+ if(trackedRoutesVisible){
+  candidates.forEach(({item,status},index)=>{
+   const raw=status.calling_points?.length?status.calling_points:(item.trainiac?.calling_points||[]);
+   if(!Array.isArray(raw)||!raw.length)return;
+   const sequence=[{name:status.origin,crs:status.originCrs},...raw.map(x=>x.station||x.location||x),{name:status.destination}];
+   const route=[],seen=new Set();
+   sequence.forEach(place=>{
+    const value=typeof place==='string'?{name:place}:place||{};
+    const code=String(value.crs||value.code||'').toUpperCase(),name=String(value.name||'').trim().toLowerCase();
+    let st=trackedStationRows.find(x=>code&&String(x.code||'').toUpperCase()===code);
+    if(!st&&name)st=trackedStationRows.find(x=>String(x.name||'').trim().toLowerCase()===name);
+    if(!st)return;
+    const a=Number(st.lat),b=Number(st.lon);if(!Number.isFinite(a)||!Number.isFinite(b))return;
+    const key=String(st.code||`${a},${b}`);if(seen.has(key))return;seen.add(key);route.push([a,b]);
+   });
+   if(route.length>1)L.polyline(route,{color:routeColours[index%routeColours.length],weight:4,opacity:.78,dashArray:'8 6'}).addTo(trackedMapLayer).bindPopup(`<strong>${esc(item.headcode||'Train')} route</strong><br>${route.length} mapped calling points`);
+  });
+ }
  merged.forEach(point=>{
   const {item,status,station,lat,lon,sources}=point;
   const dot=status.tone==='ontime'?'#19b85a':status.tone==='warning'?'#f0bd22':status.tone==='late'?'#d51f35':'#89909a';
@@ -977,6 +997,7 @@ async function refreshAllTrackedServices(){
  if(document.visibilityState!=='visible'||!trackedServices.length)return;
  for(let i=0;i<trackedServices.length;i++)await refreshTrackedService(i);
 }
+$('trackedRoutesToggle')?.addEventListener('change',e=>{trackedRoutesVisible=!!e.target.checked;renderTrackedServicesMap()});
 $('openTrackedServicesMap')?.addEventListener('click',()=>{
  const dialog=$('trackedServicesMapDialog');if(!dialog)return;
  dialog.showModal();
@@ -1933,4 +1954,47 @@ renderShiftDetailsSummary();
   target.click();
   select.value='';
  });
+})();
+
+
+// Keep form controls and pop-up content visible while the on-screen keyboard is open.
+(function(){
+ const root=document.documentElement;
+ const updateViewport=()=>{
+   const vv=window.visualViewport;
+   const height=vv&&vv.height?vv.height:window.innerHeight;
+   root.style.setProperty('--app-visible-height',`${Math.max(240,height)}px`);
+   const active=document.activeElement;
+   if(active&&active.matches&&active.matches('input,textarea,select,[contenteditable="true"]'))reveal(active);
+ };
+ const reveal=el=>{
+   const dialog=el.closest?.('dialog[open]');
+   const vv=window.visualViewport;
+   const bottom=vv?vv.height:window.innerHeight;
+   const rect=el.getBoundingClientRect();
+   if(dialog){
+     const d=dialog.getBoundingClientRect();
+     if(rect.bottom>bottom-24||rect.top<d.top+12){
+       const target=dialog.scrollTop+(rect.top+rect.height/2)-(Math.min(bottom,d.bottom)+Math.max(0,d.top))/2;
+       dialog.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+     }
+   }else if(rect.bottom>bottom-24||rect.top<12){
+     el.scrollIntoView({block:'center',behavior:'smooth'});
+   }
+ };
+ document.addEventListener('focusin',e=>{
+   if(!e.target.matches?.('input,textarea,select,[contenteditable="true"]'))return;
+   setTimeout(()=>reveal(e.target),80);
+   setTimeout(()=>reveal(e.target),260);
+ },true);
+ if(window.visualViewport){
+   window.visualViewport.addEventListener('resize',()=>setTimeout(updateViewport,60));
+   window.visualViewport.addEventListener('scroll',()=>setTimeout(updateViewport,60));
+ }
+ window.addEventListener('resize',updateViewport);
+ document.addEventListener('click',e=>{
+   const trigger=e.target.closest?.('dialog button,dialog [role="button"]');
+   if(trigger&&trigger.closest('dialog[open]'))setTimeout(()=>{const d=trigger.closest('dialog');if(d){const r=trigger.getBoundingClientRect();if(r.bottom>(window.visualViewport?.height||innerHeight)-16)d.scrollBy({top:r.bottom-(window.visualViewport?.height||innerHeight)+24,behavior:'smooth'});}},60);
+ },true);
+ updateViewport();
 })();

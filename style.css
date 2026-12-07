@@ -1710,3 +1710,31 @@ body.headcode-map-fullscreen-active{overflow:hidden!important;touch-action:none}
 .passenger-actions-popover{position:absolute;right:0;top:calc(100% + 5px);z-index:60;display:flex;flex-direction:column;gap:3px;min-width:190px;padding:7px;background:#fff;border:1px solid #d8dce3;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .passenger-actions-popover button{width:100%;border:0;border-radius:6px;background:#fff;color:#24202a;padding:10px 9px;text-align:left;font:inherit;white-space:nowrap}
 .passenger-actions-popover button:active{background:#f4e9ed}
+
+
+/* v1.3.477 — keep dialogs and focused fields clear of the mobile keyboard */
+dialog[open]{
+  max-height:calc(var(--app-visible-height, 100dvh) - 20px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:24px;
+}
+dialog[open] form{min-height:0}
+dialog[open] input:focus,
+dialog[open] textarea:focus,
+dialog[open] select:focus{scroll-margin-block:100px}
+.trains-near-map-section{margin:14px 0;padding:10px;border:1px solid #e3dce0;border-radius:12px;background:#fff}
+.trains-near-map-section h3{margin:0 0 8px;color:var(--xc);font-size:15px}
+.trains-near-me-map{height:300px;min-height:240px;border-radius:10px;overflow:hidden;background:#e9edf0}
+.trains-near-map-section .muted{font-size:12px;margin:8px 0 0}
+@media(max-width:600px){
+  dialog[open]{width:min(96vw,560px);max-height:calc(var(--app-visible-height, 100dvh) - 12px);margin-block:6px}
+  dialog[open] form{padding:14px}
+  .trains-near-me-map{height:260px;min-height:220px}
+}
+
+
+.map-route-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4a4650;white-space:nowrap}
+.map-route-toggle input{width:18px;height:18px;accent-color:#a50034;margin:0}
+.trains-near-map-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tracked-map-dialog-head .map-route-toggle{margin-left:auto;margin-right:8px}
