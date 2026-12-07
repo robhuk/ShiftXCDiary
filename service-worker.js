@@ -1,12 +1,12 @@
-const BUILD='1.3.479';
-const CACHE='xc-shiftapp-cache-v1.3.479-unit-status-options-red-specials';
+const BUILD='1.3.482';
+const CACHE='xc-shiftapp-cache-v1.3.482-fullscreen-map-exit-controls';
 const ASSETS=[
- './?v=1.3.479','./tir-builder.html?v=1.3.479','./railway-incident-statement-builder.html?v=1.3.479','./voyager-capacity-reminder.html?v=1.3.479','./index.html?v=1.3.479','./customer-service-issues.html?v=1.3.479',
- './style.css?v=1.3.479','./app.js?v=1.3.479','./headcode-connection-checker.js?v=1.3.479','./useful-links.js?v=1.3.479',
- './trains-near-me.js?v=1.3.479','./nav-inline.js?v=1.3.479','./around-me.js?v=1.3.479',
- './station-lookup.js?v=1.3.479','./station-inputs.js?v=1.3.479',
- './crossings.json?v=1.3.479','./stations.json?v=1.3.479','./manifest.json?v=1.3.479',
- './app-identity.json?v=1.3.479','./unit-status-options-red-specials.js?v=1.3.479','./unit-status-options-red-specials-seed.json?v=1.3.479','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.482','./tir-builder.html?v=1.3.482','./railway-incident-statement-builder.html?v=1.3.482','./voyager-capacity-reminder.html?v=1.3.482','./index.html?v=1.3.482','./customer-service-issues.html?v=1.3.482',
+ './style.css?v=1.3.482','./app.js?v=1.3.482','./headcode-connection-checker.js?v=1.3.482','./useful-links.js?v=1.3.482',
+ './trains-near-me.js?v=1.3.482','./nav-inline.js?v=1.3.482','./around-me.js?v=1.3.482',
+ './station-lookup.js?v=1.3.482','./station-inputs.js?v=1.3.482',
+ './crossings.json?v=1.3.482','./stations.json?v=1.3.482','./manifest.json?v=1.3.482',
+ './app-identity.json?v=1.3.482','./fullscreen-map-exit-controls.js?v=1.3.482','./fullscreen-map-exit-controls-seed.json?v=1.3.482','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.479'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.482'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

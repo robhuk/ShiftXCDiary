@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.479', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.482', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -586,7 +586,7 @@ function incidentFallbackNumber(entry){const incidents=state.entries.filter(e=>e
 function incidentTitle(entry){return String(entry.incidentName||'').trim()||`Incident ${incidentFallbackNumber(entry)}`}
 function nextIncidentReference(){const job=String($('shiftJobNumber').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const rawDate=String($('shiftDate').value||nowLocal());const match=rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);const date=match?`${match[3]}${match[2]}${match[1].slice(-2)}`:nowLocal().split('-').reverse().join('').slice(0,6);const prefix=job?`${job}-${date}-`:`${date}-`;const max=state.entries.filter(e=>e.type==='Incident'&&String(e.incidentRef||'').startsWith(prefix)).reduce((n,e)=>Math.max(n,Number(String(e.incidentRef).slice(prefix.length))||0),0);return `${prefix}${String(max+1).padStart(2,'0')}`;}
 function reportLines(value){return String(value??'').split('\n').filter(line=>{const t=line.trim();if(!t)return false;return !/^[^:]+:\s*$/.test(t)&&!/^\s*(?:—|-|Not recorded|None recorded|Not specified|No headcode)\s*$/i.test(t)})}
-function trainSummaryHeadcode(t,includeLocation=true){
+function trainSummaryHeadcode(t,includeLocation=true,index=-1){
  const activity=String(t?.from||'');
  if(/TAXI|No Train/i.test(activity)||!t?.headcode||['N/A',''].includes(String(t.headcode)))return '';
  const progress=t?.trainiac?.progress||{};
@@ -605,7 +605,7 @@ function trainSummaryHeadcode(t,includeLocation=true){
  const location=report.location?.name||report.location?.crs||'';
  const title=cancelled?'Cancelled':notStarted?'Not started':finished?'Journey finished':tone==='ontime'?'On time / up to 10 min late':tone==='warning'?'11–19 min late':tone==='late'?'20+ min late':'Live status not available';
  const showLocation=includeLocation&&!!location;
- return `<span class="train-summary-chip train-summary-${tone}" title="${esc(title+(showLocation?' · Last reported location: '+location:''))}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${tone}" aria-hidden="true"></i>${esc(t.headcode)}${esc(delayLabel)}${lifecycle?` ${lifecycle}`:''}</span>${showLocation?`<small class="train-summary-location">${esc(location)}</small>`:''}</span>`;
+ return `<button type="button" class="train-summary-chip train-summary-${tone} worked-train-bubble" data-worked-train-bubble="${index}" title="Tap to load train information · ${esc(title+(showLocation?' · Last reported location: '+location:''))}"><span class="train-summary-main"><i class="train-time-dot train-time-dot-${tone}" aria-hidden="true"></i>${esc(t.headcode)}${esc(delayLabel)}${lifecycle?` ${lifecycle}`:''}</span>${showLocation?`<small class="train-summary-location">${esc(location)}</small>`:''}</button>`;
 }
 function renderTrainSummary(){
  const trackingTitle=trackedServices.length?'📌 Tracked Services':'📌 Track Train(s)';
@@ -614,11 +614,11 @@ function renderTrainSummary(){
  const trackingMenuButton=document.querySelector('.app-nav-menu [data-app-nav="trackServicePage"]');
  if(trackingMenuButton)trackingMenuButton.textContent=trackingTitle;
  const summary=$('trainsSummaryHeadcodes');if(!summary)return;
- summary.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,true)).filter(Boolean).join('');
+ summary.innerHTML=state.trains.map((t,i)=>trainSummaryHeadcode(t,true,i)).filter(Boolean).join('');
  summary.hidden=!summary.innerHTML;
  const menuCodes=$('appNavTrainCodes');
  if(menuCodes){
-  menuCodes.innerHTML=state.trains.map(t=>trainSummaryHeadcode(t,false)).filter(Boolean).join('');
+  menuCodes.innerHTML=state.trains.map((t,i)=>trainSummaryHeadcode(t,false,i)).filter(Boolean).join('');
   menuCodes.hidden=!menuCodes.innerHTML;
  }
  const mainMenuCodes=$('trackServicesSummaryCodes');
@@ -1507,6 +1507,8 @@ $('entries').addEventListener('click',async e=>{const updateEdit=e.target.closes
 let incidentLogNumberIndex=null;function openIncidentLogNumber(index){incidentLogNumberIndex=index;$('incidentLogNumberValue').value=state.entries[index]?.logNumber||'';$('incidentLogNumberDialog').showModal();$('incidentLogNumberValue').focus()}function closeIncidentLogNumber(){if($('incidentLogNumberDialog').open)$('incidentLogNumberDialog').close();incidentLogNumberIndex=null}$('incidentLogNumberCancel').addEventListener('click',closeIncidentLogNumber);$('incidentLogNumberClose').addEventListener('click',closeIncidentLogNumber);$('incidentLogNumberForm').addEventListener('submit',e=>{e.preventDefault();if(incidentLogNumberIndex===null)return;const value=$('incidentLogNumberValue').value.trim();if(!value){$('incidentLogNumberValue').focus();return}const entry=state.entries[incidentLogNumberIndex];if(!entry||entry.type!=='Incident')return;entry.logNumber=value;entry.editedAt=stamp();persist();render();closeIncidentLogNumber();status('Reference number added to the incident log.');});
 $('entryActionsDialog').addEventListener('click',async e=>{const action=e.target.closest('[data-entry-action]');if(!action)return;const i=entryMenuIndex,entry=state.entries[i];$('entryActionsDialog').close();if(!entry)return;const choice=action.dataset.entryAction;if(choice==='assist-status'){const statusValue=action.dataset.assistStatus;if(entry?.type==='Assist'&&['boarded','alighted','not-seen','unknown','cancelled'].includes(statusValue)){entry.assistStatus=statusValue;entry.editedAt=stamp();persist();render();status(`Assistance status updated: ${action.textContent.trim()}`);}entryMenuIndex=null;return}entryMenuIndex=null;if(choice==='update-incident'){openIncidentUpdate(entry);return}if(choice==='incident-log-number'){openIncidentLogNumber(i);return}if(choice==='incident-report'){openIncidentReport(i);return}if(choice==='late-bookoff-email'){openLateBookOffEmail(entry);return}if(choice==='delay-notification-email'){generateDelayNotificationEmail(entry);return}if(choice==='crowding-email'){createCrowdingEmail(entry);return}if(choice==='email-lost-property'){emailLostProperty(entry);return}if(choice==='share-customer-service'){shareIncidentToCustomerService(entry);return}if(choice==='save-image'){try{await saveEntryAsJpeg(entry)}catch(err){console.warn('JPEG export failed',err);status('Could not export this entry as a JPEG.')}return}if(choice==='edit'){openEditEntry(i);return}if(choice==='copy'){await copyEntryToClipboard(entry);return}if(choice==='delete'){const label=entry.type==='Incident'?'this incident':`this ${entry.type||'log'} entry`;if(!await customConfirm({title:'Delete log entry?',message:`Delete ${label} from the operational log?\n\nThis action cannot be undone.`,accept:'Delete'}))return;state.entries.splice(i,1);render();persist();status('Log entry deleted.')}});
 $('entryActionsClose').addEventListener('click',()=>{$('entryActionsDialog').close();entryMenuIndex=null});
+document.addEventListener('click',async e=>{const bubble=e.target.closest('[data-worked-train-bubble]');if(!bubble)return;const index=Number(bubble.dataset.workedTrainBubble),train=state.trains[index];if(!train)return;const section=$('trainsSection');if(section)section.open=true;const row=$('trains')?.children[index];row?.scrollIntoView({behavior:'smooth',block:'center'});if(needsTrainiacLookup(train)){bubble.disabled=true;bubble.classList.add('worked-train-loading');try{await refreshTrainiacFor(index)}finally{bubble.disabled=false;bubble.classList.remove('worked-train-loading')}}else{status(`${train.headcode}: train information displayed in My trains.`)}});
+
 $('trains').addEventListener('click',async e=>{const refreshLive=e.target.closest('[data-refresh-trainiac]');if(refreshLive){refreshTrainiacFor(Number(refreshLive.dataset.refreshTrainiac));return}const edit=e.target.closest('[data-edit-train]');if(edit){const i=Number(edit.dataset.editTrain),t=state.trains[i];if(!t)return;editingTrainIndex=i;$('trainForm').reset();$('trainFrom').value=t.from||'🚆 Working';updateUnitFields();$('trainCode').value=['REFRESH','ROUTES','OTHER'].includes(String($('shiftJobNumber').value||'').trim().toUpperCase())?'N/A':(t.headcode||'');$('unitNumber').value=['REFRESH','ROUTES','OTHER'].includes(String($('shiftJobNumber').value||'').trim().toUpperCase())?'':(t.unit||'');$('unitNumber2').value=t.unit2||'';$('trainRouteFrom').value=t.routeFrom||'';$('trainRouteTo').value=t.routeTo||'';$('trainDialog').querySelector('.dialoghead h2').textContent='✏️ Edit train';$('trainSubmit').textContent='Save changes';$('trainDialog').showModal();return}const del=e.target.closest('[data-train]');if(del){const i=Number(del.dataset.train),train=state.trains[i];if(!train)return;if(!await customConfirm({title:'Remove train?',message:`Remove ${train.headcode||'this train'} from the shift?`,accept:'Remove'}))return;state.trains.splice(i,1);render();persist();status('Train removed.')}});
 function delayMinutesValue(e){if(e?.type!=='Delay')return null;const stored=e.delayMinutes;const match=String(e.text||'').match(/(?:^|\n)\s*Delay:\s*(\d+(?:\.\d+)?)\s*minutes?/i);const value=stored!==undefined&&stored!==null&&stored!==''?Number(stored):(match?Number(match[1]):NaN);return Number.isFinite(value)?value:null}
 function isDelayOverTen(e){return delayMinutesValue(e)>10}
@@ -1602,6 +1604,7 @@ function report(){
 async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{fallbackCopy(text)}status('Formatted shift log copied to clipboard.')}catch(err){try{fallbackCopy(text);status('Formatted shift log copied to clipboard.')}catch(e){status('Copy unavailable. Please use a secure browser connection.')}}}
 function fallbackCopy(text){const el=document.createElement('textarea');el.value=text;el.setAttribute('readonly','');el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();if(!ok)throw new Error('Clipboard copy failed')}
 $('save').addEventListener('click',()=>persist());
+$('appNavSave')?.addEventListener('click',()=>{ $('save').click(); });
 $('copy').addEventListener('click',()=>copyText(report()));
 function emailTables(){
  const s=snapshot(), escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
