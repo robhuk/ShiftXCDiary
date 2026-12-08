@@ -25,7 +25,10 @@ const SOUND_PRESETS={
  beep:{type:'square',tones:[660],spacing:.18,duration:.14,gain:.09},
  bell:{type:'sine',tones:[880,1175,1568],spacing:.08,duration:.34,gain:.13},
  double:{type:'triangle',tones:[740,740],spacing:.22,duration:.16,gain:.11},
- siren:{type:'sawtooth',tones:[880,587,880,587],spacing:.18,duration:.16,gain:.10}
+ siren:{type:'sawtooth',tones:[880,587,880,587],spacing:.18,duration:.16,gain:.10},
+ 'pa-dingdong':{type:'sine',tones:[880,659],spacing:.34,duration:.52,gain:.14},
+ 'pa-tritone':{type:'sine',tones:[659,784,988],spacing:.22,duration:.42,gain:.14},
+ 'pa-platform':{type:'sine',tones:[784,659,523,659],spacing:.20,duration:.32,gain:.13}
 };
 const playAlertSound=(severity,preview=false)=>{
  if(!preview&&(!soundEnabled()||!audioUnlocked))return;
