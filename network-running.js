@@ -87,7 +87,10 @@ const checkWorkedServices=async()=>{
   warning.hidden=false;
   warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected: `+items.map(x=>`${esc(x.headcode)} (${esc(x.status)})`).join(' · ');
   summary.classList.add('is-warning');
-  summary.innerHTML=`⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
+  page.querySelector(':scope > summary')?.classList.add('has-shift-disruption');
+  const severe=items.some(x=>x.status==='Cancelled'||x.status==='Reported off route'||x.status==='No recent running report'||Number(x.run.progress?.last_report?.delay_minutes)>=30);
+  const light=severe?'🔴':'🟡';
+  summary.innerHTML=`<span class="network-status-light" aria-label="${severe?'Severe disruption':'Slight disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
   const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
   let dismissed='';
   try{dismissed=localStorage.getItem('xcNetworkDismissedDisruption')||''}catch{}
@@ -99,7 +102,11 @@ const checkWorkedServices=async()=>{
  }else{
   warning.hidden=true;warning.textContent='';
   summary.classList.remove('is-warning');
-  summary.textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
+  page.querySelector(':scope > summary')?.classList.remove('has-shift-disruption');
+  const severe=filteredRows(lastCancellationRows).length>0||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30);
+  const slight=filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10);
+  const light=severe?'🔴':slight?'🟡':'🟢';
+  summary.innerHTML=`<span class="network-status-light" aria-label="${severe?'Severe disruption':slight?'Slight disruption':'Good service'}">${light}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
   try{localStorage.removeItem('xcNetworkDismissedDisruption');localStorage.removeItem('xcNetworkCurrentDisruption')}catch{}
  }
 };
@@ -275,8 +282,8 @@ document.addEventListener('click',async e=>{
 });
 $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
-$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
-$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').innerHTML=`<span class="network-status-light">${filteredRows(lastCancellationRows).length||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30)?'🔴':filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').innerHTML=`<span class="network-status-light">${filteredRows(lastCancellationRows).length||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30)?'🔴':filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
 $('networkDisruptionDismiss').addEventListener('click',()=>{
  $('networkDisruptionPopup').hidden=true;
  try{localStorage.setItem('xcNetworkDismissedDisruption',localStorage.getItem('xcNetworkCurrentDisruption')||'')}catch{}
@@ -299,8 +306,8 @@ const setupCollapsibleSections=()=>{
   const body=document.createElement('div');body.className='network-collapsible-body';
   while(heading.nextSibling)body.appendChild(heading.nextSibling);
   section.appendChild(body);
-  const key='xcNetworkSectionCollapsed:'+String(section.id||section.className||index).replace(/[^a-z0-9_-]/gi,'-');
-  let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
+  const key='xcNetworkSectionCollapsed:v2:'+String(section.id||section.className||index).replace(/[^a-z0-9_-]/gi,'-');
+  let collapsed=true;try{const saved=localStorage.getItem(key);collapsed=saved===null?true:saved==='1'}catch{}
   const toggle=document.createElement('button');toggle.type='button';toggle.className='network-section-toggle';toggle.setAttribute('aria-expanded',String(!collapsed));
   const label=document.createElement('span');label.textContent=heading.textContent;
   const bubble=document.createElement('span');bubble.className='network-count-bubble';

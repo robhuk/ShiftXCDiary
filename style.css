@@ -1925,3 +1925,13 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .network-delay-reason{font-size:12px;color:#525d6b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 .network-delay-expanded{padding:0 10px 10px}
 @media(max-width:420px){.network-delay-compact summary{gap:6px;padding:9px 7px}.network-delay-reason{max-width:42%}}
+
+/* v1.3.498 — shared notification badge and service-state indicators */
+.notification-count,.notification-bubble,.network-count-bubble{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c62828;color:#fff;font-size:12px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.network-count-bubble{flex:0 0 auto}
+.network-status-light{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;margin-right:3px}
+.network-running-page>.collapse-summary.has-shift-disruption{animation:xcNetworkWarningFlash 1s steps(2,end) infinite;background:#ffe2e2!important}
+.network-running-page>.collapse-summary.has-shift-disruption h2{color:#9b111e}
+@keyframes xcNetworkWarningFlash{0%,100%{background:#ffe2e2}50%{background:#c62828;color:#fff}}
+.network-running-page>.collapse-summary.has-shift-disruption .collapse-indicator{background:#fff;color:#a50034}
+@media(prefers-reduced-motion:reduce){.network-running-page>.collapse-summary.has-shift-disruption{animation:none;background:#ffe2e2!important}}
