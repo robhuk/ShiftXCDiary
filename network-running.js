@@ -91,31 +91,7 @@ const itemArea=item=>{
 const areaAllowed=item=>areaSelected()==='ALL'||itemArea(item)===areaSelected();
 const filteredRows=rows=>rows.filter(x=>operatorAllowed(x)&&areaAllowed(x));
 const areaName=code=>({NE:'North East',NW:'North West',YH:'Yorkshire & Humber',SC:'Scotland',MID:'Midlands',WA:'Wales',SW:'South West',SE:'South East',LON:'London',EA:'East Anglia'}[code]||'All areas');
-const renderXcRuntime=()=>{
- const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
- const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
- const delayOf=x=>x.delay_minutes??x.progress?.last_report?.delay_minutes??null;
- const counts={onTime:0,slight:0,delayed:0,severe:0,cancelled:cancels.length};
- const workedByCode=new Map();
- lastWorkedRuns.forEach(({headcode,run})=>{
-  if(String(run.train?.operator?.code||'').toUpperCase()!=='XC')return;
-  const pr=run.progress||{},d=pr.last_report?.delay_minutes;
-  if(pr.type==='cancelled'||pr.type==='finished'||pr.type==='not_started'||pr.type==='unknown')return;
-  if(d!==null&&d!==undefined&&Number(d)>=0&&Number(d)<=9)workedByCode.set(headcode,run);
- });
- counts.onTime=workedByCode.size;
- delays.forEach(x=>{
-  const n=Number(delayOf(x));if(!Number.isFinite(n))return;
-  if(n>=60)counts.severe++;
-  else if(n>=30)counts.delayed++;
-  else if(n>=10)counts.slight++;
-  else if(n>=0)counts.onTime++;
- });
- $('networkXcRuntime').innerHTML=`<span class="network-xc-metric is-on-time"><b>🟢 ${counts.onTime}</b><small>On time 0–9</small></span><span class="network-xc-metric is-slight"><b>🟡 ${counts.slight}</b><small>Slight 10–29</small></span><span class="network-xc-metric is-delayed"><b>🟠 ${counts.delayed}</b><small>Delayed 30–59</small></span><span class="network-xc-metric is-severe"><b>🔴 ${counts.severe}</b><small>Severe 60+</small></span><span class="network-xc-metric is-cancelled"><b>🛑 ${counts.cancelled}</b><small>Cancelled</small></span>`;
- const feed=lastStatus?.feeds?.darwin?.condition||'unknown',feedGood=['arriving','quiet'].includes(feed);
- const feedEl=$('networkFeedHealth');
- if(feedEl){feedEl.className='network-feed-health '+(feedGood?'is-good':'is-bad');feedEl.innerHTML=`<span class="network-feed-light ${feedGood?'is-green':'is-red'}" role="img" aria-label="${feedGood?'Darwin feed working':'Darwin feed issue'}"></span>`;feedEl.title=feedGood?'Darwin feed working':'Darwin feed issue';}
-};
+
 const renderXcAlerts=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=15&&areaAllowed(x));
  const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
@@ -286,13 +262,13 @@ const refresh=async(manual=false)=>{
   if(i===2)lastDelayRows=Array.isArray(body.data)?body.data:[];
   if(i===3)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderDelays();renderCancellations();renderXcRuntime();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ renderStats();renderDelays();renderCancellations();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  const relevantDelayed=filteredRows(lastDelayRows);
  const relevantCancelled=filteredRows(lastCancellationRows);
  const alerts=relevantDelayed.filter(x=>Number(x.delay_minutes)>=15).length+relevantCancelled.length;
- $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='XC'?'CrossCountry':'selected operator'}.`:'Live data refreshed. No significant disruption flagged in the returned results.';
+ $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='ALL'?'all operators':(OP_NAMES[selectedOperator()]||selectedOperator())}.`:'Live data refreshed. No significant disruption flagged in the returned results.';
  $('networkRunningRefresh').disabled=false;refreshBusy=false;
 };
 const renderWorked=()=>{
@@ -396,7 +372,14 @@ document.addEventListener('click',async e=>{
 });
 $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
-$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').innerHTML=`<span class="network-status-light">${filteredRows(lastCancellationRows).length||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30)?'🔴':filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkOperatorFilter').addEventListener('change',()=>{
+ const selected=selectedOperator();
+ $('networkRunningStatus').textContent=selected==='ALL'?'Loading all operators…':`Loading ${$('networkOperatorFilter').selectedOptions[0]?.textContent||selected}…`;
+ $('networkDelayResults').innerHTML='<span class="muted">Loading selected operator…</span>';
+ $('networkCancellationResults').innerHTML='<span class="muted">Loading selected operator…</span>';
+ $('networkDarwinMessages').innerHTML='<span class="muted">Loading selected operator…</span>';
+ refresh(true);
+});
 $('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').innerHTML=`<span class="network-status-light">${filteredRows(lastCancellationRows).length||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30)?'🔴':filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
 $('networkDisruptionDismiss').addEventListener('click',()=>{
  $('networkDisruptionPopup').hidden=true;
@@ -429,7 +412,6 @@ const setupCollapsibleSections=()=>{
   toggle.append(label,bubble,chevron);heading.replaceChildren(toggle);body.hidden=collapsed;
   const count=()=>{
    if(section.id==='networkXcAlerts')return section.querySelectorAll('.network-message-card').length;
-   if(section.classList.contains('network-xc-runtime'))return (lastDelayRows.filter(x=>operatorCode(x)==='XC').length+lastCancellationRows.filter(x=>operatorCode(x)==='XC').length);
    if(section.classList.contains('network-status-search')){try{return JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]').length}catch{return 0}}
    if(section.querySelector('#networkWorkedTrains'))return section.querySelectorAll('[data-network-worked]').length;
    return section.querySelectorAll('.network-message-card,.network-delay-compact,.network-service-card').length;
