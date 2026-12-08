@@ -6,7 +6,7 @@ if(!page)return;
 const API='https://api.traini.ac';
 const STORE='uk.co.crosscountry.shiftapp.shiftdata.v1';
 const OP_NAMES={XC:'CrossCountry',LNER:'LNER',GR:'LNER',TP:'TransPennine Express',NT:'Northern',EM:'East Midlands Railway',GW:'Great Western Railway',SW:'South Western Railway',AW:'Transport for Wales',VT:'Avanti West Coast',SR:'ScotRail',SE:'Southeastern'};
-let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastSummary=null,lastStatus=null;
+let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastSummary=null,lastStatus=null,lastWorkedRuns=[];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const place=p=>p?.name||p?.crs||'Not available';
 const time=v=>{if(!v)return '—';const s=String(v);return s.length>=16?s.slice(11,16):s};
@@ -14,6 +14,82 @@ const delayText=n=>n===null||n===undefined?'Delay not supplied':Number(n)>0?`${n
 const selectedOperator=()=>($('networkOperatorFilter')?.value||'XC').toUpperCase();
 const operatorCode=item=>String(item?.train?.operator?.code||'').toUpperCase();
 const operatorAllowed=item=>selectedOperator()==='ALL'||operatorCode(item)===selectedOperator();
+const areaSelected=()=>($('networkAreaFilter')?.value||'ALL');
+const areaForText=value=>{
+ const s=String(value||'').toLowerCase();
+ const groups={
+  NE:/newcastle|gateshead|durham|darlington|berwick|morpeth|hexham|sunderland|tyne|northumberland|chester-le-street|hartlepool|middlesbrough|stockton|bishop auckland/,
+  NW:/manchester|liverpool|preston|blackpool|warrington|chester|crewe|macclesfield|stockport|bolton|wigan|lancaster|carlisle|kendal|cumbria|barrow/,
+  YH:/york|leeds|sheffield|doncaster|wakefield|huddersfield|bradford|halifax|harrogate|scarborough|hull|selby|dewsbury|barnsley/,
+  SC:/scotland|edinburgh|glasgow|aberdeen|dundee|inverness|perth|stirling|ayr|motherwell|falkirk|kilmarnock/,
+  MID:/birmingham|coventry|wolverhampton|worcester|hereford|nottingham|derby|leicester|lincoln|stoke|stafford|tamworth|kettering|northampton|rutland/,
+  WA:/wales|cardiff|newport|swansea|wrexham|holyhead|chester|bangor|aberystwyth/,
+  SW:/bristol|bath|exeter|plymouth|cornwall|truro|penzance|taunton|yeovil|swindon|gloucester|cheltenham|bournemouth|weymouth|southampton/,
+  SE:/brighton|portsmouth|guildford|reading|oxford|canterbury|dover|ashford|folkestone|hastings|chichester|worthing|winchester|kent|surrey|sussex/,
+  LON:/london|euston|kings cross|king's cross|st pancras|paddington|waterloo|victoria|liverpool street|marylebone|farringdon|clapham/,
+  EA:/norwich|ipswich|cambridge|ely|colchester|chelmsford|peterborough|lowestoft|great yarmouth|essex|suffolk|norfolk/
+ };
+ for(const [k,rex] of Object.entries(groups))if(rex.test(s))return k;
+ return '';
+};
+const itemArea=item=>{
+ const t=item.train||{},p=item.progress||{},r=p.last_report||{};
+ const text=[place(item.origin),place(item.destination),place(item.last_seen?.location),place(r.location)].join(' ');
+ return areaForText(text);
+};
+const areaAllowed=item=>areaSelected()==='ALL'||itemArea(item)===areaSelected();
+const filteredRows=rows=>rows.filter(x=>operatorAllowed(x)&&areaAllowed(x));
+const areaName=code=>({NE:'North East',NW:'North West',YH:'Yorkshire & Humber',SC:'Scotland',MID:'Midlands',WA:'Wales',SW:'South West',SE:'South East',LON:'London',EA:'East Anglia'}[code]||'All areas');
+const renderXcRuntime=()=>{
+ const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x)),cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
+ const affected=delays.filter(x=>Number(x.delay_minutes)>=15).length+cancels.length;
+ const feed=lastStatus?.feeds?.darwin?.condition||'unknown';
+ const feedLabel=({arriving:'Darwin feed arriving',quiet:'Darwin feed quiet',behind:'Darwin feed behind',recovering:'Darwin feed recovering',stopped:'Darwin feed stopped',unknown:'Darwin feed status unknown'})[feed]||feed;
+ $('networkXcRuntime').innerHTML=`<div class="network-runtime-grid"><div><strong>${delays.length}</strong><span>XC 10+ min late</span></div><div><strong>${cancels.length}</strong><span>XC cancellations</span></div><div><strong>${affected}</strong><span>Potentially affected</span></div></div><p>${esc(feedLabel)} · Based on current Traini delay/cancellation reports; not a complete count of every CrossCountry train.</p>`;
+};
+const renderXcAlerts=()=>{
+ const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=15&&areaAllowed(x));
+ const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
+ const entries=[...cancels.map(x=>({item:x,kind:'Cancellation',reason:x.reason?.description||'Cancellation reported'})),...delays.map(x=>({item:x,kind:'Significant delay',reason:`${x.delay_minutes} minutes late`}))];
+ $('networkXcAlertsContent').innerHTML=entries.length?entries.slice(0,12).map(({item,kind,reason})=>`<article class="network-message-card"><strong>${esc(item.train?.headcode||'Service')} · ${esc(kind)}</strong>${esc(place(item.origin))} → ${esc(place(item.destination))}<div>${esc(reason)}</div></article>`).join(''):'No CrossCountry delay of 15+ minutes or cancellations returned at this refresh.';
+};
+const renderDarwinMessages=()=>{
+ const el=$('networkDarwinMessages');if(!el)return;
+ const rows=[];
+ for(const x of lastCancellationRows.filter(operatorAllowed).filter(areaAllowed)){
+  rows.push({hc:x.train?.headcode,route:`${place(x.origin)} → ${place(x.destination)}`,message:x.reason?.description||'Cancellation reported',kind:'Cancellation'});
+ }
+ for(const x of lastDelayRows.filter(operatorAllowed).filter(areaAllowed)){
+  const reason=x.delay_reason||x.progress?.last_report?.delay_reason;
+  if(reason)rows.push({hc:x.train?.headcode,route:`${place(x.origin)} → ${place(x.destination)}`,message:reason,kind:'Delay reason'});
+ }
+ for(const {headcode,run} of lastWorkedRuns){
+  const p=run.progress||{},reason=p.reason||p.last_report?.delay_reason;
+  if(reason)rows.push({hc:headcode,route:`${place(run.origin)} → ${place(run.destination)}`,message:reason,kind:'Darwin / train message'});
+ }
+ el.innerHTML=rows.length?rows.slice(0,30).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No train-specific message was supplied for this filter. General incident messages such as points failures are not exposed by the current Traini public API.';
+};
+const checkWorkedServices=async()=>{
+ const codes=workedHeadcodes().slice(0,12),results=await Promise.allSettled(codes.map(async hc=>{
+  const q=new URLSearchParams({headcode:hc,operator:'XC'});
+  const b=await api(`/v1/train?${q}`);
+  return {headcode:hc,runs:(Array.isArray(b.data)?b.data:[]).filter(r=>String(r.train?.headcode||'').toUpperCase()===hc&&String(r.train?.operator?.code||'').toUpperCase()==='XC')};
+ }));
+ lastWorkedRuns=results.flatMap((r,i)=>r.status==='fulfilled'?r.value.runs.map(run=>({headcode:codes[i],run})):[]);
+ const affected=lastWorkedRuns.filter(({run})=>{
+  const p=run.progress||{},d=p.last_report?.delay_minutes;
+  return p.type==='cancelled'||p.last_report?.off_route||Number(d)>=10||p.type==='unknown';
+ });
+ const el=$('networkShiftWarning');
+ if(affected.length){
+  el.hidden=false;
+  el.innerHTML=`⚠️ ${affected.length} CrossCountry service${affected.length===1?'':'s'} you are working may be affected: `+
+   affected.map(({headcode,run})=>`${esc(headcode)} (${esc(run.progress?.type==='cancelled'?'cancelled':run.progress?.last_report?.off_route?'off route':run.progress?.type==='unknown'?'no recent report':`${run.progress?.last_report?.delay_minutes} min late`)})`).join(' · ');
+ }else{
+  el.hidden=true;el.textContent='';
+ }
+};
+
 const api=async(path)=>{
  const res=await fetch(`${API}${path}`,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Accept':'application/json'}});
  let body={};try{body=await res.json()}catch{}
@@ -59,11 +135,11 @@ const renderService=(item,kind)=>{
  </article>`;
 };
 const renderDelays=()=>{
- const rows=lastDelayRows.filter(operatorAllowed);
+ const rows=filteredRows(lastDelayRows);
  $('networkDelayResults').innerHTML=rows.length?rows.map(x=>renderService(x,'delay')).join(''):'<span class="muted">No services matching this operator are currently reported 10 minutes or more late.</span>';
 };
 const renderCancellations=()=>{
- const rows=lastCancellationRows.filter(operatorAllowed);
+ const rows=filteredRows(lastCancellationRows);
  $('networkCancellationResults').innerHTML=rows.length?rows.map(x=>renderService(x,'cancelled')).join(''):'<span class="muted">No cancellations matching this operator were returned.</span>';
 };
 const renderStats=()=>{
@@ -73,7 +149,7 @@ const renderStats=()=>{
  $('networkStatRunning').textContent=lastSummary.running_now?.count??'—';
  $('networkStatCancelled').textContent=lastSummary.cancelled?.total??'—';
  $('networkStatPunctuality').textContent=Number.isFinite(Number(lastSummary.punctuality?.on_time_percent))?`${Number(lastSummary.punctuality.on_time_percent).toFixed(1)}%`:'—';
- $('networkStatDelayed').textContent=lastDelayRows.filter(operatorAllowed).length;
+ $('networkStatDelayed').textContent=filteredRows(lastDelayRows).length;
  const statLabels=$('networkRunningStats')?.querySelectorAll('span');
  if(statLabels?.length)statLabels[0].textContent=filter==='XC'?'GB running now':'GB running now';
  if(statLabels?.length)statLabels[2].textContent=filter==='XC'?'GB cancellations':'GB cancellations';
@@ -106,12 +182,12 @@ const refresh=async(manual=false)=>{
   if(i===2)lastDelayRows=Array.isArray(body.data)?body.data:[];
   if(i===3)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderFeedHealth();renderDelays();renderCancellations();
+ renderStats();renderFeedHealth();renderDelays();renderCancellations();renderXcRuntime();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
- $('networkRunningSummary').textContent=`${lastDelayRows.filter(operatorAllowed).length} delayed · ${lastCancellationRows.filter(operatorAllowed).length} cancelled`;
- const relevantDelayed=lastDelayRows.filter(operatorAllowed);
- const relevantCancelled=lastCancellationRows.filter(operatorAllowed);
+ $('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
+ const relevantDelayed=filteredRows(lastDelayRows);
+ const relevantCancelled=filteredRows(lastCancellationRows);
  const alerts=relevantDelayed.filter(x=>Number(x.delay_minutes)>=15).length+relevantCancelled.length;
  $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='XC'?'CrossCountry':'selected operator'}.`:'Live data refreshed. No significant disruption flagged in the returned results.';
  $('networkRunningRefresh').disabled=false;refreshBusy=false;
@@ -179,7 +255,8 @@ document.addEventListener('click',async e=>{
 });
 $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
-$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();$('networkRunningSummary').textContent=`${lastDelayRows.filter(operatorAllowed).length} delayed · ${lastCancellationRows.filter(operatorAllowed).length} cancelled`});
+$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
 $('networkRunningRefresh').addEventListener('click',()=>refresh(true));
 const startMonitoring=()=>{
  if(refreshTimer)clearInterval(refreshTimer);

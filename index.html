@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#061B50"><meta name="description" content="Offline-ready operational shift log for rail staff.">
 <meta name="application-name" content="Staff Shift App"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Staff Shift App">
-<link rel="manifest" href="manifest.json?v=1.3.493"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-48.png">
-<title>Staff Shift App – Shift Log</title><link rel="stylesheet" href="style.css?v=1.3.493">
+<link rel="manifest" href="manifest.json?v=1.3.494"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-48.png">
+<title>Staff Shift App – Shift Log</title><link rel="stylesheet" href="style.css?v=1.3.494">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script>
 /* Prevent Safari/iOS gesture-based pinch zoom throughout this app page. */
 document.addEventListener('gesturestart', function(e){e.preventDefault();}, {passive:false});
@@ -55,12 +55,30 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 <details class="panel collapsible network-running-page" id="networkRunningPage">
  <summary class="collapse-summary"><h2>Network Status</h2><span class="network-running-summary" id="networkRunningSummary">Live service overview</span><span class="collapse-indicator" aria-hidden="true">›</span></summary>
  <div class="collapse-content">
+  <div id="networkShiftWarning" class="network-shift-warning" hidden role="alert"></div>
+  <section id="networkXcAlerts" class="network-xc-alerts" aria-live="polite">
+   <h3>CrossCountry potential disruption</h3>
+   <div id="networkXcAlertsContent" class="muted">Checking CrossCountry services…</div>
+  </section>
+  <section class="network-xc-runtime">
+   <h3>CrossCountry runtime status</h3>
+   <div id="networkXcRuntime" class="muted">Waiting for live running information…</div>
+  </section>
   <div class="network-running-toolbar">
    <label>Operator
     <select id="networkOperatorFilter">
-     <option value="XC" selected>CrossCountry (default)</option>
-     <option value="ALL">All operators</option>
-   </select>
+     <option value="XC" selected>CrossCountry (default)</option><option value="ALL">All operators</option>
+     <option value="LNER">LNER</option><option value="TP">TransPennine Express</option><option value="NT">Northern</option>
+     <option value="EM">East Midlands Railway</option><option value="VT">Avanti West Coast</option><option value="GW">Great Western Railway</option>
+     <option value="AW">Transport for Wales</option><option value="SW">South Western Railway</option><option value="SR">ScotRail</option><option value="SE">Southeastern</option>
+    </select>
+   </label>
+   <label>Area
+    <select id="networkAreaFilter">
+     <option value="ALL" selected>All areas</option><option value="NE">North East</option><option value="NW">North West</option>
+     <option value="YH">Yorkshire &amp; Humber</option><option value="SC">Scotland</option><option value="MID">Midlands</option>
+     <option value="WA">Wales</option><option value="SW">South West</option><option value="SE">South East</option><option value="LON">London</option><option value="EA">East Anglia</option>
+    </select>
    </label>
    <button type="button" class="secondary network-refresh-button" id="networkRunningRefresh">↻ Refresh</button>
   </div>
@@ -84,6 +102,16 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
    <h3>🚆 Trains worked on this shift</h3>
    <p class="muted">Automatically taken from the current shift's Trains section. Select a service to check its live status.</p>
    <div id="networkWorkedTrains" class="network-worked-trains"><span class="muted">No worked trains entered on the current shift.</span></div>
+  </section>
+  <section class="network-running-block">
+   <h3>📢 Darwin / operational messages</h3>
+   <p class="muted">Train-specific forecast reasons and cancellation messages returned by the live feed.</p>
+   <div id="networkDarwinMessages" class="network-running-results"><span class="muted">Waiting for live messages…</span></div>
+  </section>
+  <section class="network-running-block">
+   <h3>📢 Darwin / operational messages</h3>
+   <p class="muted">Train-specific forecast reasons and cancellation messages returned by the live feed.</p>
+   <div id="networkDarwinMessages" class="network-running-results"><span class="muted">Waiting for live messages…</span></div>
   </section>
   <section class="network-running-block">
    <h3>⚠️ Delayed services</h3>
@@ -494,8 +522,8 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 <dialog id="crewOtherTypeDialog" class="confirm-dialog"><form id="crewOtherTypeForm"><div class="dialoghead"><h2>Other staff type</h2><button type="button" class="x" id="crewOtherTypeClose" aria-label="Close">×</button></div><p class="muted">Enter the type of staff affected.</p><label>Staff type<input id="crewOtherTypeValue" maxlength="100" required></label><div class="dialogactions"><button type="button" class="secondary" id="crewOtherTypeCancel">Cancel</button><button type="submit" class="primary">Save staff type</button></div></form></dialog>
 <dialog id="unitKeypadDialog" class="confirm-dialog unit-keypad-dialog"><form method="dialog" id="unitKeypadForm"><div class="dialoghead"><h2>🔢 Enter unit number</h2><button type="button" class="x" id="unitKeypadClose" aria-label="Close">×</button></div><div id="unitKeypadDisplay" class="unit-keypad-display" aria-live="polite">—</div><div class="unit-keypad-grid"><button type="button" data-unit-key="1">1</button><button type="button" data-unit-key="2">2</button><button type="button" data-unit-key="3">3</button><button type="button" data-unit-key="4">4</button><button type="button" data-unit-key="5">5</button><button type="button" data-unit-key="6">6</button><button type="button" data-unit-key="7">7</button><button type="button" data-unit-key="8">8</button><button type="button" data-unit-key="9">9</button><button type="button" class="unit-keypad-utility" data-unit-action="clear">Clear</button><button type="button" data-unit-key="0">0</button><button type="button" class="unit-keypad-utility" data-unit-action="backspace">⌫</button></div><div class="unit-keypad-special"><button type="button" data-unit-special="Cancelled">Cancelled</button><button type="button" data-unit-special="Set Swap">Set Swap</button><button type="button" data-unit-special="N/A">N/A</button></div><div class="dialogactions"><button type="button" class="secondary" id="unitKeypadCancel">Cancel</button><button type="button" class="primary" id="unitKeypadUse">Use unit number</button></div></form></dialog>
 <dialog id="voiceNoteDialog" class="confirm-dialog"><form id="voiceNoteForm"><div class="dialoghead"><h2>🎤 Record voice note</h2><button type="button" class="x" id="voiceNoteClose" aria-label="Close">×</button></div><p class="muted">Record a short voice note for this shift. The note is automatically time-stamped.</p><label>Voice note title<input id="voiceNoteTitle" maxlength="100" required placeholder="Give this recording a title"></label><label>Brief description<textarea id="voiceNoteDescription" rows="3" maxlength="500" required placeholder="Briefly describe what this voice note is about"></textarea></label><div class="voice-note-limit-reminder">⏱️ <strong>Recording limit: 2 minutes maximum.</strong> The recording will stop automatically at 02:00.</div><div id="voiceNoteTimer" class="voice-note-timer timer-green" role="timer" aria-live="off">00:00</div><div class="voice-recorder-controls"><button type="button" id="voiceNoteStart" class="primary">🎤 Start recording</button><button type="button" id="voiceNoteStop" class="secondary" disabled>⏹ Stop recording</button><button type="button" id="voiceNoteClear" class="danger" disabled>🗑️ Clear recording</button><span id="voiceNoteRecordStatus" class="muted" role="status">Not recording</span></div><audio id="voiceNotePreview" class="voice-note-preview" controls hidden></audio><p class="muted">Microphone access is required. Recordings are saved with the shift on this device; you can also download the audio file.</p><div class="dialogactions"><button type="button" id="voiceNoteCancel" class="secondary">Cancel</button><button type="submit" id="voiceNoteSave" class="primary" disabled>Save voice note</button></div></form></dialog><dialog id="logPhotoDialog" class="confirm-dialog"><form id="logPhotoForm"><div class="dialoghead"><h2>📸 Attach Photo to log</h2><button type="button" class="x" id="logPhotoClose" aria-label="Close">×</button></div><p class="muted">Upload any photos relevant to the working day with a short description.</p><label>Headcode / affected train<select id="logPhotoTrain" required><option value="">Select a train / headcode…</option></select></label><label>Unit affected (optional)<select id="logPhotoUnit"><option value="">No unit selected</option></select></label><label>PVN (optional)<input id="logPhotoPvn" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{0,6}" placeholder="Enter PVN"></label><label>Photo title<input id="logPhotoTitle" maxlength="100" required placeholder="Enter a title for this log entry"></label><label>Short description<textarea id="logPhotoDescription" rows="3" placeholder="Add a short description (optional)"></textarea></label><div class="photo-source-actions"><button type="button" class="secondary" id="choosePhotoRoll">🖼️ Choose existing photo</button><button type="button" class="secondary" id="takePhotoNow">📷 Take photo</button><input id="logPhotoRollFile" type="file" accept="image/*" class="hidden"><input id="logPhotoCameraFile" type="file" accept="image/*" capture="environment" class="hidden"><small id="logPhotoSelected" class="muted">No photo selected yet.</small></div><div class="dialogactions"><button type="button" class="secondary" id="logPhotoCancel">Cancel</button><button type="submit" class="primary">Attach to log</button></div></form></dialog>
-<script src="app.js?v=1.3.493" defer></script><script src="headcode-connection-checker.js?v=1.3.493" defer></script><script src="useful-links.js?v=1.3.493" defer></script><script src="trains-near-me.js?v=1.3.493" defer></script><script src="nav-inline.js?v=1.3.493" defer></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="around-me.js?v=1.3.493" defer></script><script src="station-lookup.js?v=1.3.493" defer></script><script src="station-inputs.js?v=1.3.493" defer></script>
- <script src="fleet-register.js?v=1.3.493" defer></script>
+<script src="app.js?v=1.3.494" defer></script><script src="headcode-connection-checker.js?v=1.3.494" defer></script><script src="useful-links.js?v=1.3.494" defer></script><script src="trains-near-me.js?v=1.3.494" defer></script><script src="nav-inline.js?v=1.3.494" defer></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="around-me.js?v=1.3.494" defer></script><script src="station-lookup.js?v=1.3.494" defer></script><script src="station-inputs.js?v=1.3.494" defer></script>
+ <script src="fleet-register.js?v=1.3.494" defer></script>
 
 <dialog id="diversionDialog" class="confirm-dialog"><form method="dialog" id="diversionForm"><div class="dialoghead"><h2>🚧 Diversion Taken?</h2><button type="button" class="x" id="diversionClose" aria-label="Close">×</button></div><p class="muted">Select the train and diversionary route used. Choose Other to enter a route not listed.</p><label>Train (optional)<select id="diversionTrainSelect"><option value="">No specific train</option></select></label><label>Diversionary route<select id="diversionRouteSelect" required><option value="">Select a route…</option><option value="Adwick">Adwick</option><option value="Barnsley">Barnsley</option><option value="Beighton">Beighton</option><option value="Erewash">Erewash</option><option value="Lichfield (Cross City)">Lichfield (Cross City)</option><option value="Newcastle HLB">Newcastle HLB</option><option value="Newcastle Forth Banks">Newcastle Forth Banks</option><option value="Newcastle Bridges Loop">Newcastle Bridges Loop</option><option value="Rotherham">Rotherham</option><option value="S&K (Swinton & Knottingley)">S&K (Swinton & Knottingley)</option><option value="Whitacre / Coleshill PW / Kingsbury Slow">Whitacre / Coleshill PW / Kingsbury Slow</option><option value="Other">Other</option></select></label><div id="otherDiversionWrap" class="hidden"><label>Enter diversionary route<input id="otherDiversionRoute" maxlength="120" placeholder="Enter route taken"></label><label class="checkline"><input id="saveDiversionRoute" type="checkbox" checked> Add this route to the dropdown for future use</label></div><div class="dialogactions"><button type="button" id="diversionCancel" class="secondary">Cancel</button><button type="submit" class="primary">Use this diversion</button></div></form></dialog>
 
@@ -525,5 +553,5 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 #calendarCodeDialog label:has(input[name="calendarCodeType"]) input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:#a50034}
 #calendarCodeDialog .dialogactions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #calendarCodeDialog .dialogactions button{flex:1 1 auto;min-width:110px}
-</style><script src="network-running.js?v=1.3.493" defer></script>
+</style><script src="network-running.js?v=1.3.494" defer></script>
 </body></html>

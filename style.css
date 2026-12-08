@@ -1802,7 +1802,7 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .trainrow-info-trigger{display:inline-flex;align-items:center;border:0;background:transparent;padding:0;margin:0 0 3px;text-align:left;cursor:pointer;color:var(--xc);font:inherit}.trainrow-info-trigger strong{color:var(--xc)}.trainrow-info-trigger:active{opacity:.7}.trainrow-info-trigger:focus-visible{outline:3px solid #75A4FF;outline-offset:3px;border-radius:5px}.worked-train-loading{opacity:.65;cursor:progress!important}
 
 
-/* v1.3.493 — Network Running */
+/* v1.3.494 — Network Running */
 .network-running-page .network-running-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin:4px 0 12px}
 .network-running-page .network-running-toolbar label,.network-headcode-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}
 .network-running-page select,.network-running-page input{width:100%;min-width:0;box-sizing:border-box}
@@ -1844,3 +1844,18 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .network-running-summary{font-size:11px;color:#687385;margin-left:auto;margin-right:8px}
 .network-running-page .collapse-summary{gap:7px}
 @media(max-width:420px){.network-running-stats{gap:5px}.network-running-stats>div{padding:8px 3px}.network-running-stats strong{font-size:18px}.network-running-stats span{font-size:9px}.network-running-toolbar{grid-template-columns:minmax(0,1fr) auto}}
+
+/* v1.3.494 — Network Status filters, alerts and runtime */
+.network-running-page .network-running-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.network-running-page .network-shift-warning{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#fff0ed;border:2px solid #c62828;color:#8f1515;font-weight:800}
+.network-running-page .network-xc-alerts{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#fff0d6;border:1px solid #e8a23a;color:#603800}
+.network-running-page .network-xc-alerts h3,.network-running-page .network-xc-runtime h3{margin:0 0 8px;font-size:1.02rem}
+.network-running-page .network-xc-alerts .network-service-card{background:rgba(255,255,255,.72);border-color:#e6b15d}
+.network-running-page .network-xc-runtime{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#f2f4f7;border:1px solid #d4d8df}
+.network-running-page .network-runtime-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.network-running-page .network-runtime-grid>div{background:#fff;border:1px solid #ddd;border-radius:9px;padding:9px;text-align:center}
+.network-running-page .network-runtime-grid strong{display:block;font-size:1.25rem}
+.network-running-page .network-message-card{padding:10px 12px;margin:7px 0;border:1px solid #ddd;border-left:4px solid #d28b20;border-radius:9px;background:#fff}
+.network-running-page .network-message-card strong{display:block;margin-bottom:4px}
+.network-running-page .network-filter-empty{padding:9px;color:#666}
+@media(max-width:560px){.network-running-page .network-running-toolbar{grid-template-columns:1fr auto}.network-running-page .network-running-toolbar label:first-child{grid-column:1/-1}.network-running-page .network-runtime-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
