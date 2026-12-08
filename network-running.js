@@ -80,13 +80,30 @@ const checkWorkedServices=async()=>{
   const p=run.progress||{},d=p.last_report?.delay_minutes;
   return p.type==='cancelled'||p.last_report?.off_route||Number(d)>=10||p.type==='unknown';
  });
- const el=$('networkShiftWarning');
+ const warning=$('networkShiftWarning'),summary=$('networkRunningSummary');
  if(affected.length){
-  el.hidden=false;
-  el.innerHTML=`⚠️ ${affected.length} CrossCountry service${affected.length===1?'':'s'} you are working may be affected: `+
-   affected.map(({headcode,run})=>`${esc(headcode)} (${esc(run.progress?.type==='cancelled'?'cancelled':run.progress?.last_report?.off_route?'off route':run.progress?.type==='unknown'?'no recent report':`${run.progress?.last_report?.delay_minutes} min late`)})`).join(' · ');
+  const items=affected.map(({headcode,run})=>{
+   const p=run.progress||{},d=p.last_report?.delay_minutes;
+   const status=p.type==='cancelled'?'Cancelled':p.last_report?.off_route?'Reported off route':p.type==='unknown'?'No recent running report':`${d} minutes late`;
+   return {headcode,run,status,reason:p.reason||p.last_report?.delay_reason||p.last_report?.reason||''};
+  });
+  warning.hidden=false;
+  warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected: `+items.map(x=>`${esc(x.headcode)} (${esc(x.status)})`).join(' · ');
+  summary.classList.add('is-warning');
+  summary.innerHTML=`⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
+  const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
+  let dismissed='';
+  try{dismissed=localStorage.getItem('xcNetworkDismissedDisruption')||''}catch{}
+  if(signature!==dismissed&&page.open){
+   $('networkDisruptionPopupBody').innerHTML=items.map(x=>`<div class="network-disruption-item"><strong>${esc(x.headcode)} · ${esc(x.status)}</strong>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}${x.reason?`<div>${esc(x.reason)}</div>`:''}</div>`).join('');
+   $('networkDisruptionPopup').hidden=false;
+   try{localStorage.setItem('xcNetworkCurrentDisruption',signature)}catch{}
+  }
  }else{
-  el.hidden=true;el.textContent='';
+  warning.hidden=true;warning.textContent='';
+  summary.classList.remove('is-warning');
+  summary.textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
+  try{localStorage.removeItem('xcNetworkDismissedDisruption');localStorage.removeItem('xcNetworkCurrentDisruption')}catch{}
  }
 };
 
@@ -257,6 +274,10 @@ $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
 $('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
 $('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkDisruptionDismiss').addEventListener('click',()=>{
+ $('networkDisruptionPopup').hidden=true;
+ try{localStorage.setItem('xcNetworkDismissedDisruption',localStorage.getItem('xcNetworkCurrentDisruption')||'')}catch{}
+});
 $('networkRunningRefresh').addEventListener('click',()=>refresh(true));
 const startMonitoring=()=>{
  if(refreshTimer)clearInterval(refreshTimer);

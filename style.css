@@ -1859,3 +1859,14 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .network-running-page .network-message-card strong{display:block;margin-bottom:4px}
 .network-running-page .network-filter-empty{padding:9px;color:#666}
 @media(max-width:560px){.network-running-page .network-running-toolbar{grid-template-columns:1fr auto}.network-running-page .network-running-toolbar label:first-child{grid-column:1/-1}.network-running-page .network-runtime-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v1.3.495 — in-app worked-service disruption popup */
+.network-running-page .network-disruption-popup[hidden]{display:none!important}
+.network-running-page .network-disruption-popup{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,18,28,.68)}
+.network-running-page .network-disruption-popup-card{width:min(520px,100%);max-height:min(78vh,680px);overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.35);border-top:6px solid #d97706;color:#20242b}
+.network-running-page .network-disruption-popup-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.network-running-page .network-disruption-popup-heading h3{margin:0;font-size:1.15rem}
+.network-running-page .network-disruption-item{padding:10px 12px;margin:8px 0;background:#fff3df;border:1px solid #efc17e;border-radius:9px}
+.network-running-page .network-disruption-item strong{display:block;margin-bottom:3px}
+.network-running-page .network-disruption-dismiss{width:100%;margin-top:14px}
+.network-running-page .network-running-summary.is-warning{display:inline-flex;align-items:center;gap:5px;color:#a32116;font-weight:800;background:#fff0ed;border:1px solid #e7a19a;border-radius:8px;padding:3px 7px}
