@@ -92,13 +92,27 @@ const areaAllowed=item=>areaSelected()==='ALL'||itemArea(item)===areaSelected();
 const filteredRows=rows=>rows.filter(x=>operatorAllowed(x)&&areaAllowed(x));
 const areaName=code=>({NE:'North East',NW:'North West',YH:'Yorkshire & Humber',SC:'Scotland',MID:'Midlands',WA:'Wales',SW:'South West',SE:'South East',LON:'London',EA:'East Anglia'}[code]||'All areas');
 const renderXcRuntime=()=>{
- const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x)),cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
- const late=delays.filter(x=>Number(x.delay_minutes)>=15).length,affected=late+cancels.length;
- const level=affected===0?{icon:'🟢',label:'Good service',cls:'is-good'}:affected<4?{icon:'🟡',label:'Disruption',cls:'is-warning'}:{icon:'🔴',label:'Major disruption',cls:'is-bad'};
- const feed=lastStatus?.feeds?.darwin?.condition||'unknown';
- const feedGood=['arriving','quiet'].includes(feed);
- const el=$('networkXcRuntime');
- el.innerHTML=`<span class="network-xc-level ${level.cls}"><b aria-hidden="true">${level.icon}</b>${level.label}</span><span class="network-xc-metric"><b>⏱ ${delays.length}</b><small>10+ min late</small></span><span class="network-xc-metric"><b>❌ ${cancels.length}</b><small>Cancelled</small></span><span class="network-xc-metric"><b>⚠️ ${affected}</b><small>Affected</small></span>`;
+ const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
+ const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
+ const delayOf=x=>x.delay_minutes??x.progress?.last_report?.delay_minutes??null;
+ const counts={onTime:0,slight:0,delayed:0,severe:0,cancelled:cancels.length};
+ const workedByCode=new Map();
+ lastWorkedRuns.forEach(({headcode,run})=>{
+  if(String(run.train?.operator?.code||'').toUpperCase()!=='XC')return;
+  const pr=run.progress||{},d=pr.last_report?.delay_minutes;
+  if(pr.type==='cancelled'||pr.type==='finished'||pr.type==='not_started'||pr.type==='unknown')return;
+  if(d!==null&&d!==undefined&&Number(d)>=0&&Number(d)<=9)workedByCode.set(headcode,run);
+ });
+ counts.onTime=workedByCode.size;
+ delays.forEach(x=>{
+  const n=Number(delayOf(x));if(!Number.isFinite(n))return;
+  if(n>=60)counts.severe++;
+  else if(n>=30)counts.delayed++;
+  else if(n>=10)counts.slight++;
+  else if(n>=0)counts.onTime++;
+ });
+ $('networkXcRuntime').innerHTML=`<span class="network-xc-metric is-on-time"><b>🟢 ${counts.onTime}</b><small>On time 0–9</small></span><span class="network-xc-metric is-slight"><b>🟡 ${counts.slight}</b><small>Slight 10–29</small></span><span class="network-xc-metric is-delayed"><b>🟠 ${counts.delayed}</b><small>Delayed 30–59</small></span><span class="network-xc-metric is-severe"><b>🔴 ${counts.severe}</b><small>Severe 60+</small></span><span class="network-xc-metric is-cancelled"><b>🛑 ${counts.cancelled}</b><small>Cancelled</small></span>`;
+ const feed=lastStatus?.feeds?.darwin?.condition||'unknown',feedGood=['arriving','quiet'].includes(feed);
  const feedEl=$('networkFeedHealth');
  if(feedEl){feedEl.className='network-feed-health '+(feedGood?'is-good':'is-bad');feedEl.innerHTML=`<span class="network-feed-light ${feedGood?'is-green':'is-red'}" role="img" aria-label="${feedGood?'Darwin feed working':'Darwin feed issue'}"></span>`;feedEl.title=feedGood?'Darwin feed working':'Darwin feed issue';}
 };
@@ -143,7 +157,7 @@ const checkWorkedServices=async()=>{
   warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected: `+items.map(x=>`${esc(x.headcode)} (${esc(x.status)})`).join(' · ');
   summary.classList.add('is-warning');
   page.querySelector(':scope > summary')?.classList.add('has-shift-disruption');
-  const severe=items.some(x=>x.status==='Cancelled'||x.status==='Reported off route'||x.status==='No recent running report'||Number(x.run.progress?.last_report?.delay_minutes)>=30);
+  const severe=items.some(x=>x.status==='Cancelled'||x.status==='Reported off route'||x.status==='No recent running report'||Number(x.run.progress?.last_report?.delay_minutes)>=60);
   const light=severe?'🔴':'🟡';
   summary.innerHTML=`<span class="network-status-light" aria-label="${severe?'Severe disruption':'Slight disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
   const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
@@ -188,13 +202,15 @@ const workedHeadcodes=()=>{
  }catch{return []}
 };
 const statusBadge=(delay,cancelled=false)=>{
- if(cancelled)return ['Cancelled','cancelled'];
+ if(cancelled)return ['🛑 Cancelled','cancelled'];
  if(delay===null||delay===undefined||delay==='')return ['Status unavailable',''];
  const n=Number(delay);
- if(n>=10)return [`${n} min late`,'late'];
- if(n>0)return [`${n} min late`,'late'];
- if(n<0)return [`${Math.abs(n)} min early`,'good'];
- return ['On time','good'];
+ if(n>=60)return [`🔴 ${n} min severely delayed`,'severe'];
+ if(n>=30)return [`🟠 ${n} min delayed`,'delayed'];
+ if(n>=10)return [`🟡 ${n} min slight delay`,'slight'];
+ if(n>0)return [`🟢 ${n} min late`,'good'];
+ if(n<0)return [`🟢 ${Math.abs(n)} min early`,'good'];
+ return ['🟢 On time','good'];
 };
 const renderService=(item,kind)=>{
  const t=item.train||{},hc=t.headcode||'—',op=t.operator?.name||OP_NAMES[operatorCode(item)]||operatorCode(item)||'Operator unavailable';
@@ -215,7 +231,7 @@ const renderService=(item,kind)=>{
   const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'Reason not supplied';
   return `<details class="network-delay-compact"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes">${esc(mins)}</span><span class="network-delay-reason">${esc(shortReason)}</span></summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
  }
- return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=10?'is-alert':'is-ok'}">
+ return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=60?'is-severe':Number(delay)>=30?'is-delayed':Number(delay)>=10?'is-slight':'is-ok'}">
   <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${esc(badge)}</span></div>
   <div class="network-service-route">${esc(origin)} → ${esc(dest)}</div>
   <div class="network-service-details">${esc(op)}${loc}${when}${cancelAt}</div>${why}
@@ -288,8 +304,8 @@ const updateNetworkLookupSummary=()=>{
  const bubble=$('networkLookupSummaryBubble');if(!bubble)return;
  let runs=[];try{runs=JSON.parse($('networkHeadcodeResults')?.dataset.runPayload||'[]')}catch{}
  if(!runs.length){bubble.hidden=true;bubble.textContent='';bubble.className='network-lookup-summary-bubble';return}
- const severe=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||(Number.isFinite(d)&&d>=20)});
- const caution=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return Number.isFinite(d)&&d>=10});
+ const severe=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||(Number.isFinite(d)&&d>=60)});
+ const caution=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return Number.isFinite(d)&&d>=30});
  const state=severe?'is-red':caution?'is-amber':'is-green';
  bubble.hidden=false;bubble.className='network-lookup-summary-bubble '+state;
  bubble.textContent=String(runs.length);
@@ -426,11 +442,11 @@ const setupCollapsibleSections=()=>{
     rows=lastWorkedRuns.map(x=>x.run);
    }
    if(!rows.length)return 'is-neutral';
-   const severe=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||p.last_report?.off_route||(Number.isFinite(d)&&d>=20)});
+   const severe=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||p.last_report?.off_route||(Number.isFinite(d)&&d>=60)});
    const caution=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='finished'?false:(Number.isFinite(d)&&d>=10)});
-   return severe?'is-red':caution?'is-amber':'is-green';
+   const orange=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type!=='cancelled'&&p.type!=='unknown'&&!p.last_report?.off_route&&d>=30&&d<60});return severe?'is-red':orange?'is-orange':caution?'is-amber':'is-green';
   };
-  const update=()=>{const n=count();bubble.textContent=String(n);bubble.classList.remove('is-neutral','is-green','is-amber','is-red');bubble.classList.add(bubbleState());bubble.hidden=n===0};update();
+  const update=()=>{const n=count();bubble.textContent=String(n);bubble.classList.remove('is-neutral','is-green','is-amber','is-orange','is-red');bubble.classList.add(bubbleState());bubble.hidden=n===0};update();
   toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));body.hidden=open;chevron.textContent=open?'＋':'−';try{localStorage.setItem(key,open?'1':'0')}catch{}});
   section._networkCountUpdate=update;
  });
