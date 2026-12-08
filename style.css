@@ -1899,3 +1899,29 @@ dialog[open] select:focus{scroll-margin-block:100px}
  .network-status-layout .network-running-toolbar button{grid-column:1/-1;width:100%}
  .network-status-layout .network-status-results-grid{grid-template-columns:1fr}
 }
+
+/* Network Status refinements v1.3.497 */
+.network-section-toggle{display:flex;width:100%;align-items:center;gap:9px;text-align:left;background:transparent;border:0;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;min-height:30px}
+.network-section-toggle>span:first-child{flex:1}
+.network-count-bubble{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c62828;color:#fff;font-size:12px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.network-section-chevron{font-size:17px;color:#667085;line-height:1}
+.network-collapsible-body[hidden]{display:none!important}
+.network-running-block h3,.network-xc-runtime h3,.network-xc-alerts h3{margin-bottom:8px}
+.network-headcode-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.network-headcode-form label{min-width:0;display:flex;flex-direction:column;gap:5px}
+.network-headcode-form input{display:block;width:100%;box-sizing:border-box}
+.network-headcode-form button{align-self:end;min-width:86px}
+.network-feed-health{display:flex;align-items:center;justify-content:flex-end;min-height:24px;padding:3px 8px;margin:8px 0 10px;background:transparent;border:0}
+.network-feed-light{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid rgba(0,0,0,.18);box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+.network-feed-light.is-green{background:#20a34a;box-shadow:0 0 0 3px rgba(32,163,74,.15)}
+.network-feed-light.is-red{background:#d32f2f;box-shadow:0 0 0 3px rgba(211,47,47,.15)}
+.network-delay-compact{border:1px solid #dfe3e9;border-left:4px solid #c2410c;border-radius:9px;background:#fff;min-width:0}
+.network-delay-compact summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;padding:10px;min-width:0}
+.network-delay-compact summary::-webkit-details-marker{display:none}
+.network-delay-compact summary:after{content:'＋';margin-left:auto;color:#667085;font-weight:800}
+.network-delay-compact[open] summary:after{content:'−'}
+.network-delay-compact summary strong{font-size:16px;color:#061b50;white-space:nowrap}
+.network-delay-minutes{font-size:12px;font-weight:900;color:#874900;background:#fff0d6;border-radius:6px;padding:4px 6px;white-space:nowrap}
+.network-delay-reason{font-size:12px;color:#525d6b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.network-delay-expanded{padding:0 10px 10px}
+@media(max-width:420px){.network-delay-compact summary{gap:6px;padding:9px 7px}.network-delay-reason{max-width:42%}}

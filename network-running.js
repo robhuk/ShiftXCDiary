@@ -141,6 +141,11 @@ const renderService=(item,kind)=>{
  let loc=location&&location!=='Not available'?` · Last reported: ${esc(location)}`:'';
  let when=reportAt?` · Reported ${esc(new Date(reportAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}`:'';
  let cancelAt=item.cancelled?.at?` · Ends/cancelled at ${esc(place(item.cancelled.at))}`:'';
+ if(kind==='delay'){
+  const mins=delay===null||delay===undefined?'Delay unavailable':`${Math.abs(Number(delay))} min ${Number(delay)<0?'early':'late'}`;
+  const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'Reason not supplied';
+  return `<details class="network-delay-compact"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes">${esc(mins)}</span><span class="network-delay-reason">${esc(shortReason)}</span></summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
+ }
  return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=10?'is-alert':'is-ok'}">
   <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${esc(badge)}</span></div>
   <div class="network-service-route">${esc(origin)} → ${esc(dest)}</div>
@@ -170,13 +175,13 @@ const renderStats=()=>{
  if(statLabels?.length)statLabels[3].textContent='GB on time today';
 };
 const renderFeedHealth=()=>{
- const el=$('networkFeedHealth');if(!el||!lastStatus)return;
- const feeds=lastStatus.feeds||{};
- const labels={trust:'TRUST',td:'Train describer',darwin:'Darwin',vstp:'VSTP'};
- const bad=Object.entries(feeds).filter(([,f])=>!['arriving','quiet'].includes(f?.condition));
- const text=Object.entries(feeds).map(([k,f])=>`${labels[k]||k}: ${f?.condition||'unknown'}`).join(' · ');
- el.className='network-feed-health '+(bad.length?'is-warning':'is-good');
- el.textContent=`Feed health: ${lastStatus.health||'unknown'} · ${text||'Feed status unavailable'}.`;
+ const el=$('networkFeedHealth');if(!el)return;
+ const feeds=lastStatus?.feeds||{};
+ const known=Object.keys(feeds).length>0;
+ const good=known&&Object.values(feeds).every(f=>['arriving','quiet'].includes(f?.condition));
+ el.className='network-feed-health '+(good?'is-good':'is-bad');
+ el.innerHTML=`<span class="network-feed-light ${good?'is-green':'is-red'}" role="img" aria-label="${good?'Feed data working':'Feed data not working'}"></span>`;
+ el.title=good?'Feed data working':'Feed data not working';
 };
 const refresh=async(manual=false)=>{
  if(refreshBusy)return;refreshBusy=true;renderWorked();
@@ -224,7 +229,7 @@ const showRuns=(runs,code)=>{
    <div class="network-service-details">${esc(t.operator?.name||OP_NAMES[t.operator?.code]||t.operator?.code||'Operator unavailable')} · Run date ${esc(run.run_date||'Not supplied')} · ${esc(place(r.location))}${r.at?' · Reported '+esc(new Date(r.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})):''}</div>
    <div class="network-service-details">Booked departure: ${esc(time(p.departs||run.departs))} · Booked arrival: ${esc(time(p.arrives||run.arrives))}${d!==null&&d!==undefined?' · '+esc(delayText(d)):''}</div>
    ${reason?`<div class="network-service-reason">Reason: ${esc(reason)}</div>`:''}
-   <div class="network-service-actions"><button type="button" class="secondary" data-network-expand="${i}">Calling points &amp; full information</button></div>
+   <div class="network-service-actions"><button type="button" class="secondary" data-network-expand="${i}">Calling points &amp; full information</button><button type="button" class="secondary" data-network-delete="${i}">✕ Delete</button></div>
    <div class="network-service-details" data-network-run-extra="${i}" hidden>${renderCallingPoints(run)}</div>
   </article>`;
  }).join('');
@@ -251,6 +256,8 @@ $('networkHeadcodeInput').addEventListener('input',e=>{e.target.value=e.target.v
 $('networkHeadcodeForm').addEventListener('submit',e=>{e.preventDefault();search($('networkHeadcodeInput').value.trim().toUpperCase())});
 $('networkWorkedTrains').addEventListener('click',e=>{const b=e.target.closest('[data-network-worked]');if(!b)return;$('networkHeadcodeInput').value=b.dataset.networkWorked;search(b.dataset.networkWorked)});
 $('networkHeadcodeResults').addEventListener('click',e=>{
+ const del=e.target.closest('[data-network-delete]');
+ if(del){let runs=[];try{runs=JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]')}catch{};runs.splice(Number(del.dataset.networkDelete),1);showRuns(runs,$('networkHeadcodeInput').value.trim().toUpperCase());return}
  const more=e.target.closest('[data-network-expand]');
  if(more){const n=more.dataset.networkExpand;const el=document.querySelector(`[data-network-run-extra="${n}"]`);if(el)el.hidden=!el.hidden;return}
 });
@@ -284,5 +291,35 @@ const stopMonitoring=()=>{if(refreshTimer){clearInterval(refreshTimer);refreshTi
 page.addEventListener('toggle',()=>{if(page.open){renderWorked();startMonitoring()}else stopMonitoring()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&page.open)refresh(false)});
 window.addEventListener('storage',e=>{if(e.key===STORE&&page.open)renderWorked()});
+const setupCollapsibleSections=()=>{
+ const sections=[...new Set([...page.querySelectorAll('section'),...page.querySelectorAll('.network-running-block')])];
+ sections.forEach((section,index)=>{
+  const heading=section.querySelector(':scope > h3');if(!heading||section.dataset.collapsibleReady)return;
+  section.dataset.collapsibleReady='1';
+  const body=document.createElement('div');body.className='network-collapsible-body';
+  while(heading.nextSibling)body.appendChild(heading.nextSibling);
+  section.appendChild(body);
+  const key='xcNetworkSectionCollapsed:'+String(section.id||section.className||index).replace(/[^a-z0-9_-]/gi,'-');
+  let collapsed=false;try{collapsed=localStorage.getItem(key)==='1'}catch{}
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='network-section-toggle';toggle.setAttribute('aria-expanded',String(!collapsed));
+  const label=document.createElement('span');label.textContent=heading.textContent;
+  const bubble=document.createElement('span');bubble.className='network-count-bubble';
+  const chevron=document.createElement('span');chevron.className='network-section-chevron';chevron.textContent=collapsed?'＋':'−';
+  toggle.append(label,bubble,chevron);heading.replaceChildren(toggle);body.hidden=collapsed;
+  const count=()=>{
+   if(section.id==='networkXcAlerts')return section.querySelectorAll('.network-message-card').length;
+   if(section.classList.contains('network-xc-runtime'))return (lastDelayRows.filter(x=>operatorCode(x)==='XC').length+lastCancellationRows.filter(x=>operatorCode(x)==='XC').length);
+   if(section.classList.contains('network-status-search')){try{return JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]').length}catch{return 0}}
+   if(section.querySelector('#networkWorkedTrains'))return section.querySelectorAll('[data-network-worked]').length;
+   return section.querySelectorAll('.network-message-card,.network-delay-compact,.network-service-card').length;
+  };
+  const update=()=>{bubble.textContent=String(count())};update();
+  toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));body.hidden=open;chevron.textContent=open?'＋':'−';try{localStorage.setItem(key,open?'1':'0')}catch{}});
+  section._networkCountUpdate=update;
+ });
+};
+setupCollapsibleSections();
+const countObserver=new MutationObserver(()=>page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.()));
+page.querySelectorAll('.network-running-results,#networkWorkedTrains,#networkXcAlertsContent').forEach(el=>countObserver.observe(el,{childList:true,subtree:true}));
 renderWorked();
 })();
