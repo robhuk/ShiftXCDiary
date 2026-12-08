@@ -1,5 +1,5 @@
-STAFF SHIFT APP VERSION 1.3.491
-1.3.491: Adds Network Running screen, CrossCountry-default operator filter, Traini four-character headcode search with duplicate-service selection, current-shift worked-train shortcuts, live delays/cancellations/feed status, disruption alerts, manual refresh and 60-second polling while open. Existing local storage and backup keys unchanged.
+STAFF SHIFT APP VERSION 1.3.492
+1.3.492: Adds Network Running screen, CrossCountry-default operator filter, Traini four-character headcode search with duplicate-service selection, current-shift worked-train shortcuts, live delays/cancellations/feed status, disruption alerts, manual refresh and 60-second polling while open. Existing local storage and backup keys unchanged.
 
 Staff Shift App version 1.3.408
 
@@ -86,3 +86,6 @@ Version 1.3.407: Headcode Connection Checker now loads its station selector from
 Version 1.3.407: Headcode Connection Checker station entry is now a type-to-search field with filtered datalist suggestions. Users may type a CRS code (for example NCL), a station name (Newcastle), or a suggested CRS — station label. The submitted value is accepted only when it matches the bundled stations.json directory.
 
 Version 1.3.407: Headcode Lookup journey map now has a full-screen view with an X close control, selectable map styles and independent visibility controls for booked route, calling points and train position.
+
+
+v1.3.492: Fixes Traini API URL construction in Network Running. The API base is now https://api.traini.ac, while endpoint paths retain the /v1 prefix, preventing invalid /v1/v1 requests. Existing shift storage and backup keys are unchanged.

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const page=$('networkRunningPage');
 if(!page)return;
-const API='https://api.traini.ac/v1';
+const API='https://api.traini.ac';
 const STORE='uk.co.crosscountry.shiftapp.shiftdata.v1';
 const OP_NAMES={XC:'CrossCountry',LNER:'LNER',GR:'LNER',TP:'TransPennine Express',NT:'Northern',EM:'East Midlands Railway',GW:'Great Western Railway',SW:'South Western Railway',AW:'Transport for Wales',VT:'Avanti West Coast',SR:'ScotRail',SE:'Southeastern'};
 let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastSummary=null,lastStatus=null;
