@@ -56,9 +56,6 @@ const renderXcAlerts=()=>{
 const renderDarwinMessages=()=>{
  const el=$('networkDarwinMessages');if(!el)return;
  const rows=[];
- for(const x of lastCancellationRows.filter(operatorAllowed).filter(areaAllowed)){
-  rows.push({hc:x.train?.headcode,route:`${place(x.origin)} → ${place(x.destination)}`,message:x.reason?.description||'Cancellation reported',kind:'Cancellation'});
- }
  for(const x of lastDelayRows.filter(operatorAllowed).filter(areaAllowed)){
   const reason=x.delay_reason||x.progress?.last_report?.delay_reason;
   if(reason)rows.push({hc:x.train?.headcode,route:`${place(x.origin)} → ${place(x.destination)}`,message:reason,kind:'Delay reason'});
@@ -67,7 +64,7 @@ const renderDarwinMessages=()=>{
   const p=run.progress||{},reason=p.reason||p.last_report?.delay_reason;
   if(reason)rows.push({hc:headcode,route:`${place(run.origin)} → ${place(run.destination)}`,message:reason,kind:'Darwin / train message'});
  }
- el.innerHTML=rows.length?rows.slice(0,30).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No train-specific message was supplied for this filter. General incident messages such as points failures are not exposed by the current Traini public API.';
+ el.innerHTML=rows.length?rows.slice(0,30).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No additional train-specific delay reason was supplied for this filter.';
 };
 const checkWorkedServices=async()=>{
  const codes=workedHeadcodes().slice(0,12),results=await Promise.allSettled(codes.map(async hc=>{
@@ -202,7 +199,6 @@ const refresh=async(manual=false)=>{
  renderStats();renderFeedHealth();renderDelays();renderCancellations();renderXcRuntime();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
- $('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
  const relevantDelayed=filteredRows(lastDelayRows);
  const relevantCancelled=filteredRows(lastCancellationRows);
  const alerts=relevantDelayed.filter(x=>Number(x.delay_minutes)>=15).length+relevantCancelled.length;
@@ -272,8 +268,8 @@ document.addEventListener('click',async e=>{
 });
 $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
-$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
-$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkOperatorFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').textContent=`${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
 $('networkDisruptionDismiss').addEventListener('click',()=>{
  $('networkDisruptionPopup').hidden=true;
  try{localStorage.setItem('xcNetworkDismissedDisruption',localStorage.getItem('xcNetworkCurrentDisruption')||'')}catch{}

@@ -1870,3 +1870,32 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .network-running-page .network-disruption-item strong{display:block;margin-bottom:3px}
 .network-running-page .network-disruption-dismiss{width:100%;margin-top:14px}
 .network-running-page .network-running-summary.is-warning{display:inline-flex;align-items:center;gap:5px;color:#a32116;font-weight:800;background:#fff0ed;border:1px solid #e7a19a;border-radius:8px;padding:3px 7px}
+
+/* v1.3.496 — cleaner Network Status layout */
+.network-status-layout{display:flex;flex-direction:column;gap:12px}
+.network-status-layout .network-running-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end;margin:0}
+.network-status-layout .network-running-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.82rem;margin:0;color:#626b75}
+.network-status-layout .network-xc-alerts,.network-status-layout .network-xc-runtime,.network-status-layout .network-running-block{margin:0}
+.network-status-layout .network-xc-alerts{padding:12px 14px}
+.network-status-layout .network-xc-alerts h3,.network-status-layout .network-xc-runtime h3,.network-status-layout .network-running-block h3{margin:0 0 8px;font-size:1rem}
+.network-status-layout .network-xc-runtime{padding:10px 13px}
+.network-status-layout .network-xc-runtime p{margin:7px 0 0;font-size:.82rem}
+.network-status-layout .network-feed-health{margin-top:8px;padding:7px 9px;font-size:.8rem}
+.network-status-layout .network-running-stats{margin:0;gap:7px}
+.network-status-layout .network-running-stats>div{padding:9px 6px;border-radius:10px}
+.network-status-layout .network-running-stats strong{font-size:1.2rem}
+.network-status-layout .network-running-stats span{font-size:.73rem;line-height:1.2}
+.network-status-layout .network-running-block{padding:11px 12px}
+.network-status-layout .network-headcode-form{margin:0}
+.network-status-layout .network-worked-trains{display:flex;flex-wrap:wrap;gap:7px}
+.network-status-layout .network-running-results{display:grid;gap:7px}
+.network-status-layout .network-service-card,.network-status-layout .network-message-card{margin:0}
+.network-status-layout .network-status-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.network-status-layout .network-running-footnote{margin:0;font-size:.75rem;color:#737b84}
+.network-status-layout .network-disruption-popup{z-index:10050}
+.network-status-layout .network-shift-warning{display:none!important}
+@media(max-width:560px){
+ .network-status-layout .network-running-toolbar{grid-template-columns:1fr 1fr}
+ .network-status-layout .network-running-toolbar button{grid-column:1/-1;width:100%}
+ .network-status-layout .network-status-results-grid{grid-template-columns:1fr}
+}
