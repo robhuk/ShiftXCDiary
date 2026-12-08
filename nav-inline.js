@@ -23,6 +23,11 @@
   event.stopPropagation();
   const target=item.dataset.appNav;
   close();
+  if(target==='trackServicePage'){
+   const page=document.getElementById('trackServicePage');
+   if(page){page.open=true;page.scrollIntoView({block:'start',behavior:'auto'});document.getElementById('trackServiceHeadcode')?.focus();window.setTimeout(()=>window.dispatchEvent(new Event('resize')),150)}
+   return;
+  }
   if(target==='fleetRegister'){
    document.getElementById('fleetRegisterDialog')?.showModal();
    return;

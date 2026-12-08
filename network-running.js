@@ -12,21 +12,34 @@ const place=p=>p?.name||p?.crs||'Not available';
 const time=v=>{if(!v)return '—';const s=String(v);return s.length>=16?s.slice(11,16):s};
 const delayText=n=>n===null||n===undefined?'Delay not supplied':Number(n)>0?`${n} min late`:Number(n)<0?`${Math.abs(n)} min early`:'On time';
 const SOUND_KEY='xcNetworkSoundEnabled';
+const SLIGHT_SOUND_KEY='xcNetworkSlightSound';
+const SEVERE_SOUND_KEY='xcNetworkSevereSound';
 let audioContext=null,audioUnlocked=false;
 const soundEnabled=()=>{try{return localStorage.getItem(SOUND_KEY)!=='0'}catch{return true}};
-const playAlertSound=severity=>{
- if(!soundEnabled()||!audioUnlocked)return;
+const soundChoice=severity=>{
+ const key=severity==='severe'?SEVERE_SOUND_KEY:SLIGHT_SOUND_KEY;
+ try{return localStorage.getItem(key)||(severity==='severe'?'siren':'chime')}catch{return severity==='severe'?'siren':'chime'}
+};
+const SOUND_PRESETS={
+ chime:{type:'sine',tones:[784,988],spacing:.16,duration:.24,gain:.12},
+ beep:{type:'square',tones:[660],spacing:.18,duration:.14,gain:.09},
+ bell:{type:'sine',tones:[880,1175,1568],spacing:.08,duration:.34,gain:.13},
+ double:{type:'triangle',tones:[740,740],spacing:.22,duration:.16,gain:.11},
+ siren:{type:'sawtooth',tones:[880,587,880,587],spacing:.18,duration:.16,gain:.10}
+};
+const playAlertSound=(severity,preview=false)=>{
+ if(!preview&&(!soundEnabled()||!audioUnlocked))return;
  try{
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   audioContext=audioContext||new Ctx();
   if(audioContext.state==='suspended')audioContext.resume();
+  const preset=SOUND_PRESETS[soundChoice(severity)]||SOUND_PRESETS[severity==='severe'?'siren':'chime'];
   const now=audioContext.currentTime;
-  const tones=severity==='severe'?[880,587]:[660];
-  tones.forEach((frequency,index)=>{
-   const start=now+index*.22,osc=audioContext.createOscillator(),gain=audioContext.createGain();
-   osc.type='sine';osc.frequency.setValueAtTime(frequency,start);
-   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.16,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.17);
-   osc.connect(gain);gain.connect(audioContext.destination);osc.start(start);osc.stop(start+.18);
+  preset.tones.forEach((frequency,index)=>{
+   const start=now+index*preset.spacing,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+   osc.type=preset.type;osc.frequency.setValueAtTime(frequency,start);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(preset.gain,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+preset.duration);
+   osc.connect(gain);gain.connect(audioContext.destination);osc.start(start);osc.stop(start+preset.duration+.01);
   });
  }catch{}
 };
@@ -36,11 +49,18 @@ const unlockAlertAudio=()=>{
 };
 document.addEventListener('pointerdown',unlockAlertAudio,{once:true,capture:true});
 document.addEventListener('keydown',unlockAlertAudio,{once:true,capture:true});
-const soundToggle=$('networkSoundEnabled');
-if(soundToggle){
- soundToggle.checked=soundEnabled();
- soundToggle.addEventListener('change',()=>{try{localStorage.setItem(SOUND_KEY,soundToggle.checked?'1':'0')}catch{};if(soundToggle.checked)unlockAlertAudio()});
+const soundEnabledSetting=$('settingsSoundEnabled');
+const slightSoundSetting=$('settingsSlightSound');
+const severeSoundSetting=$('settingsSevereSound');
+const soundStatus=$('soundSettingsStatus');
+if(soundEnabledSetting){
+ soundEnabledSetting.checked=soundEnabled();
+ soundEnabledSetting.addEventListener('change',()=>{try{localStorage.setItem(SOUND_KEY,soundEnabledSetting.checked?'1':'0')}catch{};if(soundEnabledSetting.checked)unlockAlertAudio();if(soundStatus)soundStatus.textContent=soundEnabledSetting.checked?'Sound alerts are enabled.':'Sound alerts are switched off.'});
 }
+if(slightSoundSetting){try{slightSoundSetting.value=localStorage.getItem(SLIGHT_SOUND_KEY)||'chime'}catch{};slightSoundSetting.addEventListener('change',()=>{try{localStorage.setItem(SLIGHT_SOUND_KEY,slightSoundSetting.value)}catch{};if(soundStatus)soundStatus.textContent='Slight disruption sound saved.'})}
+if(severeSoundSetting){try{severeSoundSetting.value=localStorage.getItem(SEVERE_SOUND_KEY)||'siren'}catch{};severeSoundSetting.addEventListener('change',()=>{try{localStorage.setItem(SEVERE_SOUND_KEY,severeSoundSetting.value)}catch{};if(soundStatus)soundStatus.textContent='Severe disruption sound saved.'})}
+$('previewSlightSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('slight',true)});
+$('previewSevereSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('severe',true)});
 
 const selectedOperator=()=>($('networkOperatorFilter')?.value||'XC').toUpperCase();
 const operatorCode=item=>String(item?.train?.operator?.code||'').toUpperCase();
@@ -73,10 +93,14 @@ const filteredRows=rows=>rows.filter(x=>operatorAllowed(x)&&areaAllowed(x));
 const areaName=code=>({NE:'North East',NW:'North West',YH:'Yorkshire & Humber',SC:'Scotland',MID:'Midlands',WA:'Wales',SW:'South West',SE:'South East',LON:'London',EA:'East Anglia'}[code]||'All areas');
 const renderXcRuntime=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x)),cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
- const affected=delays.filter(x=>Number(x.delay_minutes)>=15).length+cancels.length;
+ const late=delays.filter(x=>Number(x.delay_minutes)>=15).length,affected=late+cancels.length;
+ const level=affected===0?{icon:'🟢',label:'Good service',cls:'is-good'}:affected<4?{icon:'🟡',label:'Disruption',cls:'is-warning'}:{icon:'🔴',label:'Major disruption',cls:'is-bad'};
  const feed=lastStatus?.feeds?.darwin?.condition||'unknown';
- const feedLabel=({arriving:'Darwin feed arriving',quiet:'Darwin feed quiet',behind:'Darwin feed behind',recovering:'Darwin feed recovering',stopped:'Darwin feed stopped',unknown:'Darwin feed status unknown'})[feed]||feed;
- $('networkXcRuntime').innerHTML=`<div class="network-runtime-grid"><div><strong>${delays.length}</strong><span>XC 10+ min late</span></div><div><strong>${cancels.length}</strong><span>XC cancellations</span></div><div><strong>${affected}</strong><span>Potentially affected</span></div></div><p>${esc(feedLabel)} · Based on current Traini delay/cancellation reports; not a complete count of every CrossCountry train.</p>`;
+ const feedGood=['arriving','quiet'].includes(feed);
+ const el=$('networkXcRuntime');
+ el.innerHTML=`<span class="network-xc-level ${level.cls}"><b aria-hidden="true">${level.icon}</b>${level.label}</span><span class="network-xc-metric"><b>⏱ ${delays.length}</b><small>10+ min late</small></span><span class="network-xc-metric"><b>❌ ${cancels.length}</b><small>Cancelled</small></span><span class="network-xc-metric"><b>⚠️ ${affected}</b><small>Affected</small></span>`;
+ const feedEl=$('networkFeedHealth');
+ if(feedEl){feedEl.className='network-feed-health '+(feedGood?'is-good':'is-bad');feedEl.innerHTML=`<span class="network-feed-light ${feedGood?'is-green':'is-red'}" role="img" aria-label="${feedGood?'Darwin feed working':'Darwin feed issue'}"></span>`;feedEl.title=feedGood?'Darwin feed working':'Darwin feed issue';}
 };
 const renderXcAlerts=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=15&&areaAllowed(x));
@@ -246,7 +270,7 @@ const refresh=async(manual=false)=>{
   if(i===2)lastDelayRows=Array.isArray(body.data)?body.data:[];
   if(i===3)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderFeedHealth();renderDelays();renderCancellations();renderXcRuntime();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();
+ renderStats();renderDelays();renderCancellations();renderXcRuntime();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  const relevantDelayed=filteredRows(lastDelayRows);
@@ -260,9 +284,20 @@ const renderWorked=()=>{
  if(!codes.length){wrap.innerHTML='<span class="muted">No worked trains entered on the current shift.</span>';return}
  wrap.innerHTML=codes.map(h=>`<button type="button" data-network-worked="${esc(h)}">${esc(h)}</button>`).join('');
 };
-const showRuns=(runs,code)=>{
- const box=$('networkHeadcodeResults');
- if(!runs.length){box.innerHTML=`<span class="muted">No service found for ${esc(code)}.</span>`;return}
+const updateNetworkLookupSummary=()=>{
+ const bubble=$('networkLookupSummaryBubble');if(!bubble)return;
+ let runs=[];try{runs=JSON.parse($('networkHeadcodeResults')?.dataset.runPayload||'[]')}catch{}
+ if(!runs.length){bubble.hidden=true;bubble.textContent='';bubble.className='network-lookup-summary-bubble';return}
+ const severe=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||(Number.isFinite(d)&&d>=20)});
+ const caution=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return Number.isFinite(d)&&d>=10});
+ const state=severe?'is-red':caution?'is-amber':'is-green';
+ bubble.hidden=false;bubble.className='network-lookup-summary-bubble '+state;
+ bubble.textContent=String(runs.length);
+ bubble.title=`${runs.length} train${runs.length===1?'':'s'} in train lookup`;
+ bubble.setAttribute('aria-label',bubble.title);
+};
+const showRuns=(runs,code,box=$('networkHeadcodeResults'))=>{
+ if(!runs.length){box.dataset.runPayload='[]';box.innerHTML=`<span class="muted">No service found for ${esc(code)}.</span>`;updateNetworkLookupSummary();return}
  box.innerHTML=(runs.length>1?'<p class="muted"><strong>Multiple services share this headcode.</strong> Select the correct service using its operator, origin, destination, date and last reported location.</p>':'')+runs.map((run,i)=>{
   const t=run.train||{},p=run.progress||{},r=p.last_report||{},d=r.delay_minutes, cancelled=p.type==='cancelled';
   const [badge,cls]=statusBadge(d,cancelled);
@@ -279,6 +314,7 @@ const showRuns=(runs,code)=>{
   </article>`;
  }).join('');
  box.dataset.runPayload=JSON.stringify(runs);
+ updateNetworkLookupSummary();
 };
 const renderCallingPoints=run=>{
  const points=Array.isArray(run.calling_points)?run.calling_points:[];
@@ -287,6 +323,7 @@ const renderCallingPoints=run=>{
 };
 const search=async(code)=>{
  const box=$('networkHeadcodeResults');
+ box.dataset.runPayload='[]';updateNetworkLookupSummary();
  if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){box.textContent='Enter a valid four-character headcode, for example 1V50.';return}
  box.textContent=`Searching Traini for ${code}…`;
  try{
@@ -306,17 +343,40 @@ $('networkHeadcodeResults').addEventListener('click',e=>{
  const more=e.target.closest('[data-network-expand]');
  if(more){const n=more.dataset.networkExpand;const el=document.querySelector(`[data-network-run-extra="${n}"]`);if(el)el.hidden=!el.hidden;return}
 });
+// Full train details use a dedicated in-app dialog, separate from the lookup results.
+const ensureTrainDetailModal=()=>{
+ let modal=$('networkTrainDetailModal');if(modal)return modal;
+ modal=document.createElement('div');modal.id='networkTrainDetailModal';modal.className='network-train-detail-overlay';modal.hidden=true;
+ modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','networkTrainDetailTitle');
+ modal.innerHTML=`<section class="network-train-detail-card"><header class="network-train-detail-header"><h3 id="networkTrainDetailTitle">Full train details</h3><button type="button" class="network-train-detail-close" aria-label="Close full train details" title="Close">×</button></header><div id="networkTrainDetailContent" class="network-train-detail-content" aria-live="polite"></div></section>`;
+ document.body.appendChild(modal);
+ modal.querySelector('.network-train-detail-close').addEventListener('click',()=>{modal.hidden=true});
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
+ return modal;
+};
+const detailModal=ensureTrainDetailModal();
+const closeTrainDetail=()=>{detailModal.hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!detailModal.hidden)closeTrainDetail()});
+$('networkTrainDetailModal').addEventListener('click',e=>{
+ const del=e.target.closest('[data-network-delete]');
+ if(del){let runs=[];try{runs=JSON.parse($('networkTrainDetailContent').dataset.runPayload||'[]')}catch{};runs.splice(Number(del.dataset.networkDelete),1);showRuns(runs,$('networkHeadcodeInput').value.trim().toUpperCase(),$('networkTrainDetailContent'));return}
+ const more=e.target.closest('[data-network-expand]');
+ if(more){const el=$('networkTrainDetailContent').querySelector(`[data-network-run-extra="${more.dataset.networkExpand}"]`);if(el)el.hidden=!el.hidden}
+});
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-network-detail]');if(!btn)return;
+ e.preventDefault();
  const id=btn.dataset.networkDetail,hc=btn.dataset.networkHeadcode,op=btn.dataset.networkOperator;
- const box=$('networkHeadcodeResults');box.textContent=`Loading full details for ${hc}…`;
+ const content=$('networkTrainDetailContent');
+ $('networkTrainDetailTitle').textContent=`Full train details · ${hc}`;
+ content.textContent=`Loading full details for ${hc}…`;
+ detailModal.hidden=false;
  try{
   const q=new URLSearchParams(id?{train_id:id}:{headcode:hc,operator:op||selectedOperator()});
   const body=await api(`/v1/train?${q}`);
   const runs=Array.isArray(body.data)?body.data:[];
-  if(runs.length>1){showRuns(runs,hc);return}
-  showRuns(runs,hc);
- }catch(err){box.textContent=err.message||'Could not retrieve full train details.'}
+  showRuns(runs,hc,content);
+ }catch(err){content.textContent=err.message||'Could not retrieve full train details.'}
 });
 $('networkDelayResults').addEventListener('click',()=>{});
 $('networkCancellationResults').addEventListener('click',()=>{});
@@ -358,7 +418,19 @@ const setupCollapsibleSections=()=>{
    if(section.querySelector('#networkWorkedTrains'))return section.querySelectorAll('[data-network-worked]').length;
    return section.querySelectorAll('.network-message-card,.network-delay-compact,.network-service-card').length;
   };
-  const update=()=>{bubble.textContent=String(count())};update();
+  const bubbleState=()=>{
+   let rows=[];
+   if(section.classList.contains('network-status-search')){
+    try{rows=JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]')}catch{}
+   }else if(section.querySelector('#networkWorkedTrains')){
+    rows=lastWorkedRuns.map(x=>x.run);
+   }
+   if(!rows.length)return 'is-neutral';
+   const severe=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||p.last_report?.off_route||(Number.isFinite(d)&&d>=20)});
+   const caution=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='finished'?false:(Number.isFinite(d)&&d>=10)});
+   return severe?'is-red':caution?'is-amber':'is-green';
+  };
+  const update=()=>{const n=count();bubble.textContent=String(n);bubble.classList.remove('is-neutral','is-green','is-amber','is-red');bubble.classList.add(bubbleState());bubble.hidden=n===0};update();
   toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));body.hidden=open;chevron.textContent=open?'＋':'−';try{localStorage.setItem(key,open?'1':'0')}catch{}});
   section._networkCountUpdate=update;
  });
