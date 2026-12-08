@@ -1,3 +1,6 @@
+STAFF SHIFT APP VERSION 1.3.491
+1.3.491: Adds Network Running screen, CrossCountry-default operator filter, Traini four-character headcode search with duplicate-service selection, current-shift worked-train shortcuts, live delays/cancellations/feed status, disruption alerts, manual refresh and 60-second polling while open. Existing local storage and backup keys unchanged.
+
 Staff Shift App version 1.3.408
 
 1.3.408: Headcode Lookup map renames Voyager map to Railway map and removes Humanitarian map. Adds OpenRailwayMap line infrastructure/name and maximum-speed overlays. Adds optional nearby trains within 10 miles of the selected train position, displayed as a compact headcode board with available location, route and running status.

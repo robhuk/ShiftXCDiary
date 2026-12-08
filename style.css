@@ -1800,3 +1800,47 @@ dialog[open] select:focus{scroll-margin-block:100px}
 
 /* v1.3.485: worked train headings open the comprehensive Traini detail dialog */
 .trainrow-info-trigger{display:inline-flex;align-items:center;border:0;background:transparent;padding:0;margin:0 0 3px;text-align:left;cursor:pointer;color:var(--xc);font:inherit}.trainrow-info-trigger strong{color:var(--xc)}.trainrow-info-trigger:active{opacity:.7}.trainrow-info-trigger:focus-visible{outline:3px solid #75A4FF;outline-offset:3px;border-radius:5px}.worked-train-loading{opacity:.65;cursor:progress!important}
+
+
+/* v1.3.491 — Network Running */
+.network-running-page .network-running-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin:4px 0 12px}
+.network-running-page .network-running-toolbar label,.network-headcode-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}
+.network-running-page select,.network-running-page input{width:100%;min-width:0;box-sizing:border-box}
+.network-refresh-button{min-height:44px;white-space:nowrap}
+.network-running-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;margin:8px 0;color:#4a5360}
+.network-running-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.network-running-stats>div{background:#f3f5f8;border:1px solid #dfe3e9;border-radius:10px;padding:10px 5px;text-align:center;min-width:0}
+.network-running-stats strong{display:block;font-size:21px;line-height:1.2;color:#061b50;font-variant-numeric:tabular-nums}
+.network-running-stats span{display:block;font-size:10px;line-height:1.2;color:#515b69;margin-top:4px}
+.network-feed-health{background:#f5f7fa;border-left:4px solid #8a96a5;border-radius:7px;padding:9px 11px;font-size:12px;line-height:1.45;margin:10px 0 15px}
+.network-feed-health.is-good{border-left-color:#238447;background:#eff8f1}
+.network-feed-health.is-warning{border-left-color:#d28a00;background:#fff8e8}
+.network-feed-health.is-bad{border-left-color:#b42318;background:#fff1f0}
+.network-running-block{margin:16px 0;padding-top:12px;border-top:1px solid #e6e8ed}
+.network-running-block h3{font-size:16px;margin:0 0 8px;color:#061b50}
+.network-running-block>.muted{font-size:12px;margin:4px 0 10px}
+.network-headcode-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.network-headcode-form input{height:44px;text-transform:uppercase;font-weight:800;letter-spacing:1.5px}
+.network-headcode-form button{height:44px}
+.network-running-results{display:grid;gap:8px}
+.network-service-card{border:1px solid #dfe3e9;border-radius:10px;padding:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04);min-width:0}
+.network-service-card.is-alert{border-left:4px solid #c2410c}
+.network-service-card.is-cancelled{border-left:4px solid #b42318}
+.network-service-card.is-ok{border-left:4px solid #238447}
+.network-service-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.network-service-code{font-size:19px;font-weight:900;letter-spacing:.7px;color:#061b50}
+.network-service-status{font-size:12px;font-weight:800;padding:4px 7px;border-radius:7px;background:#f1f3f5;color:#344054}
+.network-service-status.late{background:#fff0d6;color:#874900}
+.network-service-status.cancelled{background:#fee4e2;color:#912018}
+.network-service-status.good{background:#e8f5ec;color:#176c37}
+.network-service-route{font-weight:700;margin:6px 0 4px;line-height:1.35}
+.network-service-details{font-size:12px;color:#525d6b;line-height:1.5}
+.network-service-reason{margin-top:6px;padding:7px 8px;border-radius:7px;background:#fff8e8;color:#6e4700;font-size:12px}
+.network-service-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.network-service-actions button{font-size:12px;padding:7px 10px;min-height:34px}
+.network-worked-trains{display:flex;flex-wrap:wrap;gap:7px}
+.network-worked-trains button{border:1px solid #cfd6e0;background:#f7f9fc;color:#061b50;border-radius:8px;padding:9px 11px;font-weight:800}
+.network-running-footnote{font-size:11px;line-height:1.45;color:#687385;margin:16px 0 4px}
+.network-running-summary{font-size:11px;color:#687385;margin-left:auto;margin-right:8px}
+.network-running-page .collapse-summary{gap:7px}
+@media(max-width:420px){.network-running-stats{gap:5px}.network-running-stats>div{padding:8px 3px}.network-running-stats strong{font-size:18px}.network-running-stats span{font-size:9px}.network-running-toolbar{grid-template-columns:minmax(0,1fr) auto}}

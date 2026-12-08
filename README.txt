@@ -1,3 +1,9 @@
+STAFF SHIFT APP VERSION 1.3.491
+NEW FEATURE: NETWORK RUNNING
+Adds a Network Running screen to the hamburger menu. CrossCountry is selected by default, with an all-operators option and individual operator filters. The screen displays Traini live network summary, feed health, delayed services, cancellations, and potential disruption indicators. It includes a four-character headcode search; duplicate services are presented for explicit selection, and current-shift worked headcodes are loaded automatically from the existing local shift record. The page refreshes manually or every 60 seconds while open and visible. The Great Britain Traini stream endpoint is not currently available, so the overview uses the documented summary, status, delays and cancellations endpoints rather than claiming a complete live list of every running service.
+
+Existing local storage, archived shifts, local backups and app pages are retained. Traini live data requires an internet connection. All app files are at the ZIP root; xc328 compatibility copy is retained.
+
 STAFF SHIFT APP VERSION 1.3.467
 NEW FEATURE: FLEET & VEHICLE REGISTER
 A new Fleet & Vehicle Register is available from the hamburger menu. It uses a separate local database, supports unit and vehicle search, adding/editing/deleting units, adding/removing vehicles, adding new train classes, and JSON/CSV export with JSON restore. Initial fleet data is labelled by confidence: Class 220 vehicle sequences are historical reference data; Class 221 vehicle sequences are provisional; Class 170 units are listed with individual vehicle numbers pending verification. Verify current formations and vehicle swaps before operational use.
