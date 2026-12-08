@@ -1935,3 +1935,9 @@ dialog[open] select:focus{scroll-margin-block:100px}
 @keyframes xcNetworkWarningFlash{0%,100%{background:#ffe2e2}50%{background:#c62828;color:#fff}}
 .network-running-page>.collapse-summary.has-shift-disruption .collapse-indicator{background:#fff;color:#a50034}
 @media(prefers-reduced-motion:reduce){.network-running-page>.collapse-summary.has-shift-disruption{animation:none;background:#ffe2e2!important}}
+
+/* v1.3.499 — Network Status sound-alert control */
+.network-sound-setting{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 5px;padding:8px 10px;border:1px solid #e3e6eb;border-radius:9px;background:#fafbfc;font-size:12px}
+.network-sound-setting label{display:flex;align-items:center;gap:7px;font-weight:800;color:#253044}
+.network-sound-setting input{width:18px;height:18px;accent-color:#a50034}
+.network-sound-setting>span{color:#687385;font-size:11px}

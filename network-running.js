@@ -11,6 +11,37 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const place=p=>p?.name||p?.crs||'Not available';
 const time=v=>{if(!v)return '—';const s=String(v);return s.length>=16?s.slice(11,16):s};
 const delayText=n=>n===null||n===undefined?'Delay not supplied':Number(n)>0?`${n} min late`:Number(n)<0?`${Math.abs(n)} min early`:'On time';
+const SOUND_KEY='xcNetworkSoundEnabled';
+let audioContext=null,audioUnlocked=false;
+const soundEnabled=()=>{try{return localStorage.getItem(SOUND_KEY)!=='0'}catch{return true}};
+const playAlertSound=severity=>{
+ if(!soundEnabled()||!audioUnlocked)return;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  audioContext=audioContext||new Ctx();
+  if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime;
+  const tones=severity==='severe'?[880,587]:[660];
+  tones.forEach((frequency,index)=>{
+   const start=now+index*.22,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(frequency,start);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.16,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.17);
+   osc.connect(gain);gain.connect(audioContext.destination);osc.start(start);osc.stop(start+.18);
+  });
+ }catch{}
+};
+const unlockAlertAudio=()=>{
+ if(audioUnlocked)return;audioUnlocked=true;
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){audioContext=audioContext||new Ctx();if(audioContext.state==='suspended')audioContext.resume()}}catch{}
+};
+document.addEventListener('pointerdown',unlockAlertAudio,{once:true,capture:true});
+document.addEventListener('keydown',unlockAlertAudio,{once:true,capture:true});
+const soundToggle=$('networkSoundEnabled');
+if(soundToggle){
+ soundToggle.checked=soundEnabled();
+ soundToggle.addEventListener('change',()=>{try{localStorage.setItem(SOUND_KEY,soundToggle.checked?'1':'0')}catch{};if(soundToggle.checked)unlockAlertAudio()});
+}
+
 const selectedOperator=()=>($('networkOperatorFilter')?.value||'XC').toUpperCase();
 const operatorCode=item=>String(item?.train?.operator?.code||'').toUpperCase();
 const operatorAllowed=item=>selectedOperator()==='ALL'||operatorCode(item)===selectedOperator();
@@ -92,6 +123,13 @@ const checkWorkedServices=async()=>{
   const light=severe?'🔴':'🟡';
   summary.innerHTML=`<span class="network-status-light" aria-label="${severe?'Severe disruption':'Slight disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
   const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
+  let lastSoundSignature='';
+  try{lastSoundSignature=localStorage.getItem('xcNetworkSoundLastSignature')||''}catch{}
+  if(signature!==lastSoundSignature){
+   try{localStorage.setItem('xcNetworkSoundLastSignature',signature)}catch{}
+   const soundSeverity=severe?'severe':'slight';
+   playAlertSound(soundSeverity);
+  }
   let dismissed='';
   try{dismissed=localStorage.getItem('xcNetworkDismissedDisruption')||''}catch{}
   if(signature!==dismissed&&page.open){
