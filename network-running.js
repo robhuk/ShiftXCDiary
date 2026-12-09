@@ -28,7 +28,24 @@ const SOUND_PRESETS={
  siren:{type:'sawtooth',tones:[880,587,880,587],spacing:.18,duration:.16,gain:.10},
  'pa-dingdong':{type:'sine',tones:[880,659],spacing:.34,duration:.52,gain:.14},
  'pa-tritone':{type:'sine',tones:[659,784,988],spacing:.22,duration:.42,gain:.14},
- 'pa-platform':{type:'sine',tones:[784,659,523,659],spacing:.20,duration:.32,gain:.13}
+ 'pa-platform':{type:'sine',tones:[784,659,523,659],spacing:.20,duration:.32,gain:.13},
+ 'pa-soft-two':{type:'sine',tones:[698,880],spacing:.30,duration:.46,gain:.12},
+ 'pa-rising-three':{type:'sine',tones:[523,659,784],spacing:.25,duration:.40,gain:.12},
+ 'pa-four-note':{type:'triangle',tones:[659,784,988,784],spacing:.18,duration:.30,gain:.12},
+ 'platform-double':{type:'sine',tones:[988,740,988,740],spacing:.24,duration:.24,gain:.12},
+ 'departure-chime':{type:'sine',tones:[587,784,988,1175],spacing:.16,duration:.28,gain:.11},
+ 'attention-pulse':{type:'square',tones:[740,740,988],spacing:.14,duration:.18,gain:.075},
+ 'warning-pulse':{type:'triangle',tones:[880,660,880,660,880],spacing:.13,duration:.17,gain:.10},
+ 'urgent-dual-siren':{type:'sawtooth',tones:[1046,523,1046,523,1175,587,1175,587],spacing:.12,duration:.20,gain:.11},
+ 'urgent-triple-alarm':{type:'square',tones:[988,784,988,784,1175,880,1175,880,1318],spacing:.095,duration:.16,gain:.085},
+ 'descending-alert':{type:'sawtooth',tones:[1175,988,784,659],spacing:.20,duration:.24,gain:.085},
+ 'soft-warning-bell':{type:'sine',tones:[1046,880,1046],spacing:.28,duration:.34,gain:.11},
+ 'rising-attention':{type:'triangle',tones:[440,554,659,880],spacing:.19,duration:.29,gain:.12},
+ 'three-pulse-alert':{type:'square',tones:[784,784,784],spacing:.22,duration:.15,gain:.075},
+ 'urgent-alternating':{type:'sawtooth',tones:[1175,698,1175,698,1318,784,1318,784],spacing:.11,duration:.18,gain:.10},
+ 'urgent-fast-tritone':{type:'square',tones:[784,988,1175,784,988,1175,880,1046,1318],spacing:.085,duration:.14,gain:.085},
+ 'warm-station-bell':{type:'sine',tones:[784,988,1175,988],spacing:.27,duration:.38,gain:.12},
+ 'urgent-rising-klaxon':{type:'sawtooth',tones:[523,659,784,988,1175,988,1175],spacing:.105,duration:.19,gain:.095}
 };
 const playAlertSound=(severity,preview=false)=>{
  if(!preview&&(!soundEnabled()||!audioUnlocked))return;
