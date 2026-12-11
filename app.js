@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.510', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.515', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -111,13 +111,55 @@ async function storeBackupDirectoryHandle(handle){
   await new Promise((resolve,reject)=>{const tx=db.transaction(LOCAL_BACKUP_STORE,'readwrite');tx.objectStore(LOCAL_BACKUP_STORE).put(handle,LOCAL_BACKUP_HANDLE_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
   db.close();
 }
+async function testLocalStorageAccess(){
+  const key='__xc_shiftapp_selfcheck_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  try{localStorage.setItem(key,'ok');const valid=localStorage.getItem(key)==='ok';localStorage.removeItem(key);return valid}
+  catch(err){try{localStorage.removeItem(key)}catch{};throw new Error('Device storage is blocked or full. Your existing diary data has not been changed.')}
+}
+async function testBackupFolderWriteAccess(handle){
+  const testName='.xc-shiftapp-access-check-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.tmp';
+  let created=false;
+  try{
+    const file=await handle.getFileHandle(testName,{create:true});created=true;
+    const writer=await file.createWritable();await writer.write('XC Shift App permission check');await writer.close();
+    await handle.removeEntry(testName);created=false;
+    return true;
+  }catch(err){
+    if(created){try{await handle.removeEntry(testName)}catch(cleanupError){console.warn('Could not remove the temporary permission-check file',cleanupError)}}
+    throw new Error('Folder access is available, but the app could not complete a safe test write. Reconnect folder access or choose the folder again.');
+  }
+}
+async function runStorageSelfCheck(){
+  await testLocalStorageAccess();
+  await openBackupHandleDB().then(db=>db.close());
+  return true;
+}
 async function loadBackupDirectoryHandle(){
   try{
+    await runStorageSelfCheck();
     const db=await openBackupHandleDB();
     const handle=await new Promise((resolve,reject)=>{const tx=db.transaction(LOCAL_BACKUP_STORE,'readonly');const req=tx.objectStore(LOCAL_BACKUP_STORE).get(LOCAL_BACKUP_HANDLE_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});
     db.close();localBackupDirectory=handle;
-    if(handle){let permission='prompt';try{permission=await handle.queryPermission({mode:'readwrite'})}catch{};if(permission==='granted')backupStatus('Saved backup folder reconnected. Automatic backups can continue.','Connected');else backupStatus('Backup folder remembered. Tap Reconnect folder access to grant access again; you should not need to choose the folder again.','Permission needed')}
-  }catch(err){console.warn('Could not restore local backup folder handle',err)}
+    if(!handle){backupStatus('Device storage check passed. No automatic backup folder has been selected; local diary saving is ready.','Local ready');return}
+    let permission='prompt';try{permission=await handle.queryPermission({mode:'readwrite'})}catch{}
+    if(permission==='granted'){
+      await testBackupFolderWriteAccess(handle);
+      backupStatus('Self-check passed: device storage and backup-folder writing are available.','Ready');
+    }else{
+      backupStatus('Self-check: device storage is ready, but backup-folder permission needs restoring. Tap Enable access below; your saved folder should be reused.','Action required');
+      const section=document.querySelector('.backup-section.local-backup-section');
+      if(section)section.open=true;
+      const settings=$('driveBackupDialog');
+      if(settings&&!settings.open){try{settings.showModal()}catch{}}
+    }
+  }catch(err){
+    console.warn('XC Shift App storage self-check failed',err);
+    backupStatus(err.message||'Storage self-check failed. Check device storage settings.','Check failed');
+    const section=document.querySelector('.backup-section.local-backup-section');
+    if(section)section.open=true;
+    const settings=$('driveBackupDialog');
+    if(settings&&!settings.open){try{settings.showModal()}catch{}}
+  }
 }
 function localDateParts(value){
   const raw=String(value||'');
@@ -176,7 +218,7 @@ function queueLocalArchiveBackup(){
 }
 async function reconnectLocalBackupFolder(){
   if(!localBackupDirectory){backupStatus('No saved folder reference was found. Choose backup folder once to set it up.','Folder needed');return}
-  try{const permission=await localBackupDirectory.requestPermission({mode:'readwrite'});if(permission!=='granted')throw new Error('Android did not grant folder access. Try again or choose the folder again.');backupStatus('Folder access restored. Saving archived shifts…','Connected');await writeArchiveFiles()}catch(err){backupStatus(err.message||'Could not restore folder access.','Needs attention')}
+  try{const permission=await localBackupDirectory.requestPermission({mode:'readwrite'});if(permission!=='granted')throw new Error('Android did not grant folder access. Try again or choose the folder again.');await testBackupFolderWriteAccess(localBackupDirectory);backupStatus('Folder access restored and the safe write test passed. Saving archived shifts…','Connected');await writeArchiveFiles()}catch(err){backupStatus(err.message||'Could not restore folder access.','Needs attention')}
 }
 async function chooseLocalBackupFolder(){
   if(!window.showDirectoryPicker){backupStatus('This browser does not support folder saving. Open the PWA in a compatible browser with folder access, or use Export backup files.','Not supported');return}

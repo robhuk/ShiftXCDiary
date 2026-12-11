@@ -45,6 +45,11 @@
    }else reload();
    return;
   }
+  if(target==='stationDepartures'){
+   document.getElementById('stationDeparturesDialog')?.showModal();
+   document.getElementById('stationDeparturesCrs')?.focus();
+   return;
+  }
   if(target==='headcodeConnectionChecker'){
    document.getElementById('openHeadcodeConnectionChecker')?.click();
    return;
