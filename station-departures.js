@@ -139,6 +139,22 @@
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
  $('stationDeparturesForm').addEventListener('submit',e=>{e.preventDefault();load($('stationDeparturesCrs').value)});
  $('stationDeparturesRefresh').addEventListener('click',()=>load(lastStation||lastQuery));
+ $('stationDeparturesClear').addEventListener('click',()=>{
+  clearTimeout(searchTimer);
+  $('stationDeparturesCrs').value='';
+  $('stationDeparturesStationMatches').innerHTML='';
+  $('stationDeparturesStationMatches').hidden=true;
+  $('stationDeparturesResults').innerHTML='';
+  $('stationDeparturesUpdated').textContent='';
+  $('stationDeparturesStation').textContent='Enter a CRS code to begin';
+  $('stationDeparturesOperator').innerHTML='<option value="ALL">All operators</option>';
+  $('stationDeparturesOperator').value='ALL';
+  $('stationDeparturesOperator').disabled=true;
+  lastQuery='';lastStation='';lastRows=[];selectedStation=null;
+  say('Station search cleared.');
+  $('stationDeparturesCrs').focus();
+ });
+
  $('stationDeparturesCrs').addEventListener('input',e=>{
   clearTimeout(searchTimer);const q=e.target.value;
   searchTimer=setTimeout(()=>searchStations(q),280);
