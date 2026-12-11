@@ -69,12 +69,10 @@
    <div><b>Delay reason</b><span>${esc(r.delay_reason||'No reason supplied')}</span></div>
   </div>
   <div class="station-departure-calls"><strong>Calling points</strong>${cp||'<p class="muted">No calling-point information supplied.</p>'}</div>
-  <button type="button" class="secondary station-train-location" data-location-index="${idx}">📍 Show train current location</button>
-  <div class="station-train-location-result" aria-live="polite"></div>`;
-  panel.querySelector('.station-train-location').addEventListener('click',async e=>{
-   const output=panel.querySelector('.station-train-location-result'),trainId=r.train?.id,headcode=r.train?.headcode;
-   output.textContent='Checking the latest train report…';
-   try{
+  <div class="station-train-location-result" aria-live="polite"><span>📍 Checking latest train location…</span></div>`;
+  const output=panel.querySelector('.station-train-location-result'),trainId=r.train?.id,headcode=r.train?.headcode;
+  output.textContent='📍 Checking the latest train report…';
+  try{
     const query=trainId?`train_id=${encodeURIComponent(trainId)}`:`headcode=${encodeURIComponent(headcode||'')}`;
     const response=await fetch(`${API}/train?${query}`,{cache:'no-store',headers:{Accept:'application/json'}});
     const body=await response.json();
@@ -91,7 +89,6 @@
     const delay=report?.delay_minutes;
     output.innerHTML=`<strong>📍 ${esc(where)}</strong>${delay!==null&&delay!==undefined?`<span>Last reported ${delay>0?`${delay} minutes late`:delay<0?`${Math.abs(delay)} minutes early`:'on time'}.</span>`:''}${report?.off_route?'<span class="station-location-warning">⚠️ Reported off route.</span>':''}${progress.type==='unknown'?'<span class="station-location-warning">⚠️ No recent report; location may be out of date.</span>':''}`;
    }catch(err){output.textContent=err.message||'Unable to retrieve current location.'}
-  });
  };
  const searchStations=async q=>{
   const box=$('stationDeparturesStationMatches');q=q.trim();

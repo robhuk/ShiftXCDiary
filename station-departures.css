@@ -66,3 +66,7 @@
 .station-train-location-result{display:flex;flex-direction:column;gap:4px;padding:9px;margin-top:7px;border-radius:8px;background:#f1f4f7;font-size:.8rem}
 .station-location-warning{color:#9a2727;font-weight:800}
 @media(max-width:520px){.station-departures-form{grid-template-columns:1fr 1fr}.station-departures-form label{grid-column:1/-1}.station-departure-expanded-grid{grid-template-columns:1fr 1fr}.station-departure-call{grid-template-columns:1fr auto}.station-departure-call span:last-child{grid-column:1/-1}}
+
+/* Keep hamburger utility actions pinned to the bottom of the menu list. */
+.app-nav-bottom-actions{margin-top:12px;padding-top:10px;border-top:1px solid #dce2e8;display:grid;gap:6px}
+.app-nav-bottom-actions button{width:100%}
