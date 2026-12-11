@@ -42,3 +42,27 @@
 .station-severe-warning{display:inline-block;color:#fff;animation:station-severe-flash .85s steps(2,start) infinite;transform-origin:center}
 @keyframes station-severe-flash{to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.station-severe-warning{animation:none}}
+
+.station-departures-form{grid-template-columns:minmax(100px,1fr) auto auto}
+.station-departures-matches{border:1px solid #dce2e8;border-radius:9px;overflow:hidden;margin:7px 0;background:#fff}
+.station-departures-match{width:100%;display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:0;border-bottom:1px solid #e8edf1;background:#fff;text-align:left;color:#17243a}
+.station-departures-match:last-child{border-bottom:0}
+.station-departures-match span{font-weight:800;color:#a50034}
+.station-departures-filter{display:flex;align-items:center;gap:10px;margin:9px 0 12px}
+.station-departures-filter label{font-size:.82rem;font-weight:700}
+.station-departures-filter select{flex:1;min-width:0;padding:8px;border:1px solid #cbd3dc;border-radius:8px;background:#fff}
+.station-departure-expand{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:0;display:flex;align-items:center;gap:10px}
+.station-departure-main{display:block;flex:1;min-width:0}
+.station-departure-chevron{font-size:1.35rem;color:#758194;transition:transform .15s}
+.station-departure-card.expanded .station-departure-chevron{transform:rotate(180deg)}
+.station-departure-expanded{border-top:1px solid #e5e9ee;margin-top:10px;padding-top:10px}
+.station-departure-expanded-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.station-departure-expanded-grid>div{display:flex;flex-direction:column;gap:2px;font-size:.78rem;min-width:0}
+.station-departure-expanded-grid b{color:#657184}
+.station-departure-expanded-grid span{overflow-wrap:anywhere}
+.station-departure-calls{margin:12px 0;font-size:.8rem}
+.station-departure-call{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:5px 0;border-bottom:1px solid #edf0f3}
+.station-train-location{margin-top:8px}
+.station-train-location-result{display:flex;flex-direction:column;gap:4px;padding:9px;margin-top:7px;border-radius:8px;background:#f1f4f7;font-size:.8rem}
+.station-location-warning{color:#9a2727;font-weight:800}
+@media(max-width:520px){.station-departures-form{grid-template-columns:1fr 1fr}.station-departures-form label{grid-column:1/-1}.station-departure-expanded-grid{grid-template-columns:1fr 1fr}.station-departure-call{grid-template-columns:1fr auto}.station-departure-call span:last-child{grid-column:1/-1}}
