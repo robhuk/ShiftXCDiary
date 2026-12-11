@@ -17,6 +17,13 @@
   if(n<30)return{text:`${n} min late`,cls:'late'};
   return{text:`Severely late · ${n} min`,cls:'severely-late'};
  };
+ const extractCrs=value=>{
+  const q=String(value||'').trim();
+  const bracket=q.match(/\\(([A-Za-z]{3})\\)\\s*$/);
+  if(bracket)return bracket[1].toUpperCase();
+  if(/^[A-Za-z]{3}$/.test(q))return q.toUpperCase();
+  return q;
+ };
  const say=(m,k='')=>{$('stationDeparturesStatus').textContent=m;$('stationDeparturesStatus').className=`station-departures-status ${k}`.trim()};
  const operatorName=r=>r.train?.operator?.name||r.train?.operator?.code||'Operator not supplied';
  const updateOperatorFilter=rows=>{
@@ -66,7 +73,7 @@
    <div><b>Formation</b><span>${r.coaches?`${esc(r.coaches)} coaches`:'Not supplied'}</span></div>
    ${r.formed_from?`<div><b>Formed from</b><span>${esc(r.formed_from.headcode)} from ${esc(r.formed_from.origin?.name||'')}</span></div>`:''}
    ${formation?`<div><b>Formation changes</b><span>${esc(formation)}</span></div>`:''}
-   <div><b>Delay reason</b><span>${esc(r.delay_reason||'No reason supplied')}</span></div>
+   ${((Number(r.departs?.delay_minutes)>0||r.departs?.estimate?.type==='delayed_no_estimate')&&String(r.delay_reason||'').trim())?`<div><b>Delay reason</b><span>${esc(r.delay_reason)}</span></div>`:''}
   </div>
   <div class="station-departure-calls"><strong>Calling points</strong>${cp||'<p class="muted">No calling-point information supplied.</p>'}</div>
   <div class="station-train-location-result" aria-live="polite"><span>📍 Checking latest train location…</span></div>`;
@@ -103,7 +110,7 @@
   }catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`;box.hidden=false}
  };
  const load=async(raw,displayName='')=>{
-  const query=String(raw||'').trim();
+  const query=extractCrs(raw);
   if(query.length<2){say('Enter a station name or CRS code.','error');return}
   if(busy)return;busy=true;lastQuery=query;
   $('stationDeparturesSearch').disabled=$('stationDeparturesRefresh').disabled=true;
@@ -128,6 +135,8 @@
   }catch(e){lastRows=[];render();say(e.message||'Unable to load departures. Check your connection and station name.','error')}
   finally{busy=false;$('stationDeparturesSearch').disabled=$('stationDeparturesRefresh').disabled=false}
  };
+ const quickOpen=$('quickStationDepartures');
+ if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
  $('stationDeparturesForm').addEventListener('submit',e=>{e.preventDefault();load($('stationDeparturesCrs').value)});
  $('stationDeparturesRefresh').addEventListener('click',()=>load(lastStation||lastQuery));
  $('stationDeparturesCrs').addEventListener('input',e=>{

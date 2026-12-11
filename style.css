@@ -2018,3 +2018,16 @@ dialog[open] select:focus{scroll-margin-block:100px}
 
 /* v1.3.505 — CrossCountry service-level dashboard removed */
 .network-running-page .network-xc-dashboard{display:none!important}
+
+/* v1.3.518 — quick station departures shortcut beside Save */
+.app-nav-departures{
+ width:46px;height:46px;padding:7px;display:flex;align-items:center;justify-content:center;
+ border:2px solid rgba(255,255,255,.92);border-radius:12px;background:#fff;color:#A50034;
+ box-shadow:0 3px 12px rgba(0,0,0,.38);cursor:pointer;touch-action:manipulation;
+}
+.app-nav-departures:active{transform:scale(.96)}
+.app-nav-departures:focus-visible{outline:3px solid #FFD45C;outline-offset:3px}
+.mini-departure-board{width:30px;height:27px;border:2px solid #A50034;border-radius:4px;background:#10254b;padding:4px 3px;display:flex;flex-direction:column;gap:3px}
+.mini-departure-board i{display:block;height:3px;border-radius:2px;background:#f6d65a;position:relative}
+.mini-departure-board i:nth-child(2){width:80%;background:#fff}
+.mini-departure-board i:nth-child(3){width:62%;background:#fff}
