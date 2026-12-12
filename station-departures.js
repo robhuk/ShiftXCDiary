@@ -19,13 +19,12 @@
  };
  const extractCrs=value=>{
   const q=String(value||'').trim();
-  const bracket=q.match(/\\(([A-Za-z]{3})\\)\\s*$/);
+  const bracket=q.match(/\(([A-Za-z]{3})\)\s*$/);
   if(bracket)return bracket[1].toUpperCase();
   if(/^[A-Za-z]{3}$/.test(q))return q.toUpperCase();
   return q;
  };
  const say=(m,k='')=>{$('stationDeparturesStatus').textContent=m;$('stationDeparturesStatus').className=`station-departures-status ${k}`.trim()};
- const nextStationState={runs:[],train:null};
  const render=()=>{
   const target=$('stationDeparturesResults'),filter=$('stationDeparturesOperator').value||'ALL';
   const list=lastRows.filter(r=>r.advertised!==false&&(filter==='ALL'||(r.train?.operator?.code||operatorName(r))===filter));
@@ -90,27 +89,56 @@
     output.innerHTML=`<strong>📍 ${esc(where)}</strong>${delay!==null&&delay!==undefined?`<span>Last reported ${delay>0?`${delay} minutes late`:delay<0?`${Math.abs(delay)} minutes early`:'on time'}.</span>`:''}${report?.off_route?'<span class="station-location-warning">⚠️ Reported off route.</span>':''}${progress.type==='unknown'?'<span class="station-location-warning">⚠️ No recent report; location may be out of date.</span>':''}`;
    }catch(err){output.textContent=err.message||'Unable to retrieve current location.'}
  };
+ let stationSearchSeq=0;
+ const normalStationName=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\b(station|railway station)\\b/g,'').replace(/[^a-z0-9]/g,'').trim();
  const fetchStationMatches=async q=>{
-  const res=await fetch(`${API}/stations?q=${encodeURIComponent(q)}`,{cache:'no-store',headers:{Accept:'application/json'}});
-  const body=await res.json();if(!res.ok)throw new Error(body.error?.message||'Station lookup failed.');
-  return (body.data?.matches||body.matches||[]).filter(x=>x.type==='station'&&/^[A-Z]{3}$/i.test(String(x.crs||'')));
+  const query=String(q||'').trim();
+  const crsMatch=query.match(/\\b([A-Za-z]{3})\\b/);
+  const directCrs=query.match(/^\\s*([A-Za-z]{3})\\s*$/);
+  if(directCrs)return [{name:directCrs[1].toUpperCase(),crs:directCrs[1].toUpperCase(),type:'station'}];
+  const terms=[query];
+  if(crsMatch&&query.length>3)terms.push(crsMatch[1]);
+  const collected=[];
+  for(const term of terms){
+   const res=await fetch(`${API}/stations?q=${encodeURIComponent(term)}`,{cache:'no-store',headers:{Accept:'application/json'}});
+   const body=await res.json();
+   if(!res.ok)throw new Error(body.error?.message||'Station lookup failed.');
+   const matches=body.data?.matches||body.data?.stations||body.matches||body.stations||[];
+   if(Array.isArray(matches))collected.push(...matches);
+  }
+  const unique=new Map();
+  collected.filter(x=>x&&(!x.type||x.type==='station')&&/^[A-Z]{3}$/i.test(String(x.crs||x.code||''))).forEach(x=>{
+   const crs=String(x.crs||x.code).toUpperCase(),name=String(x.name||x.station_name||'').trim();
+   if(name)unique.set(crs,{...x,name,crs,type:'station'});
+  });
+  const all=[...unique.values()],needle=normalStationName(query.replace(/\\b[A-Za-z]{3}\\b/g,''));
+  const ranked=all.sort((a,b)=>{
+   const an=normalStationName(a.name),bn=normalStationName(b.name);
+   const score=x=>x===needle?0:x.startsWith(needle)?1:x.includes(needle)?2:3;
+   return score(an)-score(bn)||a.name.localeCompare(b.name);
+  });
+  return ranked;
  };
  const showStationMatches=(matches)=>{
   const box=$('stationDeparturesStationMatches');
   stationMatches=matches;
-  box.innerHTML=stationMatches.length?stationMatches.slice(0,8).map((s,i)=>`<button type="button" class="station-departures-match" data-match-index="${i}"><b>${esc(s.name)}</b><span>${esc(s.crs)}</span></button>`).join(''):'<p class="muted">No station matches found.</p>';
+  box.innerHTML=stationMatches.length?stationMatches.slice(0,8).map((s,i)=>`<button type="button" class="station-departures-match" data-match-index="${i}"><b>${esc(s.name)}</b><span>${esc(s.crs)}</span></button>`).join(''):'<p class="muted">No station matches found. Try the full station name or its three-letter CRS code.</p>';
   box.hidden=false;
-  box.querySelectorAll('[data-match-index]').forEach(b=>b.addEventListener('click',()=>{const s=stationMatches[Number(b.dataset.matchIndex)];selectedStation=s;$('stationDeparturesCrs').value=s.crs.toUpperCase();box.hidden=true;load(s.crs,s.name)}));
+  box.querySelectorAll('[data-match-index]').forEach(b=>b.addEventListener('click',()=>{const s=stationMatches[Number(b.dataset.matchIndex)];if(!s)return;selectedStation=s;$('stationDeparturesCrs').value=s.crs;box.hidden=true;load(s.crs,s.name)}));
  };
  const searchStations=async q=>{
-  const box=$('stationDeparturesStationMatches');q=q.trim();
+  const box=$('stationDeparturesStationMatches');q=String(q||'').trim();
+  const seq=++stationSearchSeq;
   if(q.length<2){box.hidden=true;return}
-  try{showStationMatches(await fetchStationMatches(q))}
-  catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`;box.hidden=false}
+  try{
+   const matches=await fetchStationMatches(q);
+   if(seq!==stationSearchSeq)return;
+   showStationMatches(matches);
+  }catch(e){if(seq!==stationSearchSeq)return;box.innerHTML=`<p class="muted">${esc(e.message||'Station lookup failed.')}</p>`;box.hidden=false}
  };
  const load=async(raw,displayName='')=>{
-  const query=extractCrs(raw).toUpperCase();
-  if(!/^[A-Z]{3}$/.test(query)){say('Enter a three-letter CRS code or choose a station from the lookup results.','error');return}
+  const entered=String(raw||'').trim(),query=extractCrs(entered).toUpperCase();
+  if(!/^[A-Z]{3}$/.test(query)){say('Choose a station from the lookup results, or enter its three-letter CRS code.','error');return}
   if(busy)return;busy=true;lastQuery=query;
   $('stationDeparturesRefresh').disabled=true;
   $('stationDeparturesResults').innerHTML='';$('stationDeparturesUpdated').textContent='';
@@ -135,13 +163,18 @@
   finally{busy=false;$('stationDeparturesRefresh').disabled=false}
  };
  const quickOpen=$('quickStationDepartures');
- if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus();refreshWorkedTrainSelector()});
- $('nextStationLoad').addEventListener('click',loadNextStation);
+ if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
  $('stationDeparturesCrs').addEventListener('input',e=>{
   clearTimeout(searchTimer);const q=e.target.value;
-  searchTimer=setTimeout(()=>searchStations(q),280);
+  selectedStation=null;lastQuery='';
+  searchTimer=setTimeout(()=>{
+   const direct=String(q||'').trim().match(/^([A-Za-z]{3})$/);
+   if(direct){const code=direct[1].toUpperCase();load(code,code);return}
+   searchStations(q);
+  },280);
  });
  $('stationDeparturesOperator').addEventListener('change',render);
- $('stationDeparturesClose').addEventListener('click',()=>dialog.close());
+ $('stationDeparturesClose')?.addEventListener('click',()=>{if(dialog.open)dialog.close()});
+ dialog.addEventListener('cancel',()=>{clearTimeout(searchTimer);stationSearchSeq++});
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 })();
