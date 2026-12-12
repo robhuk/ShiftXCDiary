@@ -515,9 +515,9 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
 <div class="train-worked-route">
  <span class="train-worked-route-title">Optional · Where are you working this train?</span>
  <div class="train-worked-route-fields">
-  <label>FROM (CRS)<input id="trainWorkedFromCrs" type="text" maxlength="3" placeholder="NCL" autocapitalize="characters" autocomplete="off"></label>
+  <label>FROM (CRS)<input id="trainWorkedFromCrs" type="text" list="workedStationCrsOptions" maxlength="3" placeholder="NCL" autocapitalize="characters" autocomplete="off"></label>
   <span class="train-worked-route-to">to</span>
-  <label>TO (CRS)<input id="trainWorkedToCrs" type="text" maxlength="3" placeholder="BHM" autocapitalize="characters" autocomplete="off"></label>
+  <label>TO (CRS)<input id="trainWorkedToCrs" type="text" list="workedStationCrsOptions" maxlength="3" placeholder="BHM" autocapitalize="characters" autocomplete="off"></label>
  </div>
  <small class="muted">Enter the three-letter station codes, for example NCL to BHM. These details will be used in incident reports.</small>
 </div><div id="unitFields"><label>Unit number<input id="unitNumber" inputmode="none" maxlength="20" placeholder="Tap to enter unit number" autocomplete="off" readonly required></label><label>Second unit number (optional)<input id="unitNumber2" inputmode="none" maxlength="20" placeholder="Tap to enter second unit number" autocomplete="off" readonly></label></div><div id="routeFields" class="hidden"><label>FROM<input id="trainRouteFrom" type="text" placeholder="Starting location"></label><label>TO<input id="trainRouteTo" type="text" placeholder="Destination"></label></div><div class="dialogactions"><button type="button" id="trainCancel" class="secondary">Cancel</button><button id="trainSubmit" value="default" class="primary" type="submit">Add train</button></div></form></dialog>

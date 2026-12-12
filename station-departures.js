@@ -19,7 +19,7 @@
  };
  const extractCrs=value=>{
   const q=String(value||'').trim();
-  const bracket=q.match(/\\(([A-Za-z]{3})\\)\\s*$/);
+  const bracket=q.match(/\(([A-Za-z]{3})\)\s*$/);
   if(bracket)return bracket[1].toUpperCase();
   if(/^[A-Za-z]{3}$/.test(q))return q.toUpperCase();
   return q;
@@ -40,37 +40,37 @@
   else nextStatus('Select the train you want to follow, then tap Find next station.');
   return trains;
  };
- const callStation=call=>{
-  const candidates=[call?.station,call?.location,call?.stop?.station,call?.calling_point,call?.callingPoint,call?.destination,call?.stop,call];
-  for(const item of candidates){if(!item)continue;const crs=String(item.crs||item.CRS||item.code||item.station_code||item.crs_code||'').toUpperCase();const name=item.name||item.station_name||item.description||'';if(/^[A-Z]{3}$/.test(crs)||name)return {crs:crs||window.stationCrsFromName?.(name)||'',name};}
-  return {};
- };
- const callTime=call=>call?.time?.scheduled||call?.scheduled||call?.scheduled_time||call?.arrival?.scheduled||call?.departure?.scheduled||call?.std||call?.sta||call?.departure_time||call?.arrival_time||'';
- const scheduledMillis=value=>{
-  if(!value)return NaN;
-  const raw=String(value).trim();
-  const full=Date.parse(raw);if(Number.isFinite(full))return full;
-  const match=raw.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);if(!match)return NaN;
-  const now=new Date(),d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),Number(match[1]),Number(match[2]),Number(match[3]||0));
-  if(d.getTime()<Date.now()-6*60*60*1000)d.setDate(d.getDate()+1);
-  return d.getTime();
- };
- const findNextCall=run=>{
-  const calls=run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.schedule?.calling_points||run?.train?.calling_points||[];
+ const callStation=call=>call?.station||call?.location||call?.stop?.station||call?.calling_point||{};
+ const callTime=call=>call?.time?.scheduled||call?.time?.departure?.scheduled||call?.time?.arrival?.scheduled||call?.departs?.scheduled||call?.departure?.scheduled||call?.arrival?.scheduled||call?.scheduled||call?.scheduled_time||'';
+ const findNextCall=(run,callsOverride=[])=>{
+  const calls=Array.isArray(callsOverride)&&callsOverride.length?callsOverride:(run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.schedule?.calling_points||[]);
   if(!Array.isArray(calls)||!calls.length)return null;
-  const progress=run?.progress||{},report=progress.last_report||{},current=String(report.location?.crs||report.location?.code||'').toUpperCase(),origin=String(run?.origin?.crs||'').toUpperCase();
-  const normal=calls.map((call,index)=>({call,index,station:callStation(call),time:scheduledMillis(callTime(call))})).filter(x=>/^[A-Z]{3}$/.test(x.station.crs));
-  if(!normal.length)return null;
-  if(current){
-   const at=normal.findIndex(x=>x.station.crs===current);
-   if(at>=0)return normal.slice(at+1).sort((a,b)=>a.index-b.index)[0]?.call||null;
-  }
-  // Some Traini responses provide only the remaining calls, so use the first
-  // future scheduled call rather than requiring the current location in the list.
-  const future=normal.filter(x=>x.station.crs!==origin&&Number.isFinite(x.time)&&x.time>Date.now()-60000).sort((a,b)=>a.time-b.time||a.index-b.index);
-  if(future.length)return future[0].call;
-  // Last-resort for incomplete schedules: the first call after the service origin.
-  return normal.find(x=>x.station.crs!==origin)?.call||null;
+  const progress=run?.progress||{},report=progress.last_report||{},reported=report.location||progress.location||{};
+  const current=String(reported.crs||reported.station?.crs||'').toUpperCase();
+  const origin=String(run?.origin?.crs||'').toUpperCase();
+  let index=-1;
+  if(current)index=calls.findIndex(c=>String(callStation(c)?.crs||'').toUpperCase()===current);
+  if(index>=0)return calls.slice(index+1).find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
+  // If the last report is between booked stops, use the first future scheduled call.
+  const now=Date.now();
+  const future=calls.map((call,i)=>({call,i,at:new Date(callTime(call)).getTime()})).filter(x=>Number.isFinite(x.at)&&x.at>now&&String(callStation(x.call)?.crs||'').toUpperCase()!==origin).sort((a,b)=>a.at-b.at);
+  if(future.length)return future.find(x=>/^[A-Z]{3}$/i.test(String(callStation(x.call)?.crs||'')))?.call||null;
+  // Before the service starts, choose the first calling point after its origin.
+  const originIndex=calls.findIndex(c=>String(callStation(c)?.crs||'').toUpperCase()===origin);
+  if(originIndex>=0)return calls.slice(originIndex+1).find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
+  return null;
+ };
+ const fetchRunCallingPoints=async run=>{
+  const origin=String(run?.origin?.crs||'').toUpperCase();if(!/^[A-Z]{3}$/.test(origin))return [];
+  const params=new URLSearchParams({from_time:'00:00',to_time:'23:59',limit:'100'});
+  const response=await fetch(`${API}/departures/${encodeURIComponent(origin)}?${params}`,{cache:'no-store',headers:{Accept:'application/json'}});
+  if(!response.ok)return [];
+  const body=await response.json();if(body.type!=='ok'||!Array.isArray(body.data))return [];
+  const train=run.train||{};
+  const match=body.data.find(item=>train.id&&item.train?.id===train.id)
+    ||body.data.find(item=>train.uid&&item.train?.uid===train.uid)
+    ||body.data.find(item=>String(item.train?.headcode||'').toUpperCase()===String(train.headcode||'').toUpperCase()&&String(item.origin?.crs||'').toUpperCase()===origin&&String(item.destination?.crs||'').toUpperCase()===String(run.destination?.crs||'').toUpperCase());
+  return Array.isArray(match?.calling_points)?match.calling_points:[];
  };
  const loadNextStation=async()=>{
   const trains=workedTrainOptions();if(!trains.length)return;
@@ -101,7 +101,9 @@
     nextStatus(`Several services match ${headcode}. Select the correct service, then tap Find next station again.`,'warning');
     return;
    }
-   const call=findNextCall(run);
+   let calls=Array.isArray(run.calling_points)?run.calling_points:[];
+   if(!calls.length)calls=await fetchRunCallingPoints(run);
+   const call=findNextCall(run,calls);
    if(!call){nextStatus(`${headcode}: next calling station could not be established from the live calling points. Your current departures search has been left unchanged.`,'warning');return}
    const station=callStation(call),crs=String(station.crs||'').toUpperCase();
    if(!/^[A-Z]{3}$/.test(crs)){nextStatus(`${headcode}: the next calling station did not include a valid CRS code. Current departures left unchanged.`,'warning');return}
