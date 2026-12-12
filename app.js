@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.536', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.537', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -32,7 +32,7 @@ const stationDirectoryReady=Promise.resolve(stationNameByCrs);
 const stationLabelFromCrs=code=>{const crs=String(code||'').toUpperCase();return crs?`${stationNameByCrs[crs]||crs} [${crs}]`:''};
 const stationCrsFromName=name=>{const target=String(name||'').trim().toLowerCase();const row=Object.entries(stationNameByCrs).find(([,value])=>value.trim().toLowerCase()===target);return row?.[0]||''};window.stationCrsFromName=stationCrsFromName;
 const resolveStationCrs=value=>{const raw=String(value||'').trim().toUpperCase();if(/^[A-Z]{3}$/.test(raw)&&stationNameByCrs[raw])return raw;const name=String(value||'').trim().toLowerCase();const row=Object.entries(stationNameByCrs).find(([,v])=>v.trim().toLowerCase()===name);return row?.[0]||''};
-const trainCrsRoute=t=>{const from=String(t?.workFromCrs||'').trim().toUpperCase(),to=String(t?.workToCrs||'').trim().toUpperCase();return /^[A-Z]{3}$/.test(from)&&stationNameByCrs[from]&&/^[A-Z]{3}$/.test(to)&&stationNameByCrs[to]?`${from} → ${to}`:''};
+const trainCrsRoute=t=>{const from=String(t?.workFromCrs||'').trim().toUpperCase(),to=String(t?.workToCrs||'').trim().toUpperCase();return /^[A-Z]{3}$/.test(from)&&stationNameByCrs[from]&&/^[A-Z]{3}$/.test(to)&&stationNameByCrs[to]?`${from} to ${to}`:''};
 
 
 const TRACKED_SERVICES_KEY='uk.co.crosscountry.shiftapp.trackedServices.v1';
