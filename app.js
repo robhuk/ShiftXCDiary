@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.547', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.548', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -102,10 +102,21 @@ const LOCAL_BACKUP_DB='xc-shiftapp-local-backups';
 const LOCAL_BACKUP_STORE='handles';
 const LOCAL_BACKUP_HANDLE_KEY='backup-directory';
 let localBackupDirectory=null, localBackupBusy=false;
+function setFilePermissionIndicator(granted){
+  const button=$('appFilePermission'),dot=$('appFilePermissionDot');
+  if(dot)dot.textContent=granted?'🟢':'🔴';
+  if(button){const label=granted?'File access granted. App can write backup files. Tap to save backups now':'File access not granted. Tap to grant backup file access';button.setAttribute('aria-label',label);button.title=label;button.dataset.granted=granted?'true':'false'}
+}
+async function refreshFilePermissionIndicator(){
+  let granted=false;
+  try{granted=!!(localBackupDirectory&&await localBackupDirectory.queryPermission({mode:'readwrite'})==='granted')}catch{}
+  setFilePermissionIndicator(granted);return granted;
+}
 function backupStatus(message,badge='Local files'){
   const status=$('localBackupStatus'),tag=$('localBackupBadge');
   if(status)status.textContent=message;
   if(tag)tag.textContent=badge;
+  refreshFilePermissionIndicator();
 }
 function openBackupHandleDB(){
   return new Promise((resolve,reject)=>{
@@ -397,7 +408,9 @@ $('historicShiftPopupDone')?.addEventListener('click',()=>$('historicShiftDialog
 $('historicShiftSave')?.addEventListener('click',()=>{const rows=[...$('historicShiftRows').querySelectorAll('tr')],entries=rows.map((row,index)=>({row,index,date:row.querySelector('.historic-shift-date').value,jobNumber:row.querySelector('.historic-shift-number').value.trim(),bookOn:row.querySelector('.historic-shift-book-on').value,bookOff:row.querySelector('.historic-shift-book-off').value})).filter(x=>x.date||x.jobNumber||x.bookOn||x.bookOff);if(!entries.length){$('historicShiftStatus').textContent='Enter at least one previous shift first.';return}const invalid=entries.find(x=>!x.date||!x.jobNumber||!x.bookOn||!x.bookOff);if(invalid){$('historicShiftStatus').textContent=`Complete all four fields in row ${invalid.index+1} before saving.`;return}const badTime=entries.find(x=>x.bookOn===x.bookOff);if(badTime){$('historicShiftStatus').textContent=`Book on and book off must be different in row ${badTime.index+1}.`;return}const old=state.archivedShifts.slice(),created=entries.map(x=>archiveRecord({appId:APP_ID,version:VERSION,commissionRates:getCommissionRates(),payRates:getPayRates(),spareTermLength:getSpareTermLength(),shift:{date:x.date,jobNumber:x.jobNumber,bookOn:x.bookOn,bookOff:x.bookOff,originalShiftHours:null,notes:'additional historic shift entered. Shift time includes any logged overtime or delay.'},trains:[],entries:[],diversionRoutes:state.diversionRoutes},'additional-historic-shift'));state.archivedShifts.push(...created);if(!persist(true)){state.archivedShifts=old;$('historicShiftStatus').textContent='Could not save these shifts. Your existing records have been preserved; check device storage and try again.';return}const firstDate=entries.map(x=>x.date).sort()[0];selectedArchiveDate=firstDate;const [year,month]=firstDate.split('-').map(Number);archiveCalendarMonth=new Date(year,month-1,1);renderArchivedShifts();$('historicShiftStatus').textContent=`${created.length} additional historic ${created.length===1?'shift':'shifts'} saved and added to the archive calendar.`;$('historicShiftRows').innerHTML='';addHistoricShiftRow();status(`${created.length} additional historic ${created.length===1?'shift':'shifts'} saved.`)});
 $('savePayRates').addEventListener('click',()=>{const weekday=Number($('settingsWeekdayRate').value),sunday=Number($('settingsSundayRate').value),spareLength=$('settingsSpareTermLength').value;if(!Number.isFinite(weekday)||weekday<0||!Number.isFinite(sunday)||sunday<0||!/^([01]\d|2[0-3]):[0-5]\d$/.test(spareLength)){$('payRatesStatus').textContent='Enter valid hourly rates and an average spare length in HH:MM format.';return}localStorage.setItem(PAY_RATE_KEY,JSON.stringify({weekday,sunday}));localStorage.setItem(SPARE_TERM_LENGTH_KEY,spareLength);$('payRatesStatus').textContent=`Saved: £${weekday.toFixed(2)}/hour Monday–Saturday, £${sunday.toFixed(2)}/hour Sunday and ${spareLength} average A/R (spare) / Safety Brief length.`;updateShiftLength();persist(true);status('Hourly pay rates updated in App Settings.')});
 $('saveCommissionSettings').addEventListener('click',()=>{const per=Number($('settingsCommissionPerScan').value),pct=Number($('settingsCommissionSalesRate').value);if(!Number.isFinite(per)||per<0||!Number.isFinite(pct)||pct<0){$('commissionSettingsStatus').textContent='Enter valid non-negative commission rates.';return}localStorage.setItem(COMMISSION_RATE_KEY,JSON.stringify({perScan:per,salesPercent:pct}));renderCommissionSettings();$('commissionSettingsStatus').textContent='Commission rates saved on this device.';persist(true);status('Commission rates updated in App Settings.')});
+setFilePermissionIndicator(false);
 $('localBackupChoose').addEventListener('click',chooseLocalBackupFolder);
+$('appFilePermission')?.addEventListener('click',()=>{if(localBackupDirectory)reconnectLocalBackupFolder();else chooseLocalBackupFolder()});
 $('localBackupNow').addEventListener('click',writeArchiveFiles);
 $('localBackupReconnect')?.addEventListener('click',reconnectLocalBackupFolder);
 $('localBackupExport').addEventListener('click',exportLocalBackupFiles);

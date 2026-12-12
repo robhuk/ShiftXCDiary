@@ -12,11 +12,12 @@ document.addEventListener('gesturestart', function(e){e.preventDefault();}, {pas
 document.addEventListener('gesturechange', function(e){e.preventDefault();}, {passive:false});
 document.addEventListener('gestureend', function(e){e.preventDefault();}, {passive:false});
 </script>
-  <link rel="stylesheet" href="./station-departures.css?v=1.3.546">\n</head>
+  <link rel="stylesheet" href="./station-departures.css?v=1.3.548">\n</head>
 <body>
 
 <header class="staff-banner" aria-label="Staff Shift App railway banner"><img src="staff-shift-banner.jpg" alt="" fetchpriority="high"></header>
 <div class="app-nav-overlay" id="appNavOverlay">
+  <button type="button" class="app-nav-permission" id="appFilePermission" aria-label="File access not granted. Tap to grant backup file access" title="File access permission"><span class="app-nav-lock">🔏</span><span class="app-nav-permission-dot" id="appFilePermissionDot" aria-hidden="true">🔴</span></button>
   <button type="button" class="app-nav-save" id="appNavSave" aria-label="Save shift" title="Save shift">💾</button>
   <button type="button" class="app-nav-departures" id="quickStationDepartures" aria-label="Quick station departures" title="Station departures">
    <span class="mini-departure-board" aria-hidden="true"><b>DEP</b><i></i><i></i></span>

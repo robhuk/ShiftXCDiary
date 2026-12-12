@@ -559,7 +559,7 @@ footer{color:#D7E5FF}
 .historic-shift-remove{width:30px;height:30px;border:0;border-radius:7px;background:#f8e8ec;color:#a50034;font-size:20px;line-height:1}
 .historic-shift-actions{grid-template-columns:1fr 1.4fr}
 .calendar-shift-item{display:block;margin-top:1px}.calendar-shift-times{display:block;font-size:.88em;font-weight:500;opacity:.9;white-space:nowrap}
-.calendar-late-bookoff{display:block;font-size:7px;font-weight:700;line-height:1.05;letter-spacing:-.25px;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#8a4b00}
+.calendar-late-bookoff{display:block;font-size:7px;font-weight:700;line-height:1.05;letter-spacing:-.25px;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#fff}
 @media(max-width:480px){.historic-shift-actions{grid-template-columns:1fr}.historic-shift-table{min-width:560px}}
 
 /* Dedicated previous / missing shift entry popup */
@@ -1039,6 +1039,16 @@ html.map-fullscreen-active,body.map-fullscreen-active{overflow:hidden!important;
  display:flex;flex-direction:row;align-items:center;gap:8px;
  isolation:isolate;
 }
+/* Persistent backup-file permission indicator */
+.app-nav-permission{
+ width:52px;height:46px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:2px;
+ border:2px solid rgba(255,255,255,.92);border-radius:12px;background:#061B50;color:#fff;
+ box-shadow:0 3px 12px rgba(0,0,0,.38);cursor:pointer;touch-action:manipulation;font-size:20px;line-height:1;
+}
+.app-nav-lock{font-size:21px;line-height:1}
+.app-nav-permission-dot{font-size:13px;line-height:1;align-self:flex-end;margin-bottom:7px}
+.app-nav-permission:active{transform:scale(.96)}
+.app-nav-permission:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .app-nav-save{
  width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;
  border:2px solid rgba(255,255,255,.92);border-radius:12px;
