@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.529', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.530', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -26,7 +26,7 @@ function getAnnualBasicSalary(){const value=Number(localStorage.getItem(ANNUAL_B
 function getPayRates(){try{return {...DEFAULT_PAY_RATES,...JSON.parse(localStorage.getItem(PAY_RATE_KEY)||'{}')}}catch{return {...DEFAULT_PAY_RATES}}}
 function getCommissionRates(){try{return {...DEFAULT_COMMISSION_RATES,...JSON.parse(localStorage.getItem(COMMISSION_RATE_KEY)||'{}')}}catch{return {...DEFAULT_COMMISSION_RATES}}}
 const DEFAULT_DIVERSION_ROUTES=['Adwick','Barnsley','Beighton','Erewash','Lichfield (Cross City)','Newcastle HLB','Newcastle Forth Banks','Newcastle Bridges Loop','Rotherham','S&K (Swinton & Knottingley)','Whitacre / Coleshill PW / Kingsbury Slow'];
-const state={trains:[],entries:[],diversionRoutes:[...DEFAULT_DIVERSION_ROUTES],archivedShifts:[],deletedArchiveIds:[]};
+const state={trains:[],entries:[],diversionRoutes:[...DEFAULT_DIVERSION_ROUTES],archivedShifts:[],deletedArchiveIds:[]};window.getWorkedTrainsForDepartures=()=>({trains:Array.isArray(state.trains)?JSON.parse(JSON.stringify(state.trains)):[],date:$('shiftDate')?.value||''});
 let stationNameByCrs={};
 const stationDirectoryReady=fetch('./stations.json').then(r=>r.ok?r.json():[]).then(rows=>{stationNameByCrs=Object.fromEntries((Array.isArray(rows)?rows:[]).map(x=>[String(x.code||'').toUpperCase(),String(x.name||'')]).filter(x=>x[0]&&x[1]));return stationNameByCrs}).catch(()=>stationNameByCrs);
 const stationLabelFromCrs=code=>{const crs=String(code||'').toUpperCase();return crs?`${stationNameByCrs[crs]||crs} [${crs}]`:''};
@@ -2081,6 +2081,6 @@ renderShiftDetailsSummary();
    const trigger=e.target.closest?.('dialog button,dialog [role="button"]');
    if(trigger&&trigger.closest('dialog[open]'))setTimeout(()=>{const d=trigger.closest('dialog');if(d){const r=trigger.getBoundingClientRect();if(r.bottom>(window.visualViewport?.height||innerHeight)-16)d.scrollBy({top:r.bottom-(window.visualViewport?.height||innerHeight)+24,behavior:'smooth'});}},60);
  },true);
- window.getWorkedTrainsForDepartures=()=>({trains:JSON.parse(JSON.stringify(state.trains||[])),date:$('shiftDate')?.value||''});
+ window.dispatchEvent(new CustomEvent('xc:worked-trains-ready'));
  updateViewport();
 })();

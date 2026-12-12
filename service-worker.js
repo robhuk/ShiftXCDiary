@@ -1,12 +1,12 @@
-const BUILD='1.3.529';
-const CACHE='xc-shiftapp-cache-v1.3.529-auto-train-location-menu-bottom-actions';
+const BUILD='1.3.530';
+const CACHE='xc-shiftapp-cache-v1.3.530-auto-train-location-menu-bottom-actions';
 const ASSETS=[
- './?v=1.3.529','./network-running.js?v=1.3.529','./tir-builder.html?v=1.3.529','./railway-incident-statement-builder.html?v=1.3.529','./voyager-capacity-reminder.html?v=1.3.529','./index.html?v=1.3.529','./customer-service-issues.html?v=1.3.529',
- './style.css?v=1.3.529','./app.js?v=1.3.529','./headcode-connection-checker.js?v=1.3.529','./useful-links.js?v=1.3.529',
- './trains-near-me.js?v=1.3.529','./nav-inline.js?v=1.3.529','./around-me.js?v=1.3.529',
- './station-lookup.js?v=1.3.529','./station-inputs.js?v=1.3.529',
- './crossings.json?v=1.3.529','./stations.json?v=1.3.529','./manifest.json?v=1.3.529',
- './app-identity.json?v=1.3.529','./worked-train-detail-popup.js?v=1.3.529','./worked-train-detail-popup-seed.json?v=1.3.529','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.530','./network-running.js?v=1.3.530','./tir-builder.html?v=1.3.530','./railway-incident-statement-builder.html?v=1.3.530','./voyager-capacity-reminder.html?v=1.3.530','./index.html?v=1.3.530','./customer-service-issues.html?v=1.3.530',
+ './style.css?v=1.3.530','./app.js?v=1.3.530','./headcode-connection-checker.js?v=1.3.530','./useful-links.js?v=1.3.530',
+ './trains-near-me.js?v=1.3.530','./nav-inline.js?v=1.3.530','./around-me.js?v=1.3.530',
+ './station-lookup.js?v=1.3.530','./station-inputs.js?v=1.3.530',
+ './crossings.json?v=1.3.530','./stations.json?v=1.3.530','./manifest.json?v=1.3.530',
+ './app-identity.json?v=1.3.530','./worked-train-detail-popup.js?v=1.3.530','./worked-train-detail-popup-seed.json?v=1.3.530','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.529'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.530'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

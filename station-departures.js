@@ -28,13 +28,14 @@
  const nextStationState={runs:[],train:null};
  const nextStatus=(message,kind='')=>{const el=$('nextStationStatus');el.textContent=message;el.className=`muted ${kind}`.trim()};
  const workedTrainOptions=()=>{
-  const data=window.getWorkedTrainsForDepartures?.(),trains=(data?.trains||[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').trim().toUpperCase()));
-  const select=$('nextStationTrain'),wrap=$('nextStationTrainWrap');
-  select.innerHTML=trains.map((t,i)=>`<option value="${i}">${esc(t.headcode)} · ${esc(t.from||'Working')}</option>`).join('');
-  wrap.hidden=trains.length===0;
-  if(!trains.length){nextStatus('No valid headcodes found in Trains Worked. Add a train with a valid headcode (for example 1V50), then reopen this section.','error');return []}
+  const data=window.getWorkedTrainsForDepartures?.(),select=$('nextStationTrain'),wrap=$('nextStationTrainWrap');
+  if(!data){select.innerHTML='<option value="">Train list is not ready — reopen this section</option>';select.disabled=true;wrap.hidden=false;nextStatus('Waiting for Trains Worked to finish loading.','warning');return []}
+  const trains=(Array.isArray(data.trains)?data.trains:[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').trim().toUpperCase()));
+  select.innerHTML=trains.length?trains.map((t,i)=>`<option value="${i}">${esc(String(t.headcode||'').trim().toUpperCase())} · ${esc(t.workFromCrs&&t.workToCrs?`${t.workFromCrs} to ${t.workToCrs}`:t.from||'Working')}</option>`).join(''):'<option value="">No trains entered on this shift</option>';
+  wrap.hidden=false;
+  if(!trains.length){select.disabled=true;nextStatus('No valid headcodes found in Trains Worked for this shift. Add a train first, then reopen this section.','error');return []}
   select.disabled=false;
-  if(!select.value)select.value='0';
+  select.value='0';
   if(trains.length===1)nextStatus(`${trains[0].headcode} is ready to follow. Tap Find next station.`);
   else nextStatus('Select the train you want to follow, then tap Find next station.');
   return trains;
@@ -215,19 +216,13 @@
  const refreshWorkedTrainSelector=()=>{
   const panel=$('nextStationDepartures');
   if(!panel?.open)return;
-  const trains=workedTrainOptions();
-  if(!trains.length){
-   // app.js may still be restoring the shift state; retry briefly rather than
-   // leaving the native select stuck on its placeholder.
-   let attempts=0;
-   const retry=()=>{if(!panel.open||attempts++>=10)return;const current=workedTrainOptions();if(!current.length)setTimeout(retry,250)};
-   setTimeout(retry,100);
-  }
+  workedTrainOptions();
  };
  $('nextStationDepartures')?.addEventListener('toggle',refreshWorkedTrainSelector);
  $('nextStationDepartures summary')?.addEventListener('click',()=>setTimeout(refreshWorkedTrainSelector,0));
+ window.addEventListener('xc:worked-trains-ready',refreshWorkedTrainSelector);
  dialog.addEventListener('close',()=>{const panel=$('nextStationDepartures');if(panel)panel.open=false});
-
+ dialog.addEventListener('toggle',()=>setTimeout(refreshWorkedTrainSelector,0));
  $('nextStationTrain').addEventListener('change',()=>{const w=$('nextStationRunWrap');if(w)w.remove();nextStatus('Train selected. Tap Find next station to update.');});
  $('stationDeparturesForm').addEventListener('submit',async e=>{
   e.preventDefault();
