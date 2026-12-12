@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.521', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.522', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -2075,5 +2075,6 @@ renderShiftDetailsSummary();
    const trigger=e.target.closest?.('dialog button,dialog [role="button"]');
    if(trigger&&trigger.closest('dialog[open]'))setTimeout(()=>{const d=trigger.closest('dialog');if(d){const r=trigger.getBoundingClientRect();if(r.bottom>(window.visualViewport?.height||innerHeight)-16)d.scrollBy({top:r.bottom-(window.visualViewport?.height||innerHeight)+24,behavior:'smooth'});}},60);
  },true);
+ window.getWorkedTrainsForDepartures=()=>({trains:JSON.parse(JSON.stringify(state.trains||[])),date:$('shiftDate')?.value||''});
  updateViewport();
 })();

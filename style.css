@@ -2048,3 +2048,12 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .mini-departure-board i:nth-child(2){width:78%!important}
 .mini-departure-board i:nth-child(3){width:56%!important}
 @media(max-width:430px){.formation-change-options{grid-template-columns:1fr}}
+
+/* v1.3.522 — next calling station from Trains Worked */
+.next-station-departures{margin:16px 0 18px;padding:14px;border:1px solid #cbd6e8;border-left:5px solid #A50034;border-radius:13px;background:#f5f8ff}
+.next-station-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.next-station-heading strong{color:#102654;font-size:15px}
+.next-station-heading button{min-height:42px}
+#nextStationTrainWrap,#nextStationRunWrap{display:block;margin:9px 0;font-weight:650}
+#nextStationTrain,#nextStationRun{display:block;width:100%;margin-top:5px;min-height:44px}
+#nextStationStatus{margin:8px 0 0;line-height:1.4}

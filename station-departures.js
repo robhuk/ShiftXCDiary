@@ -25,6 +25,70 @@
   return q;
  };
  const say=(m,k='')=>{$('stationDeparturesStatus').textContent=m;$('stationDeparturesStatus').className=`station-departures-status ${k}`.trim()};
+ const nextStationState={runs:[],train:null};
+ const nextStatus=(message,kind='')=>{const el=$('nextStationStatus');el.textContent=message;el.className=`muted ${kind}`.trim()};
+ const workedTrainOptions=()=>{
+  const data=window.getWorkedTrainsForDepartures?.(),trains=(data?.trains||[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').toUpperCase()));
+  const select=$('nextStationTrain'),wrap=$('nextStationTrainWrap');
+  select.innerHTML=trains.map((t,i)=>`<option value="${i}">${esc(t.headcode)} · ${esc(t.from||'Working')}</option>`).join('');
+  wrap.hidden=trains.length<2;
+  if(!trains.length){nextStatus('No valid headcodes found in Trains Worked. Add a train first.','error');return []}
+  return trains;
+ };
+ const callStation=call=>call?.station||call?.location||call?.stop?.station||call?.calling_point||{};
+ const callTime=call=>call?.time?.scheduled||call?.scheduled||call?.scheduled_time||call?.arrival?.scheduled||call?.departure?.scheduled||'';
+ const findNextCall=(run)=>{
+  const calls=run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.schedule?.calling_points||[];
+  if(!Array.isArray(calls)||!calls.length)return null;
+  const progress=run?.progress||{},report=progress.last_report||{},current=String(report.location?.crs||'').toUpperCase();
+  const origin=String(run?.origin?.crs||'').toUpperCase();
+  let index=-1;
+  if(current)index=calls.findIndex(c=>String(callStation(c)?.crs||'').toUpperCase()===current);
+  if(index>=0)return calls.slice(index+1).find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
+  const now=Date.now();
+  const future=calls.filter(c=>{const tm=callTime(c);return tm&&new Date(tm).getTime()>now&&String(callStation(c)?.crs||'').toUpperCase()!==origin});
+  return future.find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
+ };
+ const loadNextStation=async()=>{
+  const trains=workedTrainOptions();if(!trains.length)return;
+  const index=Number($('nextStationTrain').value||0),train=trains[index];if(!train)return;
+  const headcode=String(train.headcode||'').toUpperCase(),date=window.getWorkedTrainsForDepartures?.().date||'';
+  nextStationState.train=train;
+  $('nextStationLoad').disabled=true;nextStatus(`Checking live running information for ${headcode}…`);
+  try{
+   const q=new URLSearchParams({headcode});if(date)q.set('date',date);
+   const response=await fetch(`${API}/train?${q}`,{cache:'no-store',headers:{Accept:'application/json'}});
+   const body=await response.json();if(!response.ok||body.type!=='ok')throw new Error(body.error?.message||'Unable to retrieve this train.');
+   const runs=(Array.isArray(body.data)?body.data:[]).filter(r=>String(r.train?.headcode||'').toUpperCase()===headcode);
+   if(!runs.length)throw new Error(`No live running information found for ${headcode}.`);
+   let run=null;
+   const knownId=train.trainiac?.train_id;
+   if(nextStationState.runs.length&&$('nextStationRunWrap')&&nextStationState.train?.headcode===headcode){
+    run=nextStationState.runs[Number($('nextStationRun')?.value||0)]||null;
+   }
+   if(!run&&knownId)run=runs.find(r=>r.train?.id===knownId)||null;
+   if(!run&&runs.length===1)run=runs[0];
+   if(!run&&runs.length>1){
+    nextStationState.runs=runs;
+    const existing=$('nextStationRunWrap');if(existing)existing.remove();
+    const wrap=document.createElement('label');wrap.id='nextStationRunWrap';wrap.textContent='Select the matching service ';
+    const sel=document.createElement('select');sel.id='nextStationRun';
+    sel.innerHTML=runs.map((r,i)=>`<option value="${i}">${esc(r.origin?.name||'Origin')} → ${esc(r.destination?.name||'Destination')} · ${esc(r.train?.operator?.name||r.train?.operator?.code||'Operator unavailable')} · ${esc(r.progress?.type||'Status unknown')}</option>`).join('');
+    wrap.append(sel);$('nextStationStatus').insertAdjacentElement('afterend',wrap);
+    nextStatus(`Several services match ${headcode}. Select the correct service, then tap Find next station again.`,'warning');
+    return;
+   }
+   const call=findNextCall(run);
+   if(!call){nextStatus(`${headcode}: next calling station could not be established from the live calling points. Your current departures search has been left unchanged.`,'warning');return}
+   const station=callStation(call),crs=String(station.crs||'').toUpperCase();
+   if(!/^[A-Z]{3}$/.test(crs)){nextStatus(`${headcode}: the next calling station did not include a valid CRS code. Current departures left unchanged.`,'warning');return}
+   const runWrap=$('nextStationRunWrap');if(runWrap)runWrap.remove();
+   nextStatus(`${headcode} · Next call: ${station.name||crs} (${crs})${callTime(call)?` · ${clock(callTime(call))}`:''}. Loading departures…`,'success');
+   $('stationDeparturesCrs').value=crs;selectedStation={name:station.name||crs,crs};load(crs,station.name||crs);
+  }catch(err){nextStatus(err.message||'Unable to find the next station.','error')}
+  finally{$('nextStationLoad').disabled=false}
+ };
+
  const operatorName=r=>r.train?.operator?.name||r.train?.operator?.code||'Operator not supplied';
  const updateOperatorFilter=rows=>{
   const select=$('stationDeparturesOperator'),previous=select.value||'ALL';
@@ -143,6 +207,8 @@
  };
  const quickOpen=$('quickStationDepartures');
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
+ $('nextStationLoad').addEventListener('click',loadNextStation);
+ $('nextStationTrain').addEventListener('change',()=>{const w=$('nextStationRunWrap');if(w)w.remove();nextStatus('Train selected. Tap Find next station to update.');});
  $('stationDeparturesForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const raw=$('stationDeparturesCrs').value.trim(),code=extractCrs(raw).toUpperCase();
@@ -165,6 +231,7 @@
  $('stationDeparturesClear').addEventListener('click',()=>{
   clearTimeout(searchTimer);
   $('stationDeparturesCrs').value='';
+  $('nextStationRunWrap')?.remove();
   $('stationDeparturesStationMatches').innerHTML='';
   $('stationDeparturesStationMatches').hidden=true;
   $('stationDeparturesResults').innerHTML='';
