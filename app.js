@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.548', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.550', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -409,15 +409,25 @@ $('historicShiftSave')?.addEventListener('click',()=>{const rows=[...$('historic
 $('savePayRates').addEventListener('click',()=>{const weekday=Number($('settingsWeekdayRate').value),sunday=Number($('settingsSundayRate').value),spareLength=$('settingsSpareTermLength').value;if(!Number.isFinite(weekday)||weekday<0||!Number.isFinite(sunday)||sunday<0||!/^([01]\d|2[0-3]):[0-5]\d$/.test(spareLength)){$('payRatesStatus').textContent='Enter valid hourly rates and an average spare length in HH:MM format.';return}localStorage.setItem(PAY_RATE_KEY,JSON.stringify({weekday,sunday}));localStorage.setItem(SPARE_TERM_LENGTH_KEY,spareLength);$('payRatesStatus').textContent=`Saved: £${weekday.toFixed(2)}/hour Monday–Saturday, £${sunday.toFixed(2)}/hour Sunday and ${spareLength} average A/R (spare) / Safety Brief length.`;updateShiftLength();persist(true);status('Hourly pay rates updated in App Settings.')});
 $('saveCommissionSettings').addEventListener('click',()=>{const per=Number($('settingsCommissionPerScan').value),pct=Number($('settingsCommissionSalesRate').value);if(!Number.isFinite(per)||per<0||!Number.isFinite(pct)||pct<0){$('commissionSettingsStatus').textContent='Enter valid non-negative commission rates.';return}localStorage.setItem(COMMISSION_RATE_KEY,JSON.stringify({perScan:per,salesPercent:pct}));renderCommissionSettings();$('commissionSettingsStatus').textContent='Commission rates saved on this device.';persist(true);status('Commission rates updated in App Settings.')});
 setFilePermissionIndicator(false);
+refreshFilePermissionIndicator();
+window.setInterval(refreshFilePermissionIndicator,5000);
 $('localBackupChoose').addEventListener('click',chooseLocalBackupFolder);
-$('appFilePermission')?.addEventListener('click',()=>{if(localBackupDirectory)reconnectLocalBackupFolder();else chooseLocalBackupFolder()});
+$('appFilePermission')?.addEventListener('click',()=>{
+  // Use the existing Local Files backup permission action directly; do not open App Settings.
+  if(localBackupDirectory)reconnectLocalBackupFolder();
+  else chooseLocalBackupFolder();
+});
+window.addEventListener('focus',refreshFilePermissionIndicator);
+window.addEventListener('pageshow',refreshFilePermissionIndicator);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFilePermissionIndicator()});
+
 $('localBackupNow').addEventListener('click',writeArchiveFiles);
 $('localBackupReconnect')?.addEventListener('click',reconnectLocalBackupFolder);
 $('localBackupExport').addEventListener('click',exportLocalBackupFiles);
 $('localBackupImport').addEventListener('click',importLocalBackupFolder);
 $('localBackupImportFile')?.addEventListener('click',()=>$('localBackupFileInput')?.click());
 $('localBackupFileInput')?.addEventListener('change',event=>importLocalBackupFile(event.target.files?.[0]));
-loadBackupDirectoryHandle();
+loadBackupDirectoryHandle().finally(()=>refreshFilePermissionIndicator());
 window.addEventListener('pagehide',()=>persist(true,true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist(true,true)});
 function load(){try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);if(s&&s.appId===APP_ID){applyCurrentShift(s);state.archivedShifts=Array.isArray(s.archivedShifts)?s.archivedShifts:[];state.deletedArchiveIds=Array.isArray(s.deletedArchiveIds)?[...new Set(s.deletedArchiveIds)]:[];state.archivedShifts=state.archivedShifts.filter(r=>!state.deletedArchiveIds.includes(r.archiveId))}}}catch(err){console.warn('Saved shift could not be read',err);status('Saved data could not be read.')}render();renderArchivedShifts()}
