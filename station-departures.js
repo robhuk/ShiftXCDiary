@@ -183,7 +183,7 @@
   const query=extractCrs(raw).toUpperCase();
   if(!/^[A-Z]{3}$/.test(query)){say('Enter a three-letter CRS code or choose a station from the lookup results.','error');return}
   if(busy)return;busy=true;lastQuery=query;
-  $('stationDeparturesSearch').disabled=$('stationDeparturesRefresh').disabled=true;
+  $('stationDeparturesRefresh').disabled=true;
   $('stationDeparturesResults').innerHTML='';$('stationDeparturesUpdated').textContent='';
   say(`Loading live departures for ${query}…`);
   try{
@@ -203,7 +203,7 @@
    else if(body.live_data?.type==='unknown')say('Departures loaded. Live feed health could not be confirmed.','warning');
    else say(`${lastRows.length} departures returned. Tap a train for more information.`,'success');
   }catch(e){lastRows=[];render();say(e.message||'Unable to load departures. Check your connection and station name.','error')}
-  finally{busy=false;$('stationDeparturesSearch').disabled=$('stationDeparturesRefresh').disabled=false}
+  finally{busy=false;$('stationDeparturesRefresh').disabled=false}
  };
  const quickOpen=$('quickStationDepartures');
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});

@@ -6,7 +6,7 @@ if(!page)return;
 const API='https://api.traini.ac';
 const STORE='uk.co.crosscountry.shiftapp.shiftdata.v1';
 const OP_NAMES={XC:'CrossCountry',LNER:'LNER',GR:'LNER',TP:'TransPennine Express',NT:'Northern',EM:'East Midlands Railway',GW:'Great Western Railway',SW:'South Western Railway',AW:'Transport for Wales',VT:'Avanti West Coast',SR:'ScotRail',SE:'Southeastern'};
-let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastSummary=null,lastStatus=null,lastWorkedRuns=[];
+let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastStatus=null,lastWorkedRuns=[];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const place=p=>p?.name||p?.crs||'Not available';
 const time=v=>{if(!v)return '—';const s=String(v);return s.length>=16?s.slice(11,16):s};
@@ -130,8 +130,8 @@ const areaName=code=>({NE:'North East',NW:'North West',YH:'Yorkshire & Humber',S
 const renderXcAlerts=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=15&&areaAllowed(x));
  const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
- const entries=[...cancels.map(x=>({item:x,kind:'Cancellation',reason:x.reason?.description||'Cancellation reported'})),...delays.map(x=>({item:x,kind:'Significant delay',reason:`${x.delay_minutes} minutes late`}))];
- $('networkXcAlertsContent').innerHTML=entries.length?entries.slice(0,12).map(({item,kind,reason})=>`<article class="network-message-card"><strong>${esc(item.train?.headcode||'Service')} · ${esc(kind)}</strong>${esc(place(item.origin))} → ${esc(place(item.destination))}<div>${esc(reason)}</div></article>`).join(''):'No CrossCountry delay of 15+ minutes or cancellations returned at this refresh.';
+ const entries=[...cancels.map(x=>({item:x,kind:'Cancellation',reason:x.reason?.description||''})),...delays.map(x=>({item:x,kind:'Significant delay',reason:`${x.delay_minutes} minutes late`}))];
+ $('networkXcAlertsContent').innerHTML=entries.length?entries.slice(0,12).map(({item,kind,reason})=>`<article class="network-message-card"><strong>${esc(item.train?.headcode||'Service')} · ${esc(kind)}</strong>${esc(place(item.origin))} → ${esc(place(item.destination))}<div>${reason?`<div>${esc(reason)}</div>`:''}</article>`).join(''):'No CrossCountry delay of 15+ minutes or cancellations returned at this refresh.';
 };
 const renderDarwinMessages=()=>{
  const el=$('networkDarwinMessages');if(!el)return;
@@ -231,7 +231,7 @@ const renderService=(item,kind)=>{
  let cancelled=kind==='cancelled'||item.progress?.type==='cancelled';
  let location=place(item.last_seen?.location||item.progress?.last_report?.location);
  let reportAt=item.last_seen?.at||item.progress?.last_report?.at||'';
- let reason=kind==='cancelled'?(item.reason?.description||item.progress?.reason||'Reason not supplied'):(item.delay_reason||item.progress?.last_report?.delay_reason||'');
+ let reason=kind==='cancelled'?(item.reason?.description||item.progress?.reason||''):(item.delay_reason||item.progress?.last_report?.delay_reason||'');
  let [badge,cls]=statusBadge(delay,cancelled);
  let detailId=t.id||'';
  let why=reason?`<div class="network-service-reason">${kind==='cancelled'?'Reason':'Delay reason'}: ${esc(reason)}</div>`:'';
@@ -240,8 +240,9 @@ const renderService=(item,kind)=>{
  let cancelAt=item.cancelled?.at?` · Ends/cancelled at ${esc(place(item.cancelled.at))}`:'';
  if(kind==='delay'){
   const mins=delay===null||delay===undefined?'Delay unavailable':`${Math.abs(Number(delay))} min ${Number(delay)<0?'early':'late'}`;
-  const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'Reason not supplied';
-  return `<details class="network-delay-compact"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes">${esc(mins)}</span><span class="network-delay-reason">${esc(shortReason)}</span></summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
+  const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'';
+  const delayTone=Number(delay)>=60?'severe':Number(delay)>=30?'delayed':Number(delay)>=10?'slight':'good';
+  return `<details class="network-delay-compact ${delayTone}"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes ${delayTone}">${esc(mins)}</span>${shortReason?`<span class="network-delay-reason">${esc(shortReason)}</span>`:''}</summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
  }
  return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=60?'is-severe':Number(delay)>=30?'is-delayed':Number(delay)>=10?'is-slight':'is-ok'}">
   <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${esc(badge)}</span></div>
@@ -259,17 +260,18 @@ const renderCancellations=()=>{
  $('networkCancellationResults').innerHTML=rows.length?rows.map(x=>renderService(x,'cancelled')).join(''):'<span class="muted">No cancellations matching this operator were returned.</span>';
 };
 const renderStats=()=>{
- if(!lastSummary)return;
- const filter=selectedOperator();
- // The headline figures are network-wide. Do not imply that the API summary is operator-specific.
- $('networkStatRunning').textContent=lastSummary.running_now?.count??'—';
- $('networkStatCancelled').textContent=lastSummary.cancelled?.total??'—';
- $('networkStatPunctuality').textContent=Number.isFinite(Number(lastSummary.punctuality?.on_time_percent))?`${Number(lastSummary.punctuality.on_time_percent).toFixed(1)}%`:'—';
- $('networkStatDelayed').textContent=filteredRows(lastDelayRows).length;
- const statLabels=$('networkRunningStats')?.querySelectorAll('span');
- if(statLabels?.length)statLabels[0].textContent=filter==='XC'?'GB running now':'GB running now';
- if(statLabels?.length)statLabels[2].textContent=filter==='XC'?'GB cancellations':'GB cancellations';
- if(statLabels?.length)statLabels[3].textContent='GB on time today';
+ const xcDelays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=10);
+ const xcCancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC');
+ const worked=lastWorkedRuns.map(x=>x.run).filter(run=>String(run.train?.operator?.code||'').toUpperCase()==='XC');
+ const running=worked.filter(run=>run.progress?.type==='running');
+ const knownDelays=worked.map(run=>run.progress?.last_report?.delay_minutes).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);
+ const underTen=knownDelays.filter(n=>n<10).length;
+ const average=knownDelays.length?knownDelays.reduce((a,b)=>a+b,0)/knownDelays.length:null;
+ $('networkStatRunning').textContent=worked.length?running.length:'—';
+ $('networkStatDelayed').textContent=xcDelays.length;
+ $('networkStatCancelled').textContent=xcCancels.length;
+ $('networkStatPunctuality').textContent=worked.length?underTen:'—';
+ $('networkStatAverageDelay').textContent=average===null?'—':`${average>0?'+':''}${average.toFixed(1)} min`;
 };
 const renderFeedHealth=()=>{
  const el=$('networkFeedHealth');if(!el)return;
@@ -285,20 +287,19 @@ const refresh=async(manual=false)=>{
  $('networkRunningRefresh').disabled=true;
  if(manual)$('networkRunningStatus').textContent='Refreshing live network information…';
  const tasks=await Promise.allSettled([
-  api('/v1/summary'),api('/v1/status'),
+  api('/v1/status'),
   api('/v1/delays?min_minutes=10&limit=100&passenger_only=true'),
   api('/v1/cancellations?limit=100&passenger_only=true')
  ]);
- const names=['summary','status','delays','cancellations'];let errors=[];
+ const names=['feed status','delays','cancellations'];let errors=[];
  tasks.forEach((result,i)=>{
   if(result.status==='rejected'){errors.push(`${names[i]}: ${result.reason?.message||'unavailable'}`);return}
   const body=result.value;
-  if(i===0)lastSummary=body.data||body;
-  if(i===1)lastStatus=body.data||body;
-  if(i===2)lastDelayRows=Array.isArray(body.data)?body.data:[];
-  if(i===3)lastCancellationRows=Array.isArray(body.data)?body.data:[];
+  if(i===0)lastStatus=body.data||body;
+  if(i===1)lastDelayRows=Array.isArray(body.data)?body.data:[];
+  if(i===2)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderDelays();renderCancellations();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ renderStats();renderDelays();renderCancellations();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderStats();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  const relevantDelayed=filteredRows(lastDelayRows);

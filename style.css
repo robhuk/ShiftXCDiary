@@ -2057,3 +2057,26 @@ dialog[open] select:focus{scroll-margin-block:100px}
 #nextStationTrainWrap,#nextStationRunWrap{display:block;margin:9px 0;font-weight:650}
 #nextStationTrain,#nextStationRun{display:block;width:100%;margin-top:5px;min-height:44px}
 #nextStationStatus{margin:8px 0 0;line-height:1.4}
+
+/* v1.3.523 — collapsed next-station panel at bottom of departures */
+.next-station-departures{margin-top:22px}
+.next-station-collapse-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-weight:800;color:#102654;padding:13px 4px}
+.next-station-collapse-summary::-webkit-details-marker{display:none}
+.next-station-collapse-summary span{font-size:24px;transition:transform .18s ease}
+.next-station-departures[open] .next-station-collapse-summary span{transform:rotate(90deg)}
+.next-station-collapse-content{padding:8px 0 2px}
+
+/* v1.3.524 — CrossCountry-only running statistics and delay severity */
+.network-running-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.network-running-stats>div{background:#f3f5f8;border:1px solid #dfe3e9;border-radius:12px;padding:11px 5px}
+.network-running-stats span{font-size:11px;line-height:1.25}
+.network-stats-note{font-size:10px;line-height:1.4;color:#687385;margin:0 2px 12px}
+.network-delay-minutes.good{background:#e8f5ec;color:#176c37}
+.network-delay-minutes.slight{background:#fff3c4;color:#795600}
+.network-delay-minutes.delayed{background:#ffe0c2;color:#9a3e00}
+.network-delay-minutes.severe{background:#fee4e2;color:#912018}
+.network-delay-compact.good{border-left-color:#238447}
+.network-delay-compact.slight{border-left-color:#d69e00}
+.network-delay-compact.delayed{border-left-color:#d45b12}
+.network-delay-compact.severe{border-left-color:#b42318}
+@media(max-width:600px){.network-running-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.network-running-stats>div:first-child{grid-column:span 2}}
