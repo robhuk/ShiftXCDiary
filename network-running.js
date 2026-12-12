@@ -426,12 +426,13 @@ $('networkRunningRefresh').addEventListener('click',()=>refresh(true));
 const startMonitoring=()=>{
  if(refreshTimer)clearInterval(refreshTimer);
  refresh(true);
- refreshTimer=setInterval(()=>{if(page.open&&document.visibilityState==='visible')refresh(false)},60000);
+ // Keep Network Status current while the panel is collapsed.
+ refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false)},60000);
 };
-const stopMonitoring=()=>{if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null}};
-page.addEventListener('toggle',()=>{if(page.open){renderWorked();startMonitoring()}else stopMonitoring()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&page.open)refresh(false)});
-window.addEventListener('storage',e=>{if(e.key===STORE&&page.open)renderWorked()});
+startMonitoring();
+page.addEventListener('toggle',()=>{if(page.open)renderWorked()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});
+window.addEventListener('storage',e=>{if(e.key===STORE)renderWorked()});
 const setupCollapsibleSections=()=>{
  const sections=[...new Set([...page.querySelectorAll('section'),...page.querySelectorAll('.network-running-block')])];
  sections.forEach((section,index)=>{
