@@ -25,6 +25,14 @@
   return q;
  };
  const say=(m,k='')=>{$('stationDeparturesStatus').textContent=m;$('stationDeparturesStatus').className=`station-departures-status ${k}`.trim()};
+ const operatorName=r=>r.train?.operator?.name||r.train?.operator?.code||'Operator not supplied';
+ function updateOperatorFilter(rows){
+  const select=$('stationDeparturesOperator'),previous=select.value||'ALL';
+  const ops=[...new Map((Array.isArray(rows)?rows:[]).map(r=>[r.train?.operator?.code||operatorName(r),{value:r.train?.operator?.code||operatorName(r),label:operatorName(r)}])).values()].sort((a,b)=>a.label.localeCompare(b.label));
+  select.innerHTML='<option value="ALL">All operators</option>'+ops.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  select.disabled=!ops.length;
+  select.value=ops.some(o=>o.value===previous)?previous:'ALL';
+ }
  const render=()=>{
   const target=$('stationDeparturesResults'),filter=$('stationDeparturesOperator').value||'ALL';
   const list=lastRows.filter(r=>r.advertised!==false&&(filter==='ALL'||(r.train?.operator?.code||operatorName(r))===filter));
@@ -90,11 +98,11 @@
    }catch(err){output.textContent=err.message||'Unable to retrieve current location.'}
  };
  let stationSearchSeq=0;
- const normalStationName=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\b(station|railway station)\\b/g,'').replace(/[^a-z0-9]/g,'').trim();
+ const normalStationName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(station|railway station)\b/g,'').replace(/[^a-z0-9]/g,'').trim();
  const fetchStationMatches=async q=>{
   const query=String(q||'').trim();
-  const crsMatch=query.match(/\\b([A-Za-z]{3})\\b/);
-  const directCrs=query.match(/^\\s*([A-Za-z]{3})\\s*$/);
+  const crsMatch=query.match(/\b([A-Za-z]{3})\b/);
+  const directCrs=query.match(/^\s*([A-Za-z]{3})\s*$/);
   if(directCrs)return [{name:directCrs[1].toUpperCase(),crs:directCrs[1].toUpperCase(),type:'station'}];
   const terms=[query];
   if(crsMatch&&query.length>3)terms.push(crsMatch[1]);
@@ -103,7 +111,7 @@
    const res=await fetch(`${API}/stations?q=${encodeURIComponent(term)}`,{cache:'no-store',headers:{Accept:'application/json'}});
    const body=await res.json();
    if(!res.ok)throw new Error(body.error?.message||'Station lookup failed.');
-   const matches=body.data?.matches||body.data?.stations||body.matches||body.stations||[];
+   const matches=Array.isArray(body.data)?body.data:(body.data?.matches||body.data?.stations||body.data?.results||body.matches||body.stations||body.results||[]);
    if(Array.isArray(matches))collected.push(...matches);
   }
   const unique=new Map();
@@ -111,7 +119,7 @@
    const crs=String(x.crs||x.code).toUpperCase(),name=String(x.name||x.station_name||'').trim();
    if(name)unique.set(crs,{...x,name,crs,type:'station'});
   });
-  const all=[...unique.values()],needle=normalStationName(query.replace(/\\b[A-Za-z]{3}\\b/g,''));
+  const all=[...unique.values()],needle=normalStationName(query.replace(/\b[A-Za-z]{3}\b/g,''));
   const ranked=all.sort((a,b)=>{
    const an=normalStationName(a.name),bn=normalStationName(b.name);
    const score=x=>x===needle?0:x.startsWith(needle)?1:x.includes(needle)?2:3;
@@ -162,15 +170,35 @@
   }catch(e){lastRows=[];render();say(e.message||'Unable to load departures. Check your connection and station name.','error')}
   finally{busy=false;$('stationDeparturesRefresh').disabled=false}
  };
+ const refreshButton=$('stationDeparturesRefresh');
+ if(refreshButton)refreshButton.addEventListener('click',()=>{
+  const query=lastQuery||extractCrs($('stationDeparturesCrs').value).toUpperCase();
+  if(/^[A-Z]{3}$/.test(query))load(query,selectedStation?.name||query);
+  else say('Enter a station name or CRS code, then choose a station match.','error');
+ });
+ const clearButton=$('stationDeparturesClear');
+ if(clearButton)clearButton.addEventListener('click',()=>{
+  clearTimeout(searchTimer);stationSearchSeq++;detailSeq++;
+  $('stationDeparturesCrs').value='';$('stationDeparturesStationMatches').hidden=true;
+  $('stationDeparturesStationMatches').innerHTML='';
+  $('stationDeparturesStation').textContent='Enter a CRS code to begin';
+  $('stationDeparturesResults').innerHTML='<p class="muted station-departures-empty">Ready to search.</p>';
+  $('stationDeparturesUpdated').textContent='';
+  $('stationDeparturesOperator').innerHTML='<option value="ALL">All operators</option>';
+  $('stationDeparturesOperator').value='ALL';$('stationDeparturesOperator').disabled=true;
+  lastStation='';lastQuery='';lastRows=[];selectedStation=null;busy=false;
+  say('Ready to search.');
+ });
  const quickOpen=$('quickStationDepartures');
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
  $('stationDeparturesCrs').addEventListener('input',e=>{
   clearTimeout(searchTimer);const q=e.target.value;
   selectedStation=null;lastQuery='';
   searchTimer=setTimeout(()=>{
-   const direct=String(q||'').trim().match(/^([A-Za-z]{3})$/);
+   const entered=String(q||'').trim();
+   const direct=entered.match(/^([A-Za-z]{3})$/)||entered.match(/\(([A-Za-z]{3})\)\s*$/);
    if(direct){const code=direct[1].toUpperCase();load(code,code);return}
-   searchStations(q);
+   searchStations(entered);
   },280);
  });
  $('stationDeparturesOperator').addEventListener('change',render);
