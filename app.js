@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.532', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.533', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -30,8 +30,9 @@ const state={trains:[],entries:[],diversionRoutes:[...DEFAULT_DIVERSION_ROUTES],
 let stationNameByCrs={};
 const stationDirectoryReady=fetch('./stations.json').then(r=>r.ok?r.json():[]).then(rows=>{stationNameByCrs=Object.fromEntries((Array.isArray(rows)?rows:[]).map(x=>[String(x.code||'').toUpperCase(),String(x.name||'')]).filter(x=>x[0]&&x[1]));return stationNameByCrs}).catch(()=>stationNameByCrs);
 const stationLabelFromCrs=code=>{const crs=String(code||'').toUpperCase();return crs?`${stationNameByCrs[crs]||crs} [${crs}]`:''};
-const stationCrsFromName=name=>{const target=String(name||'').trim().toLowerCase();const row=Object.entries(stationNameByCrs).find(([,value])=>value.trim().toLowerCase()===target);return row?.[0]||''};
-const trainCrsRoute=t=>{const from=String(t?.workFromCrs||t?.trainiac?.originCrs||'').toUpperCase(),to=String(t?.workToCrs||t?.trainiac?.destinationCrs||stationCrsFromName(t?.trainiac?.destination)||'').toUpperCase();return /^[A-Z]{3}$/.test(from)&&/^[A-Z]{3}$/.test(to)?`${from} → ${to}`:''};
+const stationCrsFromName=name=>{const target=String(name||'').trim().toLowerCase();const row=Object.entries(stationNameByCrs).find(([,value])=>value.trim().toLowerCase()===target);return row?.[0]||''};window.stationCrsFromName=stationCrsFromName;
+const resolveStationCrs=value=>{const raw=String(value||'').trim().toUpperCase();if(/^[A-Z]{3}$/.test(raw)&&stationNameByCrs[raw])return raw;const name=String(value||'').trim().toLowerCase();const row=Object.entries(stationNameByCrs).find(([,v])=>v.trim().toLowerCase()===name);return row?.[0]||''};
+const trainCrsRoute=t=>{const from=resolveStationCrs(t?.workFromCrs||t?.trainiac?.originCrs||t?.routeFrom||t?.trainiac?.origin),to=resolveStationCrs(t?.workToCrs||t?.trainiac?.destinationCrs||t?.routeTo||t?.trainiac?.destination);return from&&to?`${from} → ${to}`:''};
 
 
 const TRACKED_SERVICES_KEY='uk.co.crosscountry.shiftapp.trackedServices.v1';

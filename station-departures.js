@@ -40,19 +40,37 @@
   else nextStatus('Select the train you want to follow, then tap Find next station.');
   return trains;
  };
- const callStation=call=>call?.station||call?.location||call?.stop?.station||call?.calling_point||{};
- const callTime=call=>call?.time?.scheduled||call?.scheduled||call?.scheduled_time||call?.arrival?.scheduled||call?.departure?.scheduled||'';
- const findNextCall=(run)=>{
-  const calls=run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.schedule?.calling_points||[];
+ const callStation=call=>{
+  const candidates=[call?.station,call?.location,call?.stop?.station,call?.calling_point,call?.callingPoint,call?.destination,call?.stop,call];
+  for(const item of candidates){if(!item)continue;const crs=String(item.crs||item.CRS||item.code||item.station_code||item.crs_code||'').toUpperCase();const name=item.name||item.station_name||item.description||'';if(/^[A-Z]{3}$/.test(crs)||name)return {crs:crs||window.stationCrsFromName?.(name)||'',name};}
+  return {};
+ };
+ const callTime=call=>call?.time?.scheduled||call?.scheduled||call?.scheduled_time||call?.arrival?.scheduled||call?.departure?.scheduled||call?.std||call?.sta||call?.departure_time||call?.arrival_time||'';
+ const scheduledMillis=value=>{
+  if(!value)return NaN;
+  const raw=String(value).trim();
+  const full=Date.parse(raw);if(Number.isFinite(full))return full;
+  const match=raw.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);if(!match)return NaN;
+  const now=new Date(),d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),Number(match[1]),Number(match[2]),Number(match[3]||0));
+  if(d.getTime()<Date.now()-6*60*60*1000)d.setDate(d.getDate()+1);
+  return d.getTime();
+ };
+ const findNextCall=run=>{
+  const calls=run?.calling_points||run?.callingPoints||run?.calls||run?.stops||run?.route?.calling_points||run?.timetable?.calling_points||run?.schedule?.calling_points||run?.train?.calling_points||[];
   if(!Array.isArray(calls)||!calls.length)return null;
-  const progress=run?.progress||{},report=progress.last_report||{},current=String(report.location?.crs||'').toUpperCase();
-  const origin=String(run?.origin?.crs||'').toUpperCase();
-  let index=-1;
-  if(current)index=calls.findIndex(c=>String(callStation(c)?.crs||'').toUpperCase()===current);
-  if(index>=0)return calls.slice(index+1).find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
-  const now=Date.now();
-  const future=calls.filter(c=>{const tm=callTime(c);return tm&&new Date(tm).getTime()>now&&String(callStation(c)?.crs||'').toUpperCase()!==origin});
-  return future.find(c=>/^[A-Z]{3}$/i.test(String(callStation(c)?.crs||'')))||null;
+  const progress=run?.progress||{},report=progress.last_report||{},current=String(report.location?.crs||report.location?.code||'').toUpperCase(),origin=String(run?.origin?.crs||'').toUpperCase();
+  const normal=calls.map((call,index)=>({call,index,station:callStation(call),time:scheduledMillis(callTime(call))})).filter(x=>/^[A-Z]{3}$/.test(x.station.crs));
+  if(!normal.length)return null;
+  if(current){
+   const at=normal.findIndex(x=>x.station.crs===current);
+   if(at>=0)return normal.slice(at+1).sort((a,b)=>a.index-b.index)[0]?.call||null;
+  }
+  // Some Traini responses provide only the remaining calls, so use the first
+  // future scheduled call rather than requiring the current location in the list.
+  const future=normal.filter(x=>x.station.crs!==origin&&Number.isFinite(x.time)&&x.time>Date.now()-60000).sort((a,b)=>a.time-b.time||a.index-b.index);
+  if(future.length)return future[0].call;
+  // Last-resort for incomplete schedules: the first call after the service origin.
+  return normal.find(x=>x.station.crs!==origin)?.call||null;
  };
  const loadNextStation=async()=>{
   const trains=workedTrainOptions();if(!trains.length)return;
