@@ -28,11 +28,15 @@
  const nextStationState={runs:[],train:null};
  const nextStatus=(message,kind='')=>{const el=$('nextStationStatus');el.textContent=message;el.className=`muted ${kind}`.trim()};
  const workedTrainOptions=()=>{
-  const data=window.getWorkedTrainsForDepartures?.(),trains=(data?.trains||[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').toUpperCase()));
+  const data=window.getWorkedTrainsForDepartures?.(),trains=(data?.trains||[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').trim().toUpperCase()));
   const select=$('nextStationTrain'),wrap=$('nextStationTrainWrap');
   select.innerHTML=trains.map((t,i)=>`<option value="${i}">${esc(t.headcode)} · ${esc(t.from||'Working')}</option>`).join('');
-  wrap.hidden=trains.length<2;
-  if(!trains.length){nextStatus('No valid headcodes found in Trains Worked. Add a train first.','error');return []}
+  wrap.hidden=trains.length===0;
+  if(!trains.length){nextStatus('No valid headcodes found in Trains Worked. Add a train with a valid headcode (for example 1V50), then reopen this section.','error');return []}
+  select.disabled=false;
+  if(!select.value)select.value='0';
+  if(trains.length===1)nextStatus(`${trains[0].headcode} is ready to follow. Tap Find next station.`);
+  else nextStatus('Select the train you want to follow, then tap Find next station.');
   return trains;
  };
  const callStation=call=>call?.station||call?.location||call?.stop?.station||call?.calling_point||{};
@@ -208,6 +212,9 @@
  const quickOpen=$('quickStationDepartures');
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
  $('nextStationLoad').addEventListener('click',loadNextStation);
+ $('nextStationDepartures')?.addEventListener('toggle',()=>{
+  if($('nextStationDepartures').open)workedTrainOptions();
+ });
  $('nextStationTrain').addEventListener('change',()=>{const w=$('nextStationRunWrap');if(w)w.remove();nextStatus('Train selected. Tap Find next station to update.');});
  $('stationDeparturesForm').addEventListener('submit',async e=>{
   e.preventDefault();
