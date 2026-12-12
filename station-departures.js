@@ -210,11 +210,24 @@
   finally{busy=false;$('stationDeparturesRefresh').disabled=false}
  };
  const quickOpen=$('quickStationDepartures');
- if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
+ if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus();refreshWorkedTrainSelector()});
  $('nextStationLoad').addEventListener('click',loadNextStation);
- $('nextStationDepartures')?.addEventListener('toggle',()=>{
-  if($('nextStationDepartures').open)workedTrainOptions();
- });
+ const refreshWorkedTrainSelector=()=>{
+  const panel=$('nextStationDepartures');
+  if(!panel?.open)return;
+  const trains=workedTrainOptions();
+  if(!trains.length){
+   // app.js may still be restoring the shift state; retry briefly rather than
+   // leaving the native select stuck on its placeholder.
+   let attempts=0;
+   const retry=()=>{if(!panel.open||attempts++>=10)return;const current=workedTrainOptions();if(!current.length)setTimeout(retry,250)};
+   setTimeout(retry,100);
+  }
+ };
+ $('nextStationDepartures')?.addEventListener('toggle',refreshWorkedTrainSelector);
+ $('nextStationDepartures summary')?.addEventListener('click',()=>setTimeout(refreshWorkedTrainSelector,0));
+ dialog.addEventListener('close',()=>{const panel=$('nextStationDepartures');if(panel)panel.open=false});
+
  $('nextStationTrain').addEventListener('change',()=>{const w=$('nextStationRunWrap');if(w)w.remove();nextStatus('Train selected. Tap Find next station to update.');});
  $('stationDeparturesForm').addEventListener('submit',async e=>{
   e.preventDefault();

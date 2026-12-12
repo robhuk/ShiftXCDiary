@@ -2086,3 +2086,11 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .entry.pinned-log-entry .entrytop{color:#5b4300}
 
 /* v1.3.526 — network status refreshes while collapsed */
+
+/* v1.3.528 — optional worked train CRS route */
+.train-worked-route{margin:12px 0;padding:12px;border:1px solid #d7deeb;border-radius:11px;background:#f7f9fd}
+.train-worked-route-title{display:block;font-weight:750;color:#263b61;margin-bottom:8px}
+.train-worked-route-fields{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px}
+.train-worked-route-fields label{min-width:0}
+.train-worked-route-fields input{text-transform:uppercase;text-align:center;letter-spacing:2px;font-weight:750}
+.train-worked-route-to{padding-bottom:12px;color:#64748b;font-weight:700}
