@@ -2094,3 +2094,5 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .train-worked-route-fields label{min-width:0}
 .train-worked-route-fields input{text-transform:uppercase;text-align:center;letter-spacing:2px;font-weight:750}
 .train-worked-route-to{padding-bottom:12px;color:#64748b;font-weight:700}
+
+#trainWorkedCrsHint{display:block;margin-top:6px;min-height:1.2em;font-weight:600}
