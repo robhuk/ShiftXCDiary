@@ -1,12 +1,12 @@
-const BUILD='1.3.533';
-const CACHE='xc-shiftapp-cache-v1.3.533-auto-train-location-menu-bottom-actions';
+const BUILD='1.3.535';
+const CACHE='xc-shiftapp-cache-v1.3.535-auto-train-location-menu-bottom-actions';
 const ASSETS=[
- './?v=1.3.533','./network-running.js?v=1.3.533','./tir-builder.html?v=1.3.533','./railway-incident-statement-builder.html?v=1.3.533','./voyager-capacity-reminder.html?v=1.3.533','./index.html?v=1.3.533','./customer-service-issues.html?v=1.3.533',
- './style.css?v=1.3.533','./app.js?v=1.3.533','./headcode-connection-checker.js?v=1.3.533','./useful-links.js?v=1.3.533',
- './trains-near-me.js?v=1.3.533','./nav-inline.js?v=1.3.533','./around-me.js?v=1.3.533',
- './station-lookup.js?v=1.3.533','./station-inputs.js?v=1.3.533','./station-departures.js?v=1.3.533','./station-departures.css?v=1.3.533',
- './crossings.json?v=1.3.533','./stations.json?v=1.3.533','./manifest.json?v=1.3.533',
- './app-identity.json?v=1.3.533','./worked-train-detail-popup.js?v=1.3.533','./worked-train-detail-popup-seed.json?v=1.3.533','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.535','./network-running.js?v=1.3.535','./tir-builder.html?v=1.3.535','./railway-incident-statement-builder.html?v=1.3.535','./voyager-capacity-reminder.html?v=1.3.535','./index.html?v=1.3.535','./customer-service-issues.html?v=1.3.535',
+ './style.css?v=1.3.535','./app.js?v=1.3.535','./headcode-connection-checker.js?v=1.3.535','./useful-links.js?v=1.3.535',
+ './trains-near-me.js?v=1.3.535','./nav-inline.js?v=1.3.535','./around-me.js?v=1.3.535',
+ './station-lookup.js?v=1.3.535','./station-inputs.js?v=1.3.535','./station-departures.js?v=1.3.535','./station-departures.css?v=1.3.535',
+ './crossings.json?v=1.3.535','./stations.json?v=1.3.535','./manifest.json?v=1.3.535',
+ './app-identity.json?v=1.3.535','./worked-train-detail-popup.js?v=1.3.535','./worked-train-detail-popup-seed.json?v=1.3.535','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png'
 ];
@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.533'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.535'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

@@ -1,8 +1,28 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.533', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.535', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
+// Reliable early handler for the Trains section Add train control.
+// Capture the click before later page handlers; initialise and open the dialog once.
+document.addEventListener('click',event=>{
+ const button=event.target?.closest?.('#addTrain');
+ if(!button)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const dialog=$('trainDialog'),form=$('trainForm');
+ if(!dialog||!form){console.error('Add train: train dialog or form is missing');return}
+ if(dialog.open)return;
+ try{
+  editingTrainIndex=null;form.reset();
+  const heading=dialog.querySelector('.dialoghead h2');if(heading)heading.textContent='Add train';
+  const submit=$('trainSubmit');if(submit)submit.textContent='Add train';
+  if(typeof updateUnitFields==='function')updateUnitFields();
+  const job=String($('shiftJobNumber')?.value||'').trim().toUpperCase();
+  if(['REFRESH','ROUTES','OTHER'].includes(job)&&$('trainCode'))$('trainCode').value='N/A';
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  $('trainCode')?.focus({preventScroll:true});
+ }catch(error){console.error('Unable to open Add train dialog',error);try{dialog.showModal()}catch{}}
+},true);
 const DEFAULT_COMMISSION_RATES={perScan:0.02,salesPercent:6};
 const COMMISSION_RATE_KEY='uk.co.crosscountry.shiftapp.commissionRates';
 const CALENDAR_CODES_KEY='uk.co.crosscountry.shiftapp.calendarCodes.v1';
@@ -756,7 +776,7 @@ function openUnitKeypad(inputId){activeUnitInputId=inputId;unitKeypadValue=Strin
 $('unitKeypadDialog').addEventListener('click',e=>{const key=e.target.closest('[data-unit-key]'),special=e.target.closest('[data-unit-special]'),action=e.target.closest('[data-unit-action]');if(key){if(!/^\d*$/.test(unitKeypadValue))unitKeypadValue='';if(unitKeypadValue.length<6)unitKeypadValue+=key.dataset.unitKey;renderUnitKeypad();return}if(special){unitKeypadValue=special.dataset.unitSpecial;renderUnitKeypad();return}if(action?.dataset.unitAction==='clear'){unitKeypadValue='';renderUnitKeypad();return}if(action?.dataset.unitAction==='backspace'){unitKeypadValue=unitKeypadValue.slice(0,-1);renderUnitKeypad();return}});
 function closeUnitKeypad(save){if(save){const candidate=String(unitKeypadValue||'').trim();if(candidate&&!['N/A','CANCELLED','SET SWAP'].includes(candidate.toUpperCase())&&!isRegisteredUnitNumber(candidate)){status(fleetUnitValidationMessage(candidate));return}$(activeUnitInputId).value=unitKeypadValue;$(activeUnitInputId).dispatchEvent(new Event('change',{bubbles:true}));} $('unitKeypadDialog').close();}
 $('unitKeypadUse').addEventListener('click',()=>closeUnitKeypad(true));$('unitKeypadCancel').addEventListener('click',()=>closeUnitKeypad(false));$('unitKeypadClose').addEventListener('click',()=>closeUnitKeypad(false));
-$('addTrain').addEventListener('click',()=>{editingTrainIndex=null;$('trainForm').reset();$('trainDialog').querySelector('.dialoghead h2').textContent='Add train';$('trainSubmit').textContent='Add train';updateUnitFields();if(['REFRESH','ROUTES','OTHER'].includes(String($('shiftJobNumber').value||'').trim().toUpperCase()))$('trainCode').value='N/A';$('trainDialog').showModal();$('trainCode').focus()});
+// Add train click is handled by the early capture-phase listener above.
 $('trainCancel').addEventListener('click',()=>$('trainDialog').close());$('trainClose').addEventListener('click',()=>$('trainDialog').close());$('shiftJobNumber').addEventListener('change',()=>{if(String($('shiftJobNumber').value||'').trim().toUpperCase()==='REFRESH')persist(true)});
 
 const TRAINIAC_API='https://api.traini.ac/v1';
