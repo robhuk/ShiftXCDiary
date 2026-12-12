@@ -31,7 +31,7 @@
   const data=window.getWorkedTrainsForDepartures?.(),select=$('nextStationTrain'),wrap=$('nextStationTrainWrap');
   if(!data){select.innerHTML='<option value="">Train list is not ready — reopen this section</option>';select.disabled=true;wrap.hidden=false;nextStatus('Waiting for Trains Worked to finish loading.','warning');return []}
   const trains=(Array.isArray(data.trains)?data.trains:[]).filter(t=>/^[0-9][A-Z][0-9]{2}$/.test(String(t.headcode||'').trim().toUpperCase()));
-  select.innerHTML=trains.length?trains.map((t,i)=>`<option value="${i}">${esc(String(t.headcode||'').trim().toUpperCase())} · ${esc(t.workFromCrs&&t.workToCrs?`${t.workFromCrs} to ${t.workToCrs}`:t.from||'Working')}</option>`).join(''):'<option value="">No trains entered on this shift</option>';
+  select.innerHTML=trains.length?trains.map((t,i)=>`<option value="${i}">${esc(String(t.headcode||'').trim().toUpperCase())}${t.workFromCrs&&t.workToCrs?` · ${esc(t.workFromCrs)} → ${esc(t.workToCrs)}`:''}</option>`).join(''):'<option value="">No trains entered on this shift</option>';
   wrap.hidden=false;
   if(!trains.length){select.disabled=true;nextStatus('No valid headcodes found in Trains Worked for this shift. Add a train first, then reopen this section.','error');return []}
   select.disabled=false;
