@@ -559,6 +559,7 @@ footer{color:#D7E5FF}
 .historic-shift-remove{width:30px;height:30px;border:0;border-radius:7px;background:#f8e8ec;color:#a50034;font-size:20px;line-height:1}
 .historic-shift-actions{grid-template-columns:1fr 1.4fr}
 .calendar-shift-item{display:block;margin-top:1px}.calendar-shift-times{display:block;font-size:.88em;font-weight:500;opacity:.9;white-space:nowrap}
+.calendar-late-bookoff{display:block;font-size:7px;font-weight:700;line-height:1.05;letter-spacing:-.25px;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#8a4b00}
 @media(max-width:480px){.historic-shift-actions{grid-template-columns:1fr}.historic-shift-table{min-width:560px}}
 
 /* Dedicated previous / missing shift entry popup */
@@ -578,6 +579,7 @@ footer{color:#D7E5FF}
   .archive-cal-day{padding:3px 1px}
   .calendar-shift-item{font-size:7.5px;line-height:1.05}
   .calendar-shift-times{font-size:6.5px;letter-spacing:-.3px;line-height:1.05}
+  .calendar-late-bookoff{font-size:6px;letter-spacing:-.3px}
 }
 
 /* Missing-shift form uses the full device viewport without page scrolling */
@@ -2097,7 +2099,7 @@ dialog[open] select:focus{scroll-margin-block:100px}
 
 #trainWorkedCrsHint{display:block;margin-top:6px;min-height:1.2em;font-weight:600}
 
-/* v1.3.545: clearer network delay summaries and worked-train running states */
+/* v1.3.546: clearer network delay summaries and worked-train running states */
 .network-delay-compact summary{flex-wrap:wrap}
 .network-delay-train-info{display:block;flex-basis:100%;font-size:11px;line-height:1.35;color:#475467;padding-left:2px;white-space:normal}
 .trainrow.delayed-trainrow{border:2px solid #d97706!important;background:#fff7e6!important}
@@ -2108,7 +2110,7 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .trainrow.altered-trainrow strong{color:#1d4ed8!important}
 .trainrow.finished-trainrow strong{color:#166534!important}
 
-/* v1.3.545: expose affected train details in collapsed network status */
+/* v1.3.546: expose affected train details in collapsed network status */
 .network-affected-minimized{display:grid;gap:5px;margin-top:7px;max-width:100%;white-space:normal}
 .network-affected-line{padding:5px 7px;border-left:3px solid #d97706;background:rgba(255,255,255,.72);border-radius:5px;font-size:12px;line-height:1.4;white-space:normal}
 .network-affected-line strong{color:#061b50}

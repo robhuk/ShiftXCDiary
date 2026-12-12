@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.545', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
+const APP_ID='uk.co.crosscountry.shiftapp', VERSION='1.3.547', STORE='uk.co.crosscountry.shiftapp.shiftdata.v1', UPDATE_CHECK_KEY='uk.co.crosscountry.shiftapp.lastUpdateCheck';
 const CUSTOMER_SERVICE_STORE='feedbackIncidentLog.v1';
 function getCustomerServiceEntries(){try{const value=JSON.parse(localStorage.getItem(CUSTOMER_SERVICE_STORE)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
 const $=id=>document.getElementById(id);
@@ -121,8 +121,16 @@ async function storeBackupDirectoryHandle(handle){
 }
 async function testLocalStorageAccess(){
   const key='__xc_shiftapp_selfcheck_'+Date.now()+'_'+Math.random().toString(36).slice(2);
-  try{localStorage.setItem(key,'ok');const valid=localStorage.getItem(key)==='ok';localStorage.removeItem(key);return valid}
-  catch(err){try{localStorage.removeItem(key)}catch{};throw new Error('Device storage is blocked or full. Your existing diary data has not been changed.')}
+  try{
+    localStorage.setItem(key,'ok');
+    const valid=localStorage.getItem(key)==='ok';
+    localStorage.removeItem(key);
+    if(!valid)throw new Error('Local storage read-back did not match.');
+    return true;
+  }catch(err){
+    try{localStorage.removeItem(key)}catch{}
+    throw new Error('Device local storage is unavailable or full. Your existing diary data has not been changed. Check browser storage settings and available device space.');
+  }
 }
 async function testBackupFolderWriteAccess(handle){
   const testName='.xc-shiftapp-access-check-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.tmp';
@@ -139,7 +147,28 @@ async function testBackupFolderWriteAccess(handle){
 }
 async function runStorageSelfCheck(){
   await testLocalStorageAccess();
-  await openBackupHandleDB().then(db=>db.close());
+  const db=await openBackupHandleDB();
+  try{
+    const key='__xc_shiftapp_idb_selfcheck_'+Date.now();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(LOCAL_BACKUP_STORE,'readwrite');
+      tx.objectStore(LOCAL_BACKUP_STORE).put({ok:true},key);
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('IndexedDB write failed'));tx.onabort=()=>reject(tx.error||new Error('IndexedDB write aborted'));
+    });
+    const result=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(LOCAL_BACKUP_STORE,'readonly');
+      const req=tx.objectStore(LOCAL_BACKUP_STORE).get(key);
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    if(!result?.ok)throw new Error('IndexedDB read-back did not match.');
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(LOCAL_BACKUP_STORE,'readwrite');
+      tx.objectStore(LOCAL_BACKUP_STORE).delete(key);
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('IndexedDB cleanup failed'));
+    });
+  }catch(err){
+    throw new Error('The app cannot reliably write its local backup index on this device. Check browser storage permissions and available device space.');
+  }finally{db.close()}
   return true;
 }
 async function loadBackupDirectoryHandle(){
@@ -154,7 +183,7 @@ async function loadBackupDirectoryHandle(){
       await testBackupFolderWriteAccess(handle);
       backupStatus('Self-check passed: device storage and backup-folder writing are available.','Ready');
     }else{
-      backupStatus('Self-check: device storage is ready, but backup-folder permission needs restoring. Tap Enable access below; your saved folder should be reused.','Action required');
+      backupStatus('⚠️ Local diary storage is working, but automatic backup-file access is not currently granted. Open App Settings → Local backup and tap Enable / reconnect access to allow the app to write backup files.','Backup access needed');
       const section=document.querySelector('.backup-section.local-backup-section');
       if(section)section.open=true;
       const settings=$('driveBackupDialog');
@@ -162,7 +191,7 @@ async function loadBackupDirectoryHandle(){
     }
   }catch(err){
     console.warn('XC Shift App storage self-check failed',err);
-    backupStatus(err.message||'Storage self-check failed. Check device storage settings.','Check failed');
+    backupStatus(`⚠️ STORAGE CHECK FAILED: ${err.message||'Check device storage settings.'} Your existing diary data has not been deleted. Open App Settings → Local backup to resolve this.`, 'Storage needs attention');
     const section=document.querySelector('.backup-section.local-backup-section');
     if(section)section.open=true;
     const settings=$('driveBackupDialog');
@@ -459,7 +488,7 @@ function renderArchiveCalendar(){
  for(let day=1;day<=days;day++){const key=`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`,items=byDate.get(key)||[],dayRaw=calendarCodes[key]||[],dayCodes=Array.isArray(dayRaw)?dayRaw:(dayRaw?[dayRaw]:[]),dayCode=dayCodes[0]||'',jobNumbers=items.map(r=>String(r.shift?.jobNumber||'').trim().toUpperCase()),activityType=jobNumbers.some(j=>['REFRESH','ROUTES'].includes(j)),otherActivity=jobNumbers.includes('OTHER'),hasContent=items.some(r=>(r.entries||[]).length||(r.trains||[]).length||String(r.shift?.notes||'').trim()||String(r.shift?.jobNumber||'').trim());
  const hasRDW=dayCodes.includes('RDW')||items.some(r=>!!r.shift?.rdw);const hasARShift=items.some(r=>/^(?:A\/R|AR|SPARE)(?:\s|$)/i.test(String(r.shift?.jobNumber||'').trim()));const codeClass=dayCodes.includes('SB')?'calendar-sb':dayCodes.includes('RD')?'calendar-rd':dayCodes.some(c=>['AL','ALR'].includes(c))?'calendar-al':dayCodes.includes('ZF')?'calendar-zf':'';
  const payday=isCommissionPayday(key);
- const jobs=items.map(r=>{const raw=String(r.shift?.jobNumber||'').trim().toUpperCase();let label;if(/^A\/R(?:\s|$)/.test(raw)){const supplied=raw.replace(/^A\/R\s*/,'').trim();const rawStart=String(r.shift?.bookOn||'').trim();const start=/^\d{4}$/.test(rawStart)?`${rawStart.slice(0,2)}:${rawStart.slice(2)}`:rawStart;const detail=supplied||start;label=`AR${detail?`<br>${esc(detail)}`:''}`}else if(raw==='RR')label=esc(raw);else{const match=raw.match(/^([A-Z]+)\s*0*(\d+)$/);label=match?`${esc(match[1])}<br>${esc(String(Number(match[2])))}`:esc(raw||'—')}const on=String(r.shift?.bookOn||'').trim(),off=String(r.shift?.bookOff||'').trim(),times=on||off?`<span class="calendar-shift-times">${esc(on||'—')}–${esc(off||'—')}</span>`:'',rdwMark=r.shift?.rdw?'<span class="calendar-rdw-icon" title="Rest Day Work" aria-label="Rest Day Work">💰</span>':'';return `<span class="calendar-shift-item">${label}${rdwMark}${times}</span>`}).join('');
+ const jobs=items.map(r=>{const raw=String(r.shift?.jobNumber||'').trim().toUpperCase();let label;if(/^A\/R(?:\s|$)/.test(raw)){const supplied=raw.replace(/^A\/R\s*/,'').trim();const rawStart=String(r.shift?.bookOn||'').trim();const start=/^\d{4}$/.test(rawStart)?`${rawStart.slice(0,2)}:${rawStart.slice(2)}`:rawStart;const detail=supplied||start;label=`AR${detail?`<br>${esc(detail)}`:''}`}else if(raw==='RR')label=esc(raw);else{const match=raw.match(/^([A-Z]+)\s*0*(\d+)$/);label=match?`${esc(match[1])}<br>${esc(String(Number(match[2])))}`:esc(raw||'—')}const on=String(r.shift?.bookOn||'').trim(),off=String(r.shift?.bookOff||'').trim(),times=on||off?`<span class="calendar-shift-times">${esc(on||'—')}–${esc(off||'—')}</span>`:'',rdwMark=r.shift?.rdw?'<span class="calendar-rdw-icon" title="Rest Day Work" aria-label="Rest Day Work">💰</span>':'',lateEntries=(r.entries||[]).filter(e=>e?.type==='Late book off'),lateEntry=lateEntries[lateEntries.length-1],lateTime=String(lateEntry?.lateBookOffTime||((String(lateEntry?.text||'').match(/NEW book off time due to delay (\d{2}:\d{2})/i)||[])[1]||'')).trim(),lateMark=lateEntry?`<span class="calendar-late-bookoff" title="Late book off claimed${lateTime?' · New book off '+esc(lateTime):''}">⌚️${lateTime?` [${esc(lateTime)}]`:''}</span>`:'';return `<span class="calendar-shift-item">${label}${rdwMark}${times}${lateMark}</span>`}).join('');
  html+=`<button type="button" class="archive-cal-day ${codeClass} ${(hasContent||hasRDW)?'has-content':''} ${otherActivity&&!activityType?'activity-blue':''} ${activityType?'activity-yellow':''} ${items.length?'has-archive':''} ${hasARShift?'ar-shift':''} ${payday?'calendar-payday':''} ${selectedArchiveDate===key?'selected':''}" data-cal-date="${key}" aria-label="${day}${payday?' payday':''} ${dayCode?dayCode+' ':''}${items.length} archived shift(s)">${day}${payday?'<span class="calendar-payday-icon" aria-hidden="true">💷</span>':''}${hasRDW&&!items.some(r=>r.shift?.rdw)?'<span class="calendar-payday-icon" aria-hidden="true">💰</span>':''}${(items.length||dayCode)?`<small>${dayCodes.length?`<span class="calendar-code">${dayCodes.map(c=>esc(c)).join(' · ')}</span>${leaveScheduledTimes[key]?`<span class="calendar-shift-times">${esc(leaveScheduledTimes[key].bookOn||'—')}–${esc(leaveScheduledTimes[key].bookOff||'—')}</span>`:''}`:''}${jobs}</small>`:''}</button>`;
  }
  host.innerHTML=html;
