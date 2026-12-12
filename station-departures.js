@@ -97,21 +97,27 @@
     output.innerHTML=`<strong>📍 ${esc(where)}</strong>${delay!==null&&delay!==undefined?`<span>Last reported ${delay>0?`${delay} minutes late`:delay<0?`${Math.abs(delay)} minutes early`:'on time'}.</span>`:''}${report?.off_route?'<span class="station-location-warning">⚠️ Reported off route.</span>':''}${progress.type==='unknown'?'<span class="station-location-warning">⚠️ No recent report; location may be out of date.</span>':''}`;
    }catch(err){output.textContent=err.message||'Unable to retrieve current location.'}
  };
+ const fetchStationMatches=async q=>{
+  const res=await fetch(`${API}/stations?q=${encodeURIComponent(q)}`,{cache:'no-store',headers:{Accept:'application/json'}});
+  const body=await res.json();if(!res.ok)throw new Error(body.error?.message||'Station lookup failed.');
+  return (body.data?.matches||body.matches||[]).filter(x=>x.type==='station'&&/^[A-Z]{3}$/i.test(String(x.crs||'')));
+ };
+ const showStationMatches=(matches)=>{
+  const box=$('stationDeparturesStationMatches');
+  stationMatches=matches;
+  box.innerHTML=stationMatches.length?stationMatches.slice(0,8).map((s,i)=>`<button type="button" class="station-departures-match" data-match-index="${i}"><b>${esc(s.name)}</b><span>${esc(s.crs)}</span></button>`).join(''):'<p class="muted">No station matches found.</p>';
+  box.hidden=false;
+  box.querySelectorAll('[data-match-index]').forEach(b=>b.addEventListener('click',()=>{const s=stationMatches[Number(b.dataset.matchIndex)];selectedStation=s;$('stationDeparturesCrs').value=s.crs.toUpperCase();box.hidden=true;load(s.crs,s.name)}));
+ };
  const searchStations=async q=>{
   const box=$('stationDeparturesStationMatches');q=q.trim();
   if(q.length<2){box.hidden=true;return}
-  try{
-   const res=await fetch(`${API}/stations?q=${encodeURIComponent(q)}`,{cache:'no-store',headers:{Accept:'application/json'}});
-   const body=await res.json();if(!res.ok)throw new Error(body.error?.message||'Station lookup failed.');
-   stationMatches=(body.data?.matches||body.matches||[]).filter(x=>x.type==='station'&&x.crs);
-   box.innerHTML=stationMatches.length?stationMatches.slice(0,8).map((s,i)=>`<button type="button" class="station-departures-match" data-match-index="${i}"><b>${esc(s.name)}</b><span>${esc(s.crs)}</span></button>`).join(''):'<p class="muted">No station matches found.</p>';
-   box.hidden=false;
-   box.querySelectorAll('[data-match-index]').forEach(b=>b.addEventListener('click',()=>{const s=stationMatches[Number(b.dataset.matchIndex)];selectedStation=s;$('stationDeparturesCrs').value=`${s.name} (${s.crs})`;box.hidden=true;load(s.crs,s.name)}));
-  }catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`;box.hidden=false}
+  try{showStationMatches(await fetchStationMatches(q))}
+  catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`;box.hidden=false}
  };
  const load=async(raw,displayName='')=>{
-  const query=extractCrs(raw);
-  if(query.length<2){say('Enter a station name or CRS code.','error');return}
+  const query=extractCrs(raw).toUpperCase();
+  if(!/^[A-Z]{3}$/.test(query)){say('Enter a three-letter CRS code or choose a station from the lookup results.','error');return}
   if(busy)return;busy=true;lastQuery=query;
   $('stationDeparturesSearch').disabled=$('stationDeparturesRefresh').disabled=true;
   $('stationDeparturesResults').innerHTML='';$('stationDeparturesUpdated').textContent='';
@@ -137,7 +143,24 @@
  };
  const quickOpen=$('quickStationDepartures');
  if(quickOpen)quickOpen.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();$('stationDeparturesCrs').focus()});
- $('stationDeparturesForm').addEventListener('submit',e=>{e.preventDefault();load($('stationDeparturesCrs').value)});
+ $('stationDeparturesForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const raw=$('stationDeparturesCrs').value.trim(),code=extractCrs(raw).toUpperCase();
+  if(/^[A-Z]{3}$/.test(code)){load(code,selectedStation?.name||'');return}
+  if(raw.length<2){say('Enter a station name or three-letter CRS code.','error');return}
+  say('Looking up station CRS code…');
+  try{
+   const matches=await fetchStationMatches(raw);
+   const normal=s=>String(s||'').toLocaleLowerCase('en-GB').replace(/\\s*\\([^)]*\\)\\s*/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+   const q=normal(raw);
+   const exact=matches.filter(s=>normal(s.name)===q);
+   const starts=matches.filter(s=>normal(s.name).startsWith(q));
+   const chosen=exact.length===1?exact[0]:(!exact.length&&starts.length===1?starts[0]:null);
+   if(chosen){selectedStation=chosen;$('stationDeparturesCrs').value=chosen.crs.toUpperCase();$('stationDeparturesStationMatches').hidden=true;load(chosen.crs,chosen.name);return}
+   if(matches.length){showStationMatches(matches);say('Choose the correct station below. Departures use its CRS code only.','warning');return}
+   say('No matching station found. Check the station name or enter its three-letter CRS code.','error');
+  }catch(err){say(err.message||'Station lookup failed.','error')}
+ });
  $('stationDeparturesRefresh').addEventListener('click',()=>load(lastStation||lastQuery));
  $('stationDeparturesClear').addEventListener('click',()=>{
   clearTimeout(searchTimer);
