@@ -135,16 +135,30 @@ const renderXcAlerts=()=>{
 };
 const renderDarwinMessages=()=>{
  const el=$('networkDarwinMessages');if(!el)return;
- const rows=[];
- for(const x of lastDelayRows.filter(operatorAllowed).filter(areaAllowed)){
-  const reason=x.delay_reason||x.progress?.last_report?.delay_reason;
-  if(reason)rows.push({hc:x.train?.headcode,route:`${place(x.origin)} → ${place(x.destination)}`,message:reason,kind:'Delay reason'});
+ const rows=[],seen=new Set();
+ const add=(hc,route,kind,value)=>{
+  const message=String(value??'').replace(/\\s+/g,' ').trim();
+  if(!message)return;
+  const key=`${hc}|${kind}|${message}`;if(seen.has(key))return;seen.add(key);
+  rows.push({hc,route,kind,message});
+ };
+ const fields=['delay_reason','reason','message','description','operator_message','disruption_message','alteration_reason','cancellation_reason','remarks','alert'];
+ for(const x of lastDelayRows.filter(operatorAllowed).filter(areaAllowed).concat(lastCancellationRows.filter(operatorAllowed).filter(areaAllowed))){
+  const hc=x.train?.headcode||'Service',route=`${place(x.origin)} → ${place(x.destination)}`;
+  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x[k]));
+  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x.progress?.[k]));
+  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x.progress?.last_report?.[k]));
+  (Array.isArray(x.messages)?x.messages:[]).forEach(m=>add(hc,route,'Darwin message',typeof m==='string'?m:m.message||m.text||m.description));
+  (Array.isArray(x.alerts)?x.alerts:[]).forEach(m=>add(hc,route,'Service alert',typeof m==='string'?m:m.message||m.text||m.description));
  }
  for(const {headcode,run} of lastWorkedRuns){
-  const p=run.progress||{},reason=p.reason||p.last_report?.delay_reason;
-  if(reason)rows.push({hc:headcode,route:`${place(run.origin)} → ${place(run.destination)}`,message:reason,kind:'Darwin / train message'});
+  if(selectedOperator()!=='ALL'&&String(run.train?.operator?.code||'').toUpperCase()!==selectedOperator())continue;
+  const p=run.progress||{},route=`${place(run.origin)} → ${place(run.destination)}`;
+  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),run[k]));
+  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),p[k]));
+  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),p.last_report?.[k]));
  }
- el.innerHTML=rows.length?rows.slice(0,30).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No additional train-specific delay reason was supplied for this filter.';
+ el.innerHTML=rows.length?rows.slice(0,50).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No additional train-specific messages or delay reasons were supplied for this filter.';
 };
 const checkWorkedServices=async()=>{
  const codes=workedHeadcodes().slice(0,12),results=await Promise.allSettled(codes.map(async hc=>{
@@ -162,17 +176,19 @@ const checkWorkedServices=async()=>{
   const items=affected.map(({headcode,run})=>{
    const p=run.progress||{},d=p.last_report?.delay_minutes;
    const status=p.type==='cancelled'?'Cancelled':p.last_report?.off_route?'Reported off route':p.type==='unknown'?'No recent running report':`${d} minutes late`;
-   return {headcode,run,status,reason:p.reason||p.last_report?.delay_reason||p.last_report?.reason||''};
+   const message=p.reason||p.last_report?.delay_reason||p.last_report?.reason||p.last_report?.message||p.last_report?.description||'';
+   const delay=d===null||d===undefined||d===''?'':`${Number(d)} min ${Number(d)<0?'early':'late'}`;
+   return {headcode,run,status,delay,message,reason:message};
   });
   warning.hidden=false;
-  warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected: `+items.map(x=>`${esc(x.headcode)} (${esc(x.status)})`).join(' · ');
+  warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected:`+items.map(x=>`<div class="network-affected-line"><strong>${esc(x.headcode)}</strong> · ${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('');
   summary.classList.add('is-warning');
   page.querySelector(':scope > summary')?.classList.add('has-shift-disruption');
   const major=items.some(x=>x.status==='Cancelled'||x.status==='Reported off route'||x.status==='No recent running report'||Number(x.run.progress?.last_report?.delay_minutes)>=60);
   const medium=!major&&items.some(x=>Number(x.run.progress?.last_report?.delay_minutes)>=30);
   const severity=major?'severe':medium?'medium':'slight';
   const light=major?'🔴':medium?'🟠':'🟡';
-  summary.innerHTML=`<span class="network-status-light" aria-label="${major?'Major disruption':medium?'Medium disruption':'Minor disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`;
+  summary.innerHTML=`<span class="network-status-light" aria-label="${major?'Major disruption':medium?'Medium disruption':'Minor disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`+`<div class="network-affected-minimized">${items.map(x=>`<div class="network-affected-line"><strong>${esc(x.headcode)}</strong> · ${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('')}</div>`;
   const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
   let lastSoundSignature='';
   try{lastSoundSignature=localStorage.getItem('xcNetworkSoundLastSignature')||''}catch{}
@@ -183,7 +199,7 @@ const checkWorkedServices=async()=>{
   let dismissed='';
   try{dismissed=localStorage.getItem('xcNetworkDismissedDisruption')||''}catch{}
   if(signature!==dismissed&&page.open){
-   $('networkDisruptionPopupBody').innerHTML=items.map(x=>`<div class="network-disruption-item"><strong>${esc(x.headcode)} · ${esc(x.status)}</strong>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}${x.reason?`<div>${esc(x.reason)}</div>`:''}</div>`).join('');
+   $('networkDisruptionPopupBody').innerHTML=items.map(x=>`<div class="network-disruption-item"><strong>${esc(x.headcode)} · ${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}</strong><div>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}</div>${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('');
    $('networkDisruptionPopup').hidden=false;
    try{localStorage.setItem('xcNetworkCurrentDisruption',signature)}catch{}
   }
@@ -242,7 +258,9 @@ const renderService=(item,kind)=>{
   const mins=delay===null||delay===undefined?'Delay unavailable':`${Math.abs(Number(delay))} min ${Number(delay)<0?'early':'late'}`;
   const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'';
   const delayTone=Number(delay)>=60?'severe':Number(delay)>=30?'delayed':Number(delay)>=10?'slight':'good';
-  return `<details class="network-delay-compact ${delayTone}"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes ${delayTone}">${esc(mins)}</span>${shortReason?`<span class="network-delay-reason">${esc(shortReason)}</span>`:''}</summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
+  const platform=item.platform||item.platform_number||item.progress?.last_report?.platform||'';
+  const compactInfo=`<span class="network-delay-train-info">${esc(origin)} → ${esc(dest)} · ${esc(op)}${platform?` · Plat ${esc(platform)}`:''}</span>`;
+  return `<details class="network-delay-compact ${delayTone}"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes ${delayTone}">${esc(mins)}</span>${shortReason?`<span class="network-delay-reason">${esc(shortReason)}</span>`:''}${compactInfo}</summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}${platform?` · Platform ${esc(platform)}`:''}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
  }
  return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=60?'is-severe':Number(delay)>=30?'is-delayed':Number(delay)>=10?'is-slight':'is-ok'}">
   <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${esc(badge)}</span></div>
