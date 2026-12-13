@@ -2197,3 +2197,26 @@ dialog[open] select:focus{scroll-margin-block:100px}
 
 /* Crew / staffing: hide the backing native multi-select; use the checkbox list only. */
 #crewStaffingTrain{display:none!important;visibility:hidden!important;width:0!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important}
+
+/* v1.3.564 — additional tracked service summary information */
+.tracked-service-summary{grid-template-columns:13px minmax(54px,auto) auto minmax(0,1fr) auto minmax(0,1fr) 14px}
+.tracked-summary-destination{font-size:11px;font-weight:750;color:#536176;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tracked-summary-status{font-size:10px;font-weight:800;color:#536176;white-space:nowrap}
+.connection-alert-settings{margin:12px 0;padding:12px;border:1px solid #e1d7dc;border-radius:11px;background:#fffafb}
+.connection-alert-settings h4{margin:0 0 6px;color:#A50034}
+.connection-alert-settings label{display:block;margin:8px 0}
+.connection-alert-settings select,.connection-alert-settings input[type=file]{width:100%;margin-top:5px}
+.delay-repay-dialog{width:min(520px,calc(100% - 24px));text-align:center}
+.delay-repay-qr-wrap{padding:12px;background:#fff;border:1px solid #e4e4e4;border-radius:12px}
+.delay-repay-qr-wrap img{display:block;width:min(100%,440px);height:auto;margin:0 auto}
+.delay-repay-url{font-size:17px;color:#666;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .tracked-service-summary{grid-template-columns:12px minmax(65px,auto) auto 14px;grid-template-rows:auto auto auto;gap:5px 8px}
+ .tracked-summary-headcode{grid-column:2;grid-row:1}
+ .tracked-summary-delay{grid-column:3;grid-row:1}
+ .tracked-summary-chevron{grid-column:4;grid-row:1}
+ .tracked-summary-location{grid-column:2 / 4;grid-row:2}
+ .tracked-summary-operator{grid-column:2;grid-row:3}
+ .tracked-summary-destination{grid-column:3;grid-row:3}
+ .tracked-summary-status{display:none}
+}

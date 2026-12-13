@@ -1,0 +1,2 @@
+XC ShiftApp v1.3.564
+Changes: operational log menu reordered below My trains; expanded collapsed tracked-service summary; configurable offline connection alert tones; Delay Repay QR popup with replaceable image in settings.

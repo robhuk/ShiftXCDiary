@@ -152,6 +152,7 @@ async function testBackupFolderWriteAccess(handle){
     await handle.removeEntry(testName);created=false;
     return true;
   }catch(err){
+    window.__xcFileWriteErrorAlert?.(err,'backup folder test');
     if(created){try{await handle.removeEntry(testName)}catch(cleanupError){console.warn('Could not remove the temporary permission-check file',cleanupError)}}
     throw new Error('Folder access is available, but the app could not complete a safe test write. Reconnect folder access or choose the folder again.');
   }
@@ -248,7 +249,7 @@ async function writeArchiveFiles(){
     const payload={appId:APP_ID,backupType:'XC Shift App cumulative local backup',date:iso,exportedAt:new Date().toISOString(),archivedShifts:records,deletedArchiveIds:state.deletedArchiveIds||[]};
     await stream.write(JSON.stringify(payload,null,2));await stream.close();
     backupStatus(`${records.length} shift record(s) saved cumulatively in ${p.filename}. Previous days are retained in this backup.`, 'Saved');
-  }catch(err){console.warn('Local archive backup failed',err);backupStatus(err.message||'Could not save local backup files.','Needs attention')}
+  }catch(err){console.warn('Local archive backup failed',err);window.__xcFileWriteErrorAlert?.(err,'backup file');backupStatus('🔏🔴 File write failed: '+(err.message||'Could not save local backup files.'),'Needs attention')}
   finally{localBackupBusy=false}
 }
 function queueLocalArchiveBackup(){
@@ -258,7 +259,7 @@ function queueLocalArchiveBackup(){
 }
 async function reconnectLocalBackupFolder(){
   if(!localBackupDirectory){backupStatus('No saved folder reference was found. Choose backup folder once to set it up.','Folder needed');return}
-  try{const permission=await localBackupDirectory.requestPermission({mode:'readwrite'});if(permission!=='granted')throw new Error('Android did not grant folder access. Try again or choose the folder again.');await testBackupFolderWriteAccess(localBackupDirectory);backupStatus('Folder access restored and the safe write test passed. Saving archived shifts…','Connected');await writeArchiveFiles()}catch(err){backupStatus(err.message||'Could not restore folder access.','Needs attention')}
+  try{const permission=await localBackupDirectory.requestPermission({mode:'readwrite'});if(permission!=='granted')throw new Error('Android did not grant folder access. Try again or choose the folder again.');await testBackupFolderWriteAccess(localBackupDirectory);backupStatus('Folder access restored and the safe write test passed. Saving archived shifts…','Connected');await writeArchiveFiles()}catch(err){window.__xcFileWriteErrorAlert?.(err,'backup folder reconnect');backupStatus(err.message||'Could not restore folder access.','Needs attention')}
 }
 async function chooseLocalBackupFolder(){
   if(!window.showDirectoryPicker){backupStatus('This browser does not support folder saving. Open the PWA in a compatible browser with folder access, or use Export backup files.','Not supported');return}
@@ -269,7 +270,7 @@ async function chooseLocalBackupFolder(){
     localBackupDirectory=handle;await storeBackupDirectoryHandle(handle);
     backupStatus('Folder selected. Saving your archived shifts now…','Folder selected');
     await writeArchiveFiles();
-  }catch(err){if(err.name!=='AbortError')backupStatus(err.message||'Could not select the backup folder.','Error')}
+  }catch(err){if(err.name!=='AbortError'){window.__xcFileWriteErrorAlert?.(err,'backup folder selection');backupStatus(err.message||'Could not select the backup folder.','Error')}}
 }
 async function exportLocalBackupFiles(){
   const records=cumulativeBackupRecords();
@@ -382,7 +383,7 @@ async function importLocalBackupFolder(){
     if(err.name!=='AbortError')backupStatus(err.message||'Could not restore all local backups.','Restore failed');
   }
 }
-function persist(silent=false,skipCloudBackup=false){try{const active=currentShiftSnapshot();if(archiveEditingRecord){archiveEditingRecord.entries=state.entries;archiveEditingRecord.trains=state.trains;archiveEditingRecord.updatedAt=stamp();/* Keep the live diary's arrays isolated while an archived shift is being edited. */if(archiveActiveState){active.entries=archiveActiveState.entries;active.trains=archiveActiveState.trains}}state.archivedShifts=mergeArchiveRecords([],state.archivedShifts,state.deletedArchiveIds);const payload=JSON.stringify({...active,archivedShifts:state.archivedShifts,deletedArchiveIds:state.deletedArchiveIds});localStorage.setItem(STORE,payload);const verify=JSON.parse(localStorage.getItem(STORE)||'null');if(!verify||!Array.isArray(verify.archivedShifts))throw new Error('Saved diary could not be verified');if(!silent)status('Saved on this device · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));if(!skipCloudBackup)queueLocalArchiveBackup();return true}catch(err){console.warn('Diary save failed',err);if(!silent)status('Could not save locally. Check device storage settings.');return false}}
+function persist(silent=false,skipCloudBackup=false){try{const active=currentShiftSnapshot();if(archiveEditingRecord){archiveEditingRecord.entries=state.entries;archiveEditingRecord.trains=state.trains;archiveEditingRecord.updatedAt=stamp();/* Keep the live diary's arrays isolated while an archived shift is being edited. */if(archiveActiveState){active.entries=archiveActiveState.entries;active.trains=archiveActiveState.trains}}state.archivedShifts=mergeArchiveRecords([],state.archivedShifts,state.deletedArchiveIds);const payload=JSON.stringify({...active,archivedShifts:state.archivedShifts,deletedArchiveIds:state.deletedArchiveIds});localStorage.setItem(STORE,payload);const verify=JSON.parse(localStorage.getItem(STORE)||'null');if(!verify||!Array.isArray(verify.archivedShifts))throw new Error('Saved diary could not be verified');if(!silent)status('Saved on this device · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));if(!skipCloudBackup)queueLocalArchiveBackup();return true}catch(err){console.warn('Diary save failed',err);window.__xcFileWriteErrorAlert?.(err,'device diary');if(!silent)status('🔏🔴 Could not write the saved diary file. Check device storage settings.');return false}}
 $('driveSettingsOpen').addEventListener('click',()=>$('driveBackupDialog').showModal());
 $('driveSettingsClose').addEventListener('click',()=>$('driveBackupDialog').close());
 function renderCommissionSettings(){const r=getCommissionRates();$('settingsCommissionPerScan').value=r.perScan;$('settingsCommissionSalesRate').value=r.salesPercent;$('commissionSettingsStatus').textContent=`Current rates: £${Number(r.perScan).toFixed(3)} per scan and ${Number(r.salesPercent)}% of ticket sales.`}
@@ -941,6 +942,8 @@ function trackedServiceCard(item,index,compact=false){
   <span class="tracked-summary-delay">${esc(delayText)}</span>
   <span class="tracked-summary-location">${esc(locationText)}</span>
   <span class="tracked-summary-operator">${esc(operatorCode)}</span>
+  <span class="tracked-summary-destination" title="Destination">${esc(d.destination?'To '+d.destination:'Destination unavailable')}</span>
+  <span class="tracked-summary-status">${esc(d.cancelled?'Cancelled':d.notStarted?'Not started':d.progress.type==='finished'?'Finished':d.progress.type==='running'?'Running':(d.progress.type||'Status unavailable'))}</span>
   <span class="tracked-summary-chevron">⌄</span>
  </summary>
  <div class="tracked-service-expanded">
@@ -2169,4 +2172,71 @@ renderShiftDetailsSummary();
  },true);
  window.dispatchEvent(new CustomEvent('xc:worked-trains-ready'));
  updateViewport();
+})();
+
+
+/* v1.3.564 — Delay Repay QR popup, replaceable QR asset and offline-save alert */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const QR_KEY='xcShiftApp.delayRepayQrDataUrl.v1';
+ const ERROR_KEY='xcShiftApp.connectionAlertEnabled.v1';
+ const TONE_KEY='xcShiftApp.connectionErrorTone.v1';
+ let audioContext=null;
+ const tonePatterns={
+  'error-low':[{f:360,d:.16},{f:250,d:.2}],
+  'error-double':[{f:880,d:.09},{f:0,d:.07},{f:880,d:.09},{f:0,d:.07},{f:880,d:.16}],
+  'error-descending':[{f:740,d:.12},{f:520,d:.14},{f:340,d:.22}]
+ };
+ function playConnectionError(){
+  if(localStorage.getItem(ERROR_KEY)==='false')return;
+  try{
+   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+   audioContext=audioContext||new Ctx();
+   if(audioContext.state==='suspended')audioContext.resume();
+   let t=audioContext.currentTime+.02;
+   (tonePatterns[localStorage.getItem(TONE_KEY)||'error-low']||tonePatterns['error-low']).forEach(p=>{
+    if(!p.f){t+=p.d;return}
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type='square';osc.frequency.value=p.f;gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(.12,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+p.d);
+    osc.connect(gain);gain.connect(audioContext.destination);osc.start(t);osc.stop(t+p.d+.02);t+=p.d+.035;
+   });
+  }catch(e){console.warn('Connection alert sound unavailable',e)}
+ }
+ function currentQr(){return localStorage.getItem(QR_KEY)||'./delay-repay-qr.jpeg'}
+ function refreshQr(){
+  const src=currentQr();
+  const modalImg=$('delayRepayQrImage'),preview=$('delayRepaySettingsPreview');
+  if(modalImg)modalImg.src=src;if(preview)preview.src=src;
+ }
+ function openQr(){refreshQr();$('delayRepayDialog')?.showModal()}
+ $('openDelayRepay')?.addEventListener('click',openQr);
+ $('delayRepayClose')?.addEventListener('click',()=>$('delayRepayDialog')?.close());
+ $('delayRepayDialog')?.addEventListener('click',e=>{if(e.target===$('delayRepayDialog'))$('delayRepayDialog').close()});
+ $('delayRepayQrUpload')?.addEventListener('change',e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!file.type.startsWith('image/')){if($('delayRepayQrStatus'))$('delayRepayQrStatus').textContent='Please select an image file.';return}
+  if(file.size>5*1024*1024){if($('delayRepayQrStatus'))$('delayRepayQrStatus').textContent='Image must be 5 MB or smaller.';e.target.value='';return}
+  const reader=new FileReader();
+  reader.onload=()=>{
+   try{localStorage.setItem(QR_KEY,String(reader.result));refreshQr();if($('delayRepayQrStatus'))$('delayRepayQrStatus').textContent='Replacement QR code saved on this device.'}
+   catch(err){if($('delayRepayQrStatus'))$('delayRepayQrStatus').textContent='Could not save this image. Try a smaller image.'}
+  };
+  reader.readAsDataURL(file);
+ });
+ $('delayRepayQrReset')?.addEventListener('click',()=>{
+  localStorage.removeItem(QR_KEY);refreshQr();if($('delayRepayQrStatus'))$('delayRepayQrStatus').textContent='Supplied QR code restored.';
+  if($('delayRepayQrUpload'))$('delayRepayQrUpload').value='';
+ });
+ const enabled=$('settingsConnectionAlertEnabled'),tone=$('settingsConnectionErrorSound');
+ if(enabled){enabled.checked=localStorage.getItem(ERROR_KEY)!=='false';enabled.addEventListener('change',()=>localStorage.setItem(ERROR_KEY,String(enabled.checked)))}
+ if(tone){tone.value=localStorage.getItem(TONE_KEY)||'error-low';tone.addEventListener('change',()=>localStorage.setItem(TONE_KEY,tone.value));tone.addEventListener('change',playConnectionError)}
+ window.__xcFileWriteErrorAlert=(err,where='file')=>{
+  const now=Date.now();if(now-(window.__xcLastFileWriteAlert||0)<1800)return;
+  window.__xcLastFileWriteAlert=now;
+  const status=$('status');
+  if(status)status.textContent=`🔏🔴 Unable to write ${where}. Your latest changes may not have been saved to the selected file location. Check folder permission and available storage.`;
+  playConnectionError();
+ };
+ refreshQr();
 })();

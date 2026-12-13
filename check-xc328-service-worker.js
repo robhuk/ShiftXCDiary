@@ -8,7 +8,7 @@ const ASSETS=[
  './crossings.json?v=1.3.413','./stations.json?v=1.3.413','./manifest.json?v=1.3.413',
  './app-identity.json?v=1.3.413','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
- './icon-256.png','./icon-512.png'
+ './icon-256.png','./icon-512.png','./delay-repay-qr.jpeg'
 ];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
