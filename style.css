@@ -2189,3 +2189,8 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .tally-seats-remaining{font-weight:800;text-align:center;padding:10px 12px;border-radius:10px;background:#e8f1f7;color:#17324d;margin:8px 0}
 .tally-seats-remaining.tally-seats-low{background:#fff0cf;color:#704600}
 .tally-seats-remaining.tally-seats-over{background:#ffe1e1;color:#9b1028}
+
+/* Crew / staffing issue: reliable multi-train checkbox selection */
+.crew-staffing-train-options{display:grid;grid-template-columns:1fr;gap:7px;max-height:190px;overflow-y:auto;padding:10px;border:1px solid var(--line,#d8d8d8);border-radius:10px;background:var(--card,#fff)}
+.crew-staffing-train-option{display:flex;align-items:center;gap:9px;padding:5px 2px;margin:0}
+.crew-staffing-train-option input{width:20px;height:20px;flex:0 0 auto}
