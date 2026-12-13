@@ -2174,3 +2174,13 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .trainrow.delayed-trainrow{border:2px solid #e89b36!important;background:#fff0dc!important}
 .trainrow.worked-train-over30 .trainrow-info-trigger,.trainrow.worked-train-over30 .entry-actions button{color:#fff!important}
 @keyframes networkAlertFlash{50%{opacity:.18;transform:scale(1.12)}}
+
+/* v1.3.554: touch-friendly multi-train selection in daily log */
+#relatedTrain[multiple] {
+  min-height: 7.5rem;
+  padding: .35rem;
+}
+#relatedTrain[multiple] option {
+  padding: .45rem .55rem;
+  min-height: 2rem;
+}
