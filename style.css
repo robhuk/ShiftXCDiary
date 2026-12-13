@@ -2156,3 +2156,21 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .defect-suggestion-heading{flex:1 0 100%;font-size:.78rem;font-weight:700;color:#4b4650;margin-bottom:2px}
 .defect-suggestion{display:block;max-width:100%;text-align:left;white-space:normal;border:1px solid #c9c1b5;border-radius:7px;background:#fff;color:#242424;padding:7px 9px;font-size:.82rem;line-height:1.25;cursor:pointer}
 .defect-suggestion:active{background:#f3e5cf;border-color:#a50034}
+
+/* v1.3.553 worked-train lifecycle and four-band delay coding */
+.train-summary-slight{background:#fff4c2;border-color:#e8ca57;color:#735500}
+.train-summary-warning{background:#ffd8a8;border-color:#e9a04c;color:#7b3b00}
+.train-summary-late{background:#ffd9dd;border-color:#d95b6b;color:#8b1025}
+.train-summary-ontime{background:#d9f2df;border-color:#82c894;color:#14532d}
+.trainrow.worked-train-over30{background:#9f1425!important;color:#fff!important;border:2px solid #7d0d1c;border-radius:10px;animation:workedTrainRedPulse 1s steps(2,end) infinite}
+.trainrow.worked-train-over30 .muted,.trainrow.worked-train-over30 .trainiac-status,.trainrow.worked-train-over30 .trainiac-reason{color:#fff!important}
+.trainrow.not-started-trainrow{border-left:5px solid #718096}
+@keyframes workedTrainRedPulse{50%{background:#cf2639!important}}
+.network-flash-timer{display:inline-block;animation:networkAlertFlash .8s steps(2,end) infinite}
+@media(prefers-reduced-motion:reduce){.trainrow.worked-train-over30,.network-flash-timer{animation:none}}
+
+.trainrow.slightly-late-trainrow{border:2px solid #e8c547!important;background:#fff8d8!important}
+.trainrow.on-time-trainrow{border-left:5px solid #269b55!important}
+.trainrow.delayed-trainrow{border:2px solid #e89b36!important;background:#fff0dc!important}
+.trainrow.worked-train-over30 .trainrow-info-trigger,.trainrow.worked-train-over30 .entry-actions button{color:#fff!important}
+@keyframes networkAlertFlash{50%{opacity:.18;transform:scale(1.12)}}

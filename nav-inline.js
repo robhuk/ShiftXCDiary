@@ -3,6 +3,10 @@
  const toggle=document.getElementById('appNavToggle');
  const menu=document.getElementById('appNavMenu');
  if(!toggle||!menu)return;
+ // Always start on the main screen with navigation closed.
+ menu.hidden=true;
+ toggle.setAttribute('aria-expanded','false');
+ toggle.setAttribute('aria-label','Open app navigation');
  let navigationPending=false;
  const close=()=>{
   menu.hidden=true;

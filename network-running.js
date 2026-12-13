@@ -168,7 +168,7 @@ const renderWorked=()=>{
  if(!workedHeadcodes().length){wrap.innerHTML='<span class="muted">No trains added to this shift yet.</span>';return}
  if(!rows.length){wrap.innerHTML=workedHeadcodes().map(h=>`<article class="network-worked-card"><strong>${esc(h)}</strong><span class="muted">Waiting for live train information…</span></article>`).join('');return}
  wrap.innerHTML=rows.map(x=>{
-  const icon=x.cancelled?'<span class="network-flash-cancel" aria-label="Cancelled">🚫</span><span class="network-flash-warning" aria-label="Serious disruption">⚠️</span>':x.serious?'<span class="network-flash-warning" aria-label="Major disruption">⚠️</span>':x.red?'<span class="network-flash-warning" aria-label="Serious delay">⚠️</span>':'';
+  const lifecycle=x.cancelled?'<span class="network-flash-cancel">🚫</span>':x.status==='Not started'?'<span aria-label="Not started">🚦</span>':x.status==='Finished'?'<span aria-label="Finished">🏁</span>':'';const icon=x.cancelled?lifecycle+'<span class="network-flash-warning" aria-label="Serious disruption">⚠️</span>':x.serious?'<span class="network-flash-warning" aria-label="Major disruption">⚠️</span>':x.delay!==null&&x.delay>30?'<span class="network-flash-timer" aria-label="Over 30 minutes late">⏱️</span>':lifecycle;
   const reason=x.message?`<div class="network-worked-message">${esc(x.message)}</div>`:'';
   const location=x.location&&x.location!=='Not available'?`<small>Last reported: ${esc(x.location)}</small>`:'';
   return `<article class="network-worked-card ${x.red?'is-red':''} ${x.cancelled?'is-cancelled':''}"><div class="network-worked-card-head"><strong>${esc(x.headcode)}</strong><span>${icon}${esc(x.status)}</span></div>${location}${reason}</article>`;
@@ -179,7 +179,7 @@ const renderWorkedSummary=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'),cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC');
  const rows=workedRunDetails();
  const snippets=rows.filter(x=>x.cancelled||x.serious||x.red||x.message||(x.delay!==null&&x.delay>=10)).map(x=>{
-  const icon=x.cancelled?'<span class="network-flash-cancel">🚫</span><span class="network-flash-warning">⚠️</span>':(x.serious||x.red)?'<span class="network-flash-warning">⚠️</span>':'';
+  const icon=x.cancelled?'<span class="network-flash-cancel">🚫</span><span class="network-flash-warning">⚠️</span>':x.status==='Not started'?'<span>🚦</span>':x.status==='Finished'?'<span>🏁</span>':x.delay!==null&&x.delay>30?'<span class="network-flash-timer">⏱️</span>':x.serious?'<span class="network-flash-warning">⚠️</span>':'';
   return `<div class="network-affected-line ${x.red?'is-red':''}"><strong>${esc(x.headcode)}</strong> · ${icon}${esc(x.status)}${x.delay!==null?` · ${esc(delayText(x.delay))}`:''}<div>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}${x.location&&x.location!=='Not available'?` · ${esc(x.location)}`:''}</div>${x.message?`<div>${esc(x.message)}</div>`:''}</div>`;
  });
  summary.classList.toggle('is-warning',snippets.length>0);
@@ -300,6 +300,20 @@ const renderStats=()=>{
  $('networkStatMajor').textContent=major;
  $('networkStatCancelled').textContent=xcCancels.length;
  $('networkStatFeeds').textContent=feedValues.length?`${healthy}/${feedValues.length}`:'—';
+ const performanceCard=$('networkStatPerformanceCard'),performanceValue=$('networkStatPerformance');
+ const findPerformance=(value,depth=0)=>{
+  if(!value||typeof value!=='object'||depth>5)return null;
+  for(const [key,val] of Object.entries(value)){
+   if(/(?:on.?time|punctuality|performance).*?(?:percent|pct)|(?:percent|pct).*?(?:on.?time|punctuality|performance)/i.test(key)){
+    const raw=typeof val==='object'&&val?(val.value??val.percentage??val.percent):val;const n=typeof raw==='string'?Number(raw.replace('%','').trim()):Number(raw);
+    if(Number.isFinite(n)&&n>=0&&n<=100)return n;
+   }
+  }
+  for(const val of Object.values(value)){const found=findPerformance(val,depth+1);if(found!==null)return found;}
+  return null;
+ };
+ const performance=findPerformance(lastStatus);
+ if(performanceCard&&performanceValue){performanceCard.hidden=performance===null;performanceValue.textContent=performance===null?'—':`${performance.toFixed(1)}%`;}
 };
 const renderFeedHealth=()=>{
  const el=$('networkFeedHealth');if(!el)return;
