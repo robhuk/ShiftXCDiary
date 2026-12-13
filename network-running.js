@@ -131,34 +131,59 @@ const renderXcAlerts=()=>{
  const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=15&&areaAllowed(x));
  const cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC'&&areaAllowed(x));
  const entries=[...cancels.map(x=>({item:x,kind:'Cancellation',reason:x.reason?.description||''})),...delays.map(x=>({item:x,kind:'Significant delay',reason:`${x.delay_minutes} minutes late`}))];
- $('networkXcAlertsContent').innerHTML=entries.length?entries.slice(0,12).map(({item,kind,reason})=>`<article class="network-message-card"><strong>${esc(item.train?.headcode||'Service')} · ${esc(kind)}</strong>${esc(place(item.origin))} → ${esc(place(item.destination))}<div>${reason?`<div>${esc(reason)}</div>`:''}</article>`).join(''):'No CrossCountry delay of 15+ minutes or cancellations returned at this refresh.';
+ $('networkXcAlertsContent').innerHTML=entries.length?entries.slice(0,12).map(({item,kind,reason})=>`<article class="network-message-card"><strong>${kind==='Cancellation'?'<span class="network-flash-cancel">🚫</span>':''}${kind==='Significant delay'&&Number(item.delay_minutes)>60?'<span class="network-flash-warning">⚠️</span>':''}${esc(item.train?.headcode||'Service')} · ${esc(kind)}</strong><div>${esc(place(item.origin))} → ${esc(place(item.destination))}</div>${reason?`<div>${esc(reason)}</div>`:''}</article>`).join(''):'No CrossCountry delay of 15+ minutes or cancellations returned at this refresh.';
 };
-const renderDarwinMessages=()=>{
- const el=$('networkDarwinMessages');if(!el)return;
- const rows=[],seen=new Set();
- const add=(hc,route,kind,value)=>{
-  const message=String(value??'').replace(/\\s+/g,' ').trim();
-  if(!message)return;
-  const key=`${hc}|${kind}|${message}`;if(seen.has(key))return;seen.add(key);
-  rows.push({hc,route,kind,message});
- };
- const fields=['delay_reason','reason','message','description','operator_message','disruption_message','alteration_reason','cancellation_reason','remarks','alert'];
- for(const x of lastDelayRows.filter(operatorAllowed).filter(areaAllowed).concat(lastCancellationRows.filter(operatorAllowed).filter(areaAllowed))){
-  const hc=x.train?.headcode||'Service',route=`${place(x.origin)} → ${place(x.destination)}`;
-  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x[k]));
-  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x.progress?.[k]));
-  fields.forEach(k=>add(hc,route,k.replace(/_/g,' '),x.progress?.last_report?.[k]));
-  (Array.isArray(x.messages)?x.messages:[]).forEach(m=>add(hc,route,'Darwin message',typeof m==='string'?m:m.message||m.text||m.description));
-  (Array.isArray(x.alerts)?x.alerts:[]).forEach(m=>add(hc,route,'Service alert',typeof m==='string'?m:m.message||m.text||m.description));
- }
- for(const {headcode,run} of lastWorkedRuns){
-  if(selectedOperator()!=='ALL'&&String(run.train?.operator?.code||'').toUpperCase()!==selectedOperator())continue;
-  const p=run.progress||{},route=`${place(run.origin)} → ${place(run.destination)}`;
-  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),run[k]));
-  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),p[k]));
-  fields.forEach(k=>add(headcode,route,k.replace(/_/g,' '),p.last_report?.[k]));
- }
- el.innerHTML=rows.length?rows.slice(0,50).map(x=>`<article class="network-message-card"><strong>${esc(x.hc||'Service')} · ${esc(x.kind)}</strong>${esc(x.route)}<div>${esc(x.message)}</div></article>`).join(''):'No additional train-specific messages or delay reasons were supplied for this filter.';
+const runMessage=run=>{
+ const p=run?.progress||{},r=p.last_report||{};
+ const fields=[p.reason,r.delay_reason,r.reason,r.message,r.description,r.operator_message,r.disruption_message,p.message,p.description,run?.message,run?.reason?.description];
+ const list=[...(Array.isArray(run?.messages)?run.messages:[]),...(Array.isArray(r.messages)?r.messages:[]),...(Array.isArray(r.alerts)?r.alerts:[])];
+ for(const item of list)fields.push(typeof item==='string'?item:item?.message||item?.text||item?.description);
+ return [...new Set(fields.map(x=>String(x??'').replace(/\s+/g,' ').trim()).filter(Boolean))].join(' · ');
+};
+const workedRunDetails=()=>{
+ const byHeadcode=new Map();
+ lastWorkedRuns.forEach(({headcode,run})=>{
+  if(!byHeadcode.has(headcode))byHeadcode.set(headcode,run);
+  else{
+   const old=byHeadcode.get(headcode),oldDelay=Number(old?.progress?.last_report?.delay_minutes),newDelay=Number(run?.progress?.last_report?.delay_minutes);
+   if(run?.progress?.type==='cancelled'||newDelay>oldDelay)byHeadcode.set(headcode,run);
+  }
+ });
+ return [...byHeadcode.entries()].map(([headcode,run])=>{
+  const p=run.progress||{},r=p.last_report||{},delay=r.delay_minutes??p.delay_minutes??null;
+  const cancelled=p.type==='cancelled'||r.estimate?.type==='cancelled';
+  const offRoute=!!(r.off_route||p.off_route);
+  const mins=delay===null||delay===undefined||delay===''?null:Number(delay);
+  const serious=cancelled||offRoute||(mins!==null&&mins>60);
+  const red=serious||(mins!==null&&mins>30);
+  let status=cancelled?'Cancelled':offRoute?'Off route':p.type==='finished'?'Finished':p.type==='not_started'?'Not started':mins!==null?delayText(mins):p.type==='running'?'Running':'No live status';
+  const message=runMessage(run);
+  const location=place(r.location||run.last_seen?.location);
+  return {headcode,run,delay:mins,status,message,location,serious,red,cancelled};
+ });
+};
+const renderWorked=()=>{
+ const rows=workedRunDetails(),wrap=$('networkWorkedTrains');
+ if(!wrap)return;
+ if(!workedHeadcodes().length){wrap.innerHTML='<span class="muted">No trains added to this shift yet.</span>';return}
+ if(!rows.length){wrap.innerHTML=workedHeadcodes().map(h=>`<article class="network-worked-card"><strong>${esc(h)}</strong><span class="muted">Waiting for live train information…</span></article>`).join('');return}
+ wrap.innerHTML=rows.map(x=>{
+  const icon=x.cancelled?'<span class="network-flash-cancel" aria-label="Cancelled">🚫</span><span class="network-flash-warning" aria-label="Serious disruption">⚠️</span>':x.serious?'<span class="network-flash-warning" aria-label="Major disruption">⚠️</span>':x.red?'<span class="network-flash-warning" aria-label="Serious delay">⚠️</span>':'';
+  const reason=x.message?`<div class="network-worked-message">${esc(x.message)}</div>`:'';
+  const location=x.location&&x.location!=='Not available'?`<small>Last reported: ${esc(x.location)}</small>`:'';
+  return `<article class="network-worked-card ${x.red?'is-red':''} ${x.cancelled?'is-cancelled':''}"><div class="network-worked-card-head"><strong>${esc(x.headcode)}</strong><span>${icon}${esc(x.status)}</span></div>${location}${reason}</article>`;
+ }).join('');
+};
+const renderWorkedSummary=()=>{
+ const summary=$('networkRunningSummary');if(!summary)return;
+ const delays=lastDelayRows.filter(x=>operatorCode(x)==='XC'),cancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC');
+ const rows=workedRunDetails();
+ const snippets=rows.filter(x=>x.cancelled||x.serious||x.red||x.message||(x.delay!==null&&x.delay>=10)).map(x=>{
+  const icon=x.cancelled?'<span class="network-flash-cancel">🚫</span><span class="network-flash-warning">⚠️</span>':(x.serious||x.red)?'<span class="network-flash-warning">⚠️</span>':'';
+  return `<div class="network-affected-line ${x.red?'is-red':''}"><strong>${esc(x.headcode)}</strong> · ${icon}${esc(x.status)}${x.delay!==null?` · ${esc(delayText(x.delay))}`:''}<div>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}${x.location&&x.location!=='Not available'?` · ${esc(x.location)}`:''}</div>${x.message?`<div>${esc(x.message)}</div>`:''}</div>`;
+ });
+ summary.classList.toggle('is-warning',snippets.length>0);
+ summary.innerHTML=`<span class="network-status-light">${cancels.length||delays.some(x=>Number(x.delay_minutes)>30)?'🔴':delays.some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> XC network · ${delays.length} delayed · ${cancels.length} cancelled <span id="networkLookupSummaryBubble" class="network-lookup-summary-bubble" hidden aria-label="Train lookup results"></span>`+(snippets.length?`<div class="network-affected-minimized">${snippets.join('')}</div>`:'');
 };
 const checkWorkedServices=async()=>{
  const codes=workedHeadcodes().slice(0,12),results=await Promise.allSettled(codes.map(async hc=>{
@@ -167,28 +192,17 @@ const checkWorkedServices=async()=>{
   return {headcode:hc,runs:(Array.isArray(b.data)?b.data:[]).filter(r=>String(r.train?.headcode||'').toUpperCase()===hc&&String(r.train?.operator?.code||'').toUpperCase()==='XC')};
  }));
  lastWorkedRuns=results.flatMap((r,i)=>r.status==='fulfilled'?r.value.runs.map(run=>({headcode:codes[i],run})):[]);
- const affected=lastWorkedRuns.filter(({run})=>{
-  const p=run.progress||{},d=p.last_report?.delay_minutes;
-  return p.type==='cancelled'||p.last_report?.off_route||Number(d)>=10||p.type==='unknown';
- });
- const warning=$('networkShiftWarning'),summary=$('networkRunningSummary');
+ const affected=workedRunDetails().filter(x=>x.cancelled||x.serious||x.red||(x.delay!==null&&x.delay>=10));
+ const warning=$('networkShiftWarning');
+ renderWorked();renderWorkedSummary();
  if(affected.length){
-  const items=affected.map(({headcode,run})=>{
-   const p=run.progress||{},d=p.last_report?.delay_minutes;
-   const status=p.type==='cancelled'?'Cancelled':p.last_report?.off_route?'Reported off route':p.type==='unknown'?'No recent running report':`${d} minutes late`;
-   const message=p.reason||p.last_report?.delay_reason||p.last_report?.reason||p.last_report?.message||p.last_report?.description||'';
-   const delay=d===null||d===undefined||d===''?'':`${Number(d)} min ${Number(d)<0?'early':'late'}`;
-   return {headcode,run,status,delay,message,reason:message};
-  });
+  const items=affected.map(x=>({headcode:x.headcode,run:x.run,status:x.status,delay:x.delay===null?'':`${x.delay} min ${x.delay<0?'early':'late'}`,message:x.message,reason:x.message}));
   warning.hidden=false;
-  warning.innerHTML=`⚠️ ${items.length} CrossCountry service${items.length===1?'':'s'} you are working may be affected:`+items.map(x=>`<div class="network-affected-line"><strong>${esc(x.headcode)}</strong> · ${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('');
-  summary.classList.add('is-warning');
+  warning.innerHTML=`⚠️ ${items.length} worked CrossCountry service${items.length===1?'':'s'} with disruption or live information:`+items.map(x=>`<div class="network-affected-line"><strong>${esc(x.headcode)}</strong> · ${x.status==='Cancelled'?'<span class="network-flash-cancel">🚫</span><span class="network-flash-warning">⚠️</span>':''}${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('');
   page.querySelector(':scope > summary')?.classList.add('has-shift-disruption');
-  const major=items.some(x=>x.status==='Cancelled'||x.status==='Reported off route'||x.status==='No recent running report'||Number(x.run.progress?.last_report?.delay_minutes)>=60);
-  const medium=!major&&items.some(x=>Number(x.run.progress?.last_report?.delay_minutes)>=30);
+  const major=items.some(x=>x.status==='Cancelled'||x.status==='Off route'||Number(x.run.progress?.last_report?.delay_minutes)>60);
+  const medium=!major&&items.some(x=>Number(x.run.progress?.last_report?.delay_minutes)>30);
   const severity=major?'severe':medium?'medium':'slight';
-  const light=major?'🔴':medium?'🟠':'🟡';
-  summary.innerHTML=`<span class="network-status-light" aria-label="${major?'Major disruption':medium?'Medium disruption':'Minor disruption'}">${light}</span> ⚠️ ${items.length} service${items.length===1?'':'s'} affected`+`<div class="network-affected-minimized">${items.map(x=>`<div class="network-affected-line"><strong>${esc(x.headcode)}</strong> · ${esc(x.status)}${x.delay?` · ${esc(x.delay)}`:''}${x.message?`<div>${esc(x.message)}</div>`:''}</div>`).join('')}</div>`;
   const signature=items.map(x=>`${x.headcode}:${x.status}:${x.reason}`).sort().join('|');
   let lastSoundSignature='';
   try{lastSoundSignature=localStorage.getItem('xcNetworkSoundLastSignature')||''}catch{}
@@ -205,13 +219,9 @@ const checkWorkedServices=async()=>{
   }
  }else{
   warning.hidden=true;warning.textContent='';
-  summary.classList.remove('is-warning');
   page.querySelector(':scope > summary')?.classList.remove('has-shift-disruption');
-  const severe=filteredRows(lastCancellationRows).length>0||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30);
-  const slight=filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10);
-  const light=severe?'🔴':slight?'🟡':'🟢';
-  summary.innerHTML=`<span class="network-status-light" aria-label="${severe?'Severe disruption':slight?'Slight disruption':'Good service'}">${light}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`;
   try{localStorage.removeItem('xcNetworkDismissedDisruption');localStorage.removeItem('xcNetworkCurrentDisruption')}catch{}
+  renderWorkedSummary();
  }
 };
 
@@ -233,8 +243,8 @@ const statusBadge=(delay,cancelled=false)=>{
  if(cancelled)return ['🛑 Cancelled','cancelled'];
  if(delay===null||delay===undefined||delay==='')return ['Status unavailable',''];
  const n=Number(delay);
- if(n>=60)return [`🔴 ${n} min severely delayed`,'severe'];
- if(n>=30)return [`🟠 ${n} min delayed`,'delayed'];
+ if(n>60)return [`🔴 ${n} min severely delayed`,'severe'];
+ if(n>30)return [`🟠 ${n} min delayed`,'delayed'];
  if(n>=10)return [`🟡 ${n} min slight delay`,'slight'];
  if(n>0)return [`🟢 ${n} min late`,'good'];
  if(n<0)return [`🟢 ${Math.abs(n)} min early`,'good'];
@@ -249,6 +259,8 @@ const renderService=(item,kind)=>{
  let reportAt=item.last_seen?.at||item.progress?.last_report?.at||'';
  let reason=kind==='cancelled'?(item.reason?.description||item.progress?.reason||''):(item.delay_reason||item.progress?.last_report?.delay_reason||'');
  let [badge,cls]=statusBadge(delay,cancelled);
+ if(cancelled)badge='<span class="network-flash-cancel">🚫</span> Cancelled';
+ else if(Number(delay)>60)badge='<span class="network-flash-warning">⚠️</span> '+badge;
  let detailId=t.id||'';
  let why=reason?`<div class="network-service-reason">${kind==='cancelled'?'Reason':'Delay reason'}: ${esc(reason)}</div>`:'';
  let loc=location&&location!=='Not available'?` · Last reported: ${esc(location)}`:'';
@@ -257,13 +269,13 @@ const renderService=(item,kind)=>{
  if(kind==='delay'){
   const mins=delay===null||delay===undefined?'Delay unavailable':`${Math.abs(Number(delay))} min ${Number(delay)<0?'early':'late'}`;
   const shortReason=reason?String(reason).replace(/\\s+/g,' ').trim().slice(0,72):'';
-  const delayTone=Number(delay)>=60?'severe':Number(delay)>=30?'delayed':Number(delay)>=10?'slight':'good';
+  const delayTone=Number(delay)>60?'severe':Number(delay)>30?'delayed':Number(delay)>=10?'slight':'good';
   const platform=item.platform||item.platform_number||item.progress?.last_report?.platform||'';
   const compactInfo=`<span class="network-delay-train-info">${esc(origin)} → ${esc(dest)} · ${esc(op)}${platform?` · Plat ${esc(platform)}`:''}</span>`;
-  return `<details class="network-delay-compact ${delayTone}"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes ${delayTone}">${esc(mins)}</span>${shortReason?`<span class="network-delay-reason">${esc(shortReason)}</span>`:''}${compactInfo}</summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}${platform?` · Platform ${esc(platform)}`:''}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
+  return `<details class="network-delay-compact ${delayTone}"><summary><strong>${esc(hc)}</strong>${Number(delay)>60?'<span class="network-flash-warning">⚠️</span>':''}<span class="network-delay-minutes ${delayTone}">${esc(mins)}</span>${shortReason?`<span class="network-delay-reason">${esc(shortReason)}</span>`:''}${compactInfo}</summary><div class="network-delay-expanded"><div class="network-service-route">${esc(origin)} → ${esc(dest)}</div><div class="network-service-details">${esc(op)}${loc}${when}${platform?` · Platform ${esc(platform)}`:''}</div>${why}<div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div></div></details>`;
  }
- return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>=60?'is-severe':Number(delay)>=30?'is-delayed':Number(delay)>=10?'is-slight':'is-ok'}">
-  <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${esc(badge)}</span></div>
+ return `<article class="network-service-card ${cancelled?'is-cancelled':Number(delay)>60?'is-severe':Number(delay)>30?'is-delayed':Number(delay)>=10?'is-slight':'is-ok'}">
+  <div class="network-service-head"><span class="network-service-code">${esc(hc)}</span><span class="network-service-status ${cls}">${badge}</span></div>
   <div class="network-service-route">${esc(origin)} → ${esc(dest)}</div>
   <div class="network-service-details">${esc(op)}${loc}${when}${cancelAt}</div>${why}
   <div class="network-service-actions"><button type="button" class="secondary" data-network-detail="${esc(detailId)}" data-network-headcode="${esc(hc)}" data-network-operator="${esc(operatorCode(item))}">Full train details</button></div>
@@ -271,25 +283,23 @@ const renderService=(item,kind)=>{
 };
 const renderDelays=()=>{
  const rows=filteredRows(lastDelayRows);
- $('networkDelayResults').innerHTML=rows.length?rows.map(x=>renderService(x,'delay')).join(''):'<span class="muted">No services matching this operator are currently reported 10 minutes or more late.</span>';
+ $('networkDelayResults').innerHTML=rows.length?rows.map(x=>renderService(x,'delay')).join(''):'<span class="muted">No services matching this operator are currently reported late in the live delay feed.</span>';
 };
 const renderCancellations=()=>{
  const rows=filteredRows(lastCancellationRows);
  $('networkCancellationResults').innerHTML=rows.length?rows.map(x=>renderService(x,'cancelled')).join(''):'<span class="muted">No cancellations matching this operator were returned.</span>';
 };
 const renderStats=()=>{
- const xcDelays=lastDelayRows.filter(x=>operatorCode(x)==='XC'&&Number(x.delay_minutes)>=10);
+ const xcDelays=lastDelayRows.filter(x=>operatorCode(x)==='XC');
  const xcCancels=lastCancellationRows.filter(x=>operatorCode(x)==='XC');
- const worked=lastWorkedRuns.map(x=>x.run).filter(run=>String(run.train?.operator?.code||'').toUpperCase()==='XC');
- const running=worked.filter(run=>run.progress?.type==='running');
- const knownDelays=worked.map(run=>run.progress?.last_report?.delay_minutes).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);
- const underTen=knownDelays.filter(n=>n<10).length;
- const average=knownDelays.length?knownDelays.reduce((a,b)=>a+b,0)/knownDelays.length:null;
- $('networkStatRunning').textContent=worked.length?running.length:'—';
- $('networkStatDelayed').textContent=xcDelays.length;
+ const severe=xcDelays.filter(x=>Number(x.delay_minutes)>30).length;
+ const major=xcDelays.filter(x=>Number(x.delay_minutes)>60).length;
+ const feeds=lastStatus?.feeds||{},feedValues=Object.values(feeds),healthy=feedValues.filter(f=>['arriving','quiet'].includes(f?.condition)).length;
+ $('networkStatDelayed').textContent=xcDelays.filter(x=>Number(x.delay_minutes)>=10).length;
+ $('networkStatSevere').textContent=severe;
+ $('networkStatMajor').textContent=major;
  $('networkStatCancelled').textContent=xcCancels.length;
- $('networkStatPunctuality').textContent=worked.length?underTen:'—';
- $('networkStatAverageDelay').textContent=average===null?'—':`${average>0?'+':''}${average.toFixed(1)} min`;
+ $('networkStatFeeds').textContent=feedValues.length?`${healthy}/${feedValues.length}`:'—';
 };
 const renderFeedHealth=()=>{
  const el=$('networkFeedHealth');if(!el)return;
@@ -306,7 +316,7 @@ const refresh=async(manual=false)=>{
  if(manual)$('networkRunningStatus').textContent='Refreshing live network information…';
  const tasks=await Promise.allSettled([
   api('/v1/status'),
-  api('/v1/delays?min_minutes=10&limit=100&passenger_only=true'),
+  api('/v1/delays?min_minutes=1&limit=100&passenger_only=true'),
   api('/v1/cancellations?limit=100&passenger_only=true')
  ]);
  const names=['feed status','delays','cancellations'];let errors=[];
@@ -317,26 +327,21 @@ const refresh=async(manual=false)=>{
   if(i===1)lastDelayRows=Array.isArray(body.data)?body.data:[];
   if(i===2)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderDelays();renderCancellations();renderXcAlerts();renderDarwinMessages();await checkWorkedServices();renderStats();renderDarwinMessages();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ renderStats();renderDelays();renderCancellations();renderXcAlerts();await checkWorkedServices();renderStats();renderWorked();renderWorkedSummary();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  const relevantDelayed=filteredRows(lastDelayRows);
  const relevantCancelled=filteredRows(lastCancellationRows);
  const alerts=relevantDelayed.filter(x=>Number(x.delay_minutes)>=15).length+relevantCancelled.length;
- $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='ALL'?'all operators':(OP_NAMES[selectedOperator()]||selectedOperator())}.`:'Live data refreshed. No significant disruption flagged in the returned results.';
+ $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='ALL'?'all operators':(OP_NAMES[selectedOperator()]||selectedOperator())}.`:'Live CrossCountry network data refreshed. No significant disruption flagged in the returned results.';
  $('networkRunningRefresh').disabled=false;refreshBusy=false;
-};
-const renderWorked=()=>{
- const codes=workedHeadcodes(),wrap=$('networkWorkedTrains');
- if(!codes.length){wrap.innerHTML='<span class="muted">No worked trains entered on the current shift.</span>';return}
- wrap.innerHTML=codes.map(h=>`<button type="button" data-network-worked="${esc(h)}">${esc(h)}</button>`).join('');
 };
 const updateNetworkLookupSummary=()=>{
  const bubble=$('networkLookupSummaryBubble');if(!bubble)return;
  let runs=[];try{runs=JSON.parse($('networkHeadcodeResults')?.dataset.runPayload||'[]')}catch{}
  if(!runs.length){bubble.hidden=true;bubble.textContent='';bubble.className='network-lookup-summary-bubble';return}
- const severe=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||(Number.isFinite(d)&&d>=60)});
- const caution=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return Number.isFinite(d)&&d>=30});
+ const severe=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.last_report?.off_route||(Number.isFinite(d)&&d>60)});
+ const caution=runs.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return Number.isFinite(d)&&d>30});
  const state=severe?'is-red':caution?'is-amber':'is-green';
  bubble.hidden=false;bubble.className='network-lookup-summary-bubble '+state;
  bubble.textContent=String(runs.length);
@@ -432,10 +437,10 @@ $('networkOperatorFilter').addEventListener('change',()=>{
  $('networkRunningStatus').textContent=selected==='ALL'?'Loading all operators…':`Loading ${$('networkOperatorFilter').selectedOptions[0]?.textContent||selected}…`;
  $('networkDelayResults').innerHTML='<span class="muted">Loading selected operator…</span>';
  $('networkCancellationResults').innerHTML='<span class="muted">Loading selected operator…</span>';
- $('networkDarwinMessages').innerHTML='<span class="muted">Loading selected operator…</span>';
+ 
  refresh(true);
 });
-$('networkAreaFilter').addEventListener('change',()=>{renderStats();renderDelays();renderCancellations();renderDarwinMessages();if(!$('networkRunningSummary').classList.contains('is-warning'))$('networkRunningSummary').innerHTML=`<span class="network-status-light">${filteredRows(lastCancellationRows).length||filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=30)?'🔴':filteredRows(lastDelayRows).some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> ${filteredRows(lastDelayRows).length} delayed · ${filteredRows(lastCancellationRows).length} cancelled`});
+$('networkAreaFilter').addEventListener('change',()=>{renderDelays();renderCancellations();renderXcAlerts();renderWorkedSummary();});
 $('networkDisruptionDismiss').addEventListener('click',()=>{
  $('networkDisruptionPopup').hidden=true;
  try{localStorage.setItem('xcNetworkDismissedDisruption',localStorage.getItem('xcNetworkCurrentDisruption')||'')}catch{}
@@ -469,7 +474,7 @@ const setupCollapsibleSections=()=>{
   const count=()=>{
    if(section.id==='networkXcAlerts')return section.querySelectorAll('.network-message-card').length;
    if(section.classList.contains('network-status-search')){try{return JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]').length}catch{return 0}}
-   if(section.querySelector('#networkWorkedTrains'))return section.querySelectorAll('[data-network-worked]').length;
+   if(section.querySelector('#networkWorkedTrains'))return section.querySelectorAll('#networkWorkedTrains .network-worked-card').length;
    return section.querySelectorAll('.network-message-card,.network-delay-compact,.network-service-card').length;
   };
   const bubbleState=()=>{
@@ -480,9 +485,9 @@ const setupCollapsibleSections=()=>{
     rows=lastWorkedRuns.map(x=>x.run);
    }
    if(!rows.length)return 'is-neutral';
-   const severe=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.type==='unknown'||p.last_report?.off_route||(Number.isFinite(d)&&d>=60)});
+   const severe=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='cancelled'||p.last_report?.off_route||(Number.isFinite(d)&&d>60)});
    const caution=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type==='finished'?false:(Number.isFinite(d)&&d>=10)});
-   const orange=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type!=='cancelled'&&p.type!=='unknown'&&!p.last_report?.off_route&&d>=30&&d<60});return severe?'is-red':orange?'is-orange':caution?'is-amber':'is-green';
+   const orange=rows.some(run=>{const p=run.progress||{},d=Number(p.last_report?.delay_minutes);return p.type!=='cancelled'&&p.type!=='unknown'&&!p.last_report?.off_route&&d>30&&d<=60});return severe?'is-red':orange?'is-orange':caution?'is-amber':'is-green';
   };
   const update=()=>{const n=count();bubble.textContent=String(n);bubble.classList.remove('is-neutral','is-green','is-amber','is-orange','is-red');bubble.classList.add(bubbleState());bubble.hidden=n===0};update();
   toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));body.hidden=open;chevron.textContent=open?'＋':'−';try{localStorage.setItem(key,open?'1':'0')}catch{}});
