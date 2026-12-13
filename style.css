@@ -2184,3 +2184,8 @@ dialog[open] select:focus{scroll-margin-block:100px}
   padding: .45rem .55rem;
   min-height: 2rem;
 }
+
+/* v1.3.555: live Voyager seat availability in tally counter */
+.tally-seats-remaining{font-weight:800;text-align:center;padding:10px 12px;border-radius:10px;background:#e8f1f7;color:#17324d;margin:8px 0}
+.tally-seats-remaining.tally-seats-low{background:#fff0cf;color:#704600}
+.tally-seats-remaining.tally-seats-over{background:#ffe1e1;color:#9b1028}
