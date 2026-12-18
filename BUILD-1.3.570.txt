@@ -1,0 +1,2 @@
+XC ShiftApp v1.3.570
+Train list PDF view adds Close and Print/Save PDF controls; includes vehicle/unit numbers and formation if supplied; omits current location; lists running messages, cancellations and alterations in a bottom section; adds a bottom disclaimer to check all information.
