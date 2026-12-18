@@ -1,0 +1,4 @@
+XC Staff ShiftApp v1.3.574
+- Removed printer-brand-specific wording and references.
+- Small-format print instructions use generic share/save wording.
+- Small-format print remains available as a printer-neutral option.

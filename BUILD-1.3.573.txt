@@ -1,0 +1,8 @@
+XC Staff Shift App — v1.3.573
+
+Updated 🧾🖨️ Small format print to use a compact four-column timetable table matching the main train-list print: Station | Plat. | Arr | Dep.
+- Displays arrival and departure times side-by-side on each calling-point row.
+- Compact row height, small typography, minimal margins and no decorative branding to reduce receipt length.
+- Keeps available formation/unit/status, disruption messages, generated time and disclaimer.
+- Root app files and xc328 compatibility copy kept in sync.
+- Service worker/cache version updated to 1.3.573.
