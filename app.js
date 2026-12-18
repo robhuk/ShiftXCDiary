@@ -1996,6 +1996,32 @@ renderShiftDetailsSummary();
  };
  const plain=(label,value)=>value===undefined||value===null||value===''?'':`<span><strong>${safe(label)}:</strong> ${safe(typeof value==='object'?(value.name||value.code||value.crs||JSON.stringify(value)):value)}</span>`;
  const fetchCallingPoints=async(run)=>{const origin=run.origin?.crs;if(!origin)return null;const params=new URLSearchParams({from_time:'00:00',to_time:'23:59',limit:'100'});const response=await fetch(`https://api.traini.ac/v1/departures/${encodeURIComponent(origin)}?${params}`,{method:'GET',mode:'cors',credentials:'omit'});if(!response.ok)throw new Error(`Calling-point lookup returned ${response.status}`);const body=await response.json();if(body.type!=='ok'||!Array.isArray(body.data))return null;const train=run.train||{};return body.data.find(item=>train.id&&item.train?.id===train.id)||body.data.find(item=>train.uid&&item.train?.uid===train.uid)||body.data.find(item=>String(item.train?.headcode||'').toUpperCase()===String(train.headcode||'').toUpperCase()&&item.origin?.crs===origin&&item.destination?.crs===run.destination?.crs)||null};
+
+ const fetchCallDeparture=async(call,run)=>{
+  const station=call.station||{},crs=String(station.crs||'').toUpperCase(),train=run.train||{};
+  if(!crs)return null;
+  try{
+   const params=new URLSearchParams({from_time:'00:00',to_time:'23:59',limit:'100'});
+   const response=await fetch(`https://api.traini.ac/v1/departures/${encodeURIComponent(crs)}?${params}`,{method:'GET',mode:'cors',credentials:'omit'});
+   if(!response.ok)return null;
+   const body=await response.json();if(body.type!=='ok'||!Array.isArray(body.data))return null;
+   return body.data.find(item=>train.id&&item.train?.id===train.id)
+    ||body.data.find(item=>train.uid&&item.train?.uid===train.uid)
+    ||body.data.find(item=>String(item.train?.headcode||'').toUpperCase()===String(train.headcode||'').toUpperCase()
+      &&item.origin?.crs===run.origin?.crs&&item.destination?.crs===run.destination?.crs)||null;
+  }catch(err){console.warn('Could not retrieve departure time for calling point',crs,err);return null}
+ };
+ const clockTime=value=>{
+  if(!value)return '';
+  if(typeof value==='string')return value.length>=16?value.slice(11,16):value;
+  const clock=x=>x&&x.length>=16?x.slice(11,16):x||'';
+  return clock(value.estimate?.at)||clock(value.scheduled)||'';
+ };
+ const platformDetails=value=>{
+  if(!value||value.type!=='known'||!value.number)return {text:'—',predicted:false};
+  const predicted=String(value.source||'').toLowerCase()==='forecast';
+  return {text:String(value.number)+(predicted?' (pred.)':''),predicted};
+ };
  const timeText=value=>{if(!value)return '—';if(typeof value==='string')return value.length>=16?value.slice(11,16):value;const scheduled=value.scheduled||'',estimate=value.estimate?.at||'';const clock=x=>x&&x.length>=16?x.slice(11,16):x||'';return clock(scheduled)+(estimate&&estimate!==scheduled?` (${clock(estimate)} live)`: '')};
  const showDetails=async(run)=>{
   const train=run.train||{},progress=run.progress||{},report=progress.last_report||{},locationObject=report.location||progress.location||{};
@@ -2018,18 +2044,27 @@ renderShiftDetailsSummary();
    }
    if(display!==null&&display!==undefined&&String(display).trim()!=='')rows.push(`<tr><th scope="row">${safe(label)}</th><td>${safe(display)}</td></tr>`);
   };
-  let timetable='',callingPointMatch=null;
+  let timetable='',callingPointMatch=null, enrichedCalls=[];
   try{
    callingPointMatch=await fetchCallingPoints(run);
    if(callingPointMatch&&Array.isArray(callingPointMatch.calling_points)){
     const calls=callingPointMatch.calling_points;
-    const rows=calls.map((call,i)=>{
-     const station=call.station||{},platform=call.platform?.type==='known'?call.platform.number:'—';
-     return `<tr><td>${i+1}</td><td>${safe(station.name||station.crs||'—')}</td><td>${safe(timeText(call.time||call.departs||call.departure))}</td><td>${safe(platform)}</td></tr>`;
-    }).join('');
-    timetable=`<section class="entry"><h3>Timetable</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-timetable-table"><thead><tr><th>#</th><th>Station</th><th>Time</th><th>Plat.</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No calling points listed.</td></tr>'}</tbody></table></div></section>`;
+    const departureMatches=await Promise.all(calls.map(call=>fetchCallDeparture(call,run)));
+    enrichedCalls=calls.map((call,i)=>{
+     const station=call.station||{},departureMatch=departureMatches[i];
+     const arrival=clockTime(call.time||call.arrives||call.arrival||call.arrival_time);
+     const departure=clockTime(departureMatch?.departs||call.departs||call.departure||call.departure_time);
+     const platform=platformDetails(departureMatch?.platform?.type==='known'?departureMatch.platform:call.platform);
+     return {number:i+1,station:station.name||station.crs||'—',crs:station.crs||'',arrival,departure,platform:platform.text,predictedPlatform:platform.predicted};
+    });
+    const originPlatform=platformDetails(callingPointMatch.platform);
+    const originRow=`<tr><td>${safe(run.origin?.name||run.origin?.crs||'Origin')}</td><td class="platform-cell">${safe(originPlatform.text)}</td><td>—</td><td>${safe(timeText(callingPointMatch.departs)||'—')}</td></tr>`;
+    const rows=enrichedCalls.map(call=>`<tr><td>${safe(call.station)}</td><td class="platform-cell">${safe(call.platform)}</td><td>${safe(call.arrival||'—')}</td><td>${safe(call.departure||'—')}</td></tr>`).join('');
+    const destinationRow=`<tr><td>${safe(run.destination?.name||run.destination?.crs||'Destination')}</td><td class="platform-cell">—</td><td>${safe(timeText(callingPointMatch.destination_arrival)||'—')}</td><td>—</td></tr>`;
+    timetable=`<section class="entry"><h3>Timetable</h3><div class="headcode-data-table-wrap"><table class="headcode-data-table headcode-timetable-table"><thead><tr><th>Station</th><th>Plat.</th><th>Arr</th><th>Dep</th></tr></thead><tbody>${originRow}${rows||''}${destinationRow}</tbody></table></div></section>`;
    }else timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Calling-point information is not available from the live departure feed for this service.</p></section>`;
   }catch(err){timetable=`<section class="entry"><h3>Timetable</h3><p class="muted">Could not retrieve calling points: ${safe(err.message||'request failed')}.</p></section>`}
+
 
   // The /v1/train response and the matching departure/calling-point record expose
   // different parts of the train's descriptive and formation data. Prefer populated values.
@@ -2091,7 +2126,67 @@ renderShiftDetailsSummary();
   detail.showModal();
   const extra=Object.fromEntries(Object.entries(run).filter(([k])=>!['train','origin','destination','progress','formation_changes','formed_from','coaches','delay_reason','cancel_reason','cancelled_at','cancel_planned','cancellation','cancellation_reason'].includes(k)));
   detailContent.innerHTML=`${disruptionPanel}<section class="entry headcode-plain-info"><h3>Train information</h3>${trainTable}</section>${liveSummary}<details class="entry headcode-map-entry" id="headcodeJourneyMapSection"><summary>🗺️ Journey map &amp; train position</summary><div class="headcode-map-content"><div class="headcode-map-fullscreen-shell" id="headcodeMapFullscreenShell"><button type="button" class="secondary headcode-map-fullscreen-open" id="headcodeMapFullscreenOpen">⛶ Full screen map</button><div id="headcodeDetailMapCanvas" class="headcode-detail-map-canvas" role="img" aria-label="Map showing the booked train route, calling points and last reported train position"></div><button type="button" class="headcode-map-fullscreen-close" id="headcodeMapFullscreenClose" aria-label="Close full-screen map" hidden>×</button></div><p id="headcodeDetailMapSummary" class="muted">Loading journey map…</p></div></details>${timetable}${Object.keys(extra).length?`<details class="entry"><summary>Additional service information</summary>${renderValue(extra)}</details>`:''}`;
-  const mapSection=$id('headcodeJourneyMapSection');
+  
+  // Capture the selected train's complete details and calling-point schedule for the list builder.
+  window.__xcLastTrainListData={
+   headcode:train.headcode||input.value.toUpperCase(),
+   operator:train.operator?.name||train.operator?.code||train.operator||'',
+   origin:run.origin?.name||run.origin?.crs||'',
+   destination:run.destination?.name||run.destination?.crs||'',
+   serviceDate:run.run_date||date.value||'',
+   trainDescription:train.description||train.train_description||train.type||run.train_description||'',
+   rollingStockClass:train.rolling_stock_class||train.rollingStockClass||train.stock_class||train.class||run.rolling_stock_class||'',
+   formation:formationText||'',
+   formationChanges:formationChangeText||'',
+   formedFrom:formedFromText||'',
+   currentLocation:loc||'',
+   status:status||'',
+   platform:report.platform?.type==='known'?report.platform.number:progress.platform?.type==='known'?progress.platform.number:'',
+   serviceMetadata:(()=>{
+    const sources=[train,run,callingPointMatch,run.service||{},train.service||{},train.rolling_stock||{},run.rolling_stock||{},run.trust||{},train.trust||{}].filter(Boolean);
+    const pick=(keys)=>{
+     for(const source of sources)for(const key of keys){
+      const value=source?.[key];
+      if(value!==undefined&&value!==null&&value!==''&&typeof value!=='object')return String(value);
+      if(value&&typeof value==='object'){
+       const display=value.description||value.name||value.code||value.id||value.value;
+       if(display)return String(display);
+      }
+     }
+     return '';
+    };
+    const boolPick=(keys)=>{
+     const value=pick(keys);
+     if(!value)return '';
+     const v=value.toLowerCase();
+     if(['true','yes','1','available'].includes(v))return 'Available';
+     if(['false','no','0','unavailable'].includes(v))return 'Not available';
+     return value;
+    };
+    return [
+     ['UID',pick(['uid','train_uid','service_uid'])],
+     ['Identity',pick(['identity','service_identity'])],
+     ['TSC',pick(['tsc','train_service_code','trainServiceCode'])],
+     ['Headcode (train ID)',pick(['headcode_number','headcode_id','train_id_code'])],
+     ['WTT schedule',pick(['schedule_type','schedule','schedule_status','timetable_type'])],
+     ['Schedule validity',pick(['schedule_validity','validity','valid_from_to','schedule_dates'])],
+     ['Service category',pick(['service_category','category','service_type','train_category'])],
+     ['Geography',pick(['geography','geographical_area','network_area','area'])],
+     ['Operated with',pick(['operated_with','unit','unit_number','rolling_stock_unit','vehicle_number','traction_id'])],
+     ['Seating',pick(['seating','seating_class','class_of_seating','accommodation'])],
+     ['Reservations',boolPick(['reservations','reservations_available','reservation_status'])],
+     ['Catering',pick(['catering','catering_service','onboard_catering'])],
+     ['TRUST ID',pick(['trust_id','trustid','trust_train_id'])],
+     ['Activated',pick(['activated','activation_time','trust_activated_at'])]
+    ].filter(item=>item[1]);
+   })(),
+   calls:Array.isArray(callingPointMatch?.calling_points)?[
+    {number:'—',station:run.origin?.name||run.origin?.crs||'Origin',crs:run.origin?.crs||'',arrival:'',departure:clockTime(callingPointMatch.departs),platform:platformDetails(callingPointMatch.platform).text,predictedPlatform:platformDetails(callingPointMatch.platform).predicted},
+    ...enrichedCalls,
+    {number:'—',station:run.destination?.name||run.destination?.crs||'Destination',crs:run.destination?.crs||'',arrival:clockTime(callingPointMatch.destination_arrival),departure:'',platform:'—',predictedPlatform:false}
+   ]:[]
+  };
+const mapSection=$id('headcodeJourneyMapSection');
   mapSection?.addEventListener('toggle',()=>{if(mapSection.open)requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))});
   const mapShell=$id('headcodeMapFullscreenShell'),mapOpen=$id('headcodeMapFullscreenOpen'),mapClose=$id('headcodeMapFullscreenClose');
   const closeMapFullscreen=()=>{mapShell?.classList.remove('is-fullscreen');document.body.classList.remove('headcode-map-fullscreen-active');if(mapClose)mapClose.hidden=true;if(mapOpen)mapOpen.hidden=false;requestAnimationFrame(()=>trainMap?.invalidateSize({pan:false}))};
@@ -2239,4 +2334,40 @@ renderShiftDetailsSummary();
   playConnectionError();
  };
  refreshQr();
+})();
+
+
+/* v1.3.568 — Create Train List: reference layout, platform column and available service metadata */
+(()=>{
+ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const $=id=>document.getElementById(id);
+ const getData=()=>window.__xcLastTrainListData||null;
+ const formatText=d=>{
+  const lines=['CROSSCOUNTRY — TRAIN LIST','',
+   `Headcode: ${d.headcode||'—'}`,`Operator: ${d.operator||'—'}`,
+   `Origin: ${d.origin||'—'}`,`Destination: ${d.destination||'—'}`,
+   `Service date: ${d.serviceDate||'—'}`,
+   ...((d.serviceMetadata||[]).map(([k,v])=>`${k}: ${v}`)),
+   '', 'CALLING POINTS','STATION                         PLAT.    ARR     DEP'];
+  (d.calls||[]).forEach(c=>lines.push(`${String(c.station).padEnd(32)}${String(c.platform||'—').padEnd(9)}${String(c.arrival||'—').padEnd(8)}${String(c.departure||'—')}`));
+  if(!d.calls?.length)lines.push('No calling-point data supplied for this service.');
+  lines.push('',`Generated: ${new Date().toLocaleString('en-GB')}`);
+  return lines.join('\n');
+ };
+ function buildHtml(d){
+  const rows=(d.calls||[]).map((c,i)=>`<tr><td>${safe(c.station)}${c.crs?` <small>(${safe(c.crs)})</small>`:''}</td><td class="platform-cell">${safe(c.platform||'—')}</td><td>${safe(c.arrival||'—')}</td><td>${safe(c.departure||'—')}</td></tr>`).join('');
+  const fields=[['Headcode',d.headcode],['Operator',d.operator],['Origin',d.origin],['Destination',d.destination],['Service date',d.serviceDate],['Train description',d.trainDescription],['Rolling-stock class',d.rollingStockClass],['Formation',d.formation],['Formation changes',d.formationChanges],['Joining location',d.joiningLocation],['Formed from',d.formedFrom],['Current location',d.currentLocation],['Service status',d.status],['Current platform',d.platform]].filter(x=>x[1]);
+  const metadata=(d.serviceMetadata||[]).map(([k,v])=>`<div class="meta-card"><span class="meta-icon">●</span><span><strong>${safe(k)}</strong><br>${safe(v)}</span></div>`).join('');
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Train List ${safe(d.headcode)}</title><style>
+  *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#17243b;margin:0;padding:18px}header{border-left:7px solid #A50034;padding:8px 14px;margin-bottom:18px}h1{font-size:23px;margin:0;color:#17243b}header p{margin:5px 0;color:#68758a}.train-info{border-collapse:collapse;width:100%;margin:0 0 15px}.train-info th,.train-info td{padding:7px 10px;border-bottom:1px solid #d8dfeb;text-align:left}.train-info th{width:32%;background:#eef1f6;color:#5e6e85}.train-info td{overflow-wrap:anywhere}.section-title{margin:19px 0 8px;font-size:16px}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 17px}.meta-card{border:1px solid #d5dce5;background:#fff;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;min-height:44px}.meta-icon{font-size:13px;color:#17243b}.meta-card strong{font-weight:700}.calls{width:100%;border-collapse:collapse;table-layout:fixed}.calls th{background:#eef1f6;color:#596b83;text-align:center;font-weight:700}.calls th:first-child{text-align:left;width:48%}.calls th:nth-child(2){width:16%}.calls th:nth-child(3),.calls th:nth-child(4){width:18%}.calls th,.calls td{padding:8px 9px;border-bottom:1px solid #cbd5df}.calls td:nth-child(n+2){text-align:center;white-space:nowrap}.calls tbody tr:nth-child(even){background:#e2fbf6}.calls tbody tr:nth-child(odd){background:#fff}.calls td.platform-cell{color:#aeb5c0!important;background:#f0f2f5!important;font-weight:700}.foot{margin-top:18px;color:#778399;font-size:10px}@page{size:A4;margin:12mm}@media print{body{padding:0}.meta-card{break-inside:avoid}tr{break-inside:avoid;break-after:auto}}@media(max-width:550px){.meta-grid{grid-template-columns:1fr}.calls th,.calls td{padding:6px 4px;font-size:11px}}
+  </style></head><body><header><h1>CrossCountry Train List</h1><p>${safe(d.headcode||'')} · ${safe(d.origin||'')} to ${safe(d.destination||'')} · ${safe(d.serviceDate||'')}</p></header><h2 class="section-title">Train information</h2><table class="train-info"><tbody>${fields.map(([k,v])=>`<tr><th>${safe(k)}</th><td>${safe(v)}</td></tr>`).join('')}</tbody></table>${metadata?`<h2 class="section-title">Service details</h2><div class="meta-grid">${metadata}</div>`:''}<h2 class="section-title">Timetable</h2><table class="calls"><thead><tr><th>Station</th><th>Plat.</th><th>Arr</th><th>Dep</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No calling-point information supplied.</td></tr>'}</tbody></table><p class="foot">Generated by XC Staff Shift App · ${safe(new Date().toLocaleString('en-GB'))}</p></body></html>`;
+ }
+ const dialog=$('trainListDialog'),status=$('trainListStatus');let activeData=null;
+ function openList(){activeData=getData();if(!activeData){alert('Look up a train and open its full train information first.');return}const preview=$('trainListPreview');preview.innerHTML=buildHtml(activeData).replace(/^.*?<body>/s,'').replace(/<\/body>.*$/s,'');status.textContent=`${activeData.calls?.length||0} calling point(s) included.`;dialog.showModal()}
+ function ensureButton(){const content=$('headcodeDetailContent');if(!content||content.querySelector('#createTrainList'))return;const b=document.createElement('button');b.type='button';b.id='createTrainList';b.className='primary full';b.textContent='📋 Create train list';b.addEventListener('click',openList);content.appendChild(b)}
+ const observer=new MutationObserver(()=>ensureButton()),detail=$('headcodeDetailDialog');if(detail){observer.observe(detail,{childList:true,subtree:true});ensureButton()}
+ $('trainListClose')?.addEventListener('click',()=>dialog.close());dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ $('trainListCopy')?.addEventListener('click',async()=>{if(!activeData)return;const text=formatText(activeData);try{await navigator.clipboard.writeText(text);status.textContent='Train list copied to clipboard.'}catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();status.textContent=ok?'Train list copied to clipboard.':'Copy unavailable.'}});
+ $('trainListSave')?.addEventListener('click',()=>{if(!activeData)return;const blob=new Blob([formatText(activeData)],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${(activeData.headcode||'train-list').replace(/[^A-Z0-9-]/gi,'_')}_train_list.txt`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status.textContent='Train list saved as a text file.'});
+ $('trainListPrint')?.addEventListener('click',()=>{if(!activeData)return;const w=window.open('','_blank'),html=buildHtml(activeData);if(!w){const frame=document.createElement('iframe');frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100000;border:0;background:white';document.body.appendChild(frame);frame.srcdoc=html;frame.onload=()=>{try{frame.contentWindow.focus();frame.contentWindow.print()}catch{status.textContent='Print-ready train list opened. Use Print / Save as PDF.'}};status.textContent='Print-ready train list opened. Choose Print / Save PDF.';return}w.document.open();w.document.write(html);w.document.close();w.focus();w.print();status.textContent='Print dialogue opened. Choose Save as PDF.'});
 })();

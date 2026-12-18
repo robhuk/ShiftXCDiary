@@ -1,14 +1,14 @@
-const BUILD='1.3.565';
-const CACHE='xc-shiftapp-cache-v1.3.565-duplicate-headcode-report-cleanup';
+const BUILD='1.3.568';
+const CACHE='xc-shiftapp-cache-v1.3.568-duplicate-headcode-report-cleanup';
 const ASSETS=[
- './?v=1.3.565','./network-running.js?v=1.3.565','./tir-builder.html?v=1.3.565','./railway-incident-statement-builder.html?v=1.3.565','./voyager-capacity-reminder.html?v=1.3.565','./index.html?v=1.3.565','./customer-service-issues.html?v=1.3.565',
- './style.css?v=1.3.565','./app.js?v=1.3.565','./headcode-connection-checker.js?v=1.3.565','./useful-links.js?v=1.3.565',
- './trains-near-me.js?v=1.3.565','./nav-inline.js?v=1.3.565','./around-me.js?v=1.3.565',
- './station-lookup.js?v=1.3.565','./station-inputs.js?v=1.3.565',
- './crossings.json?v=1.3.565','./stations.json?v=1.3.565','./manifest.json?v=1.3.565',
- './app-identity.json?v=1.3.565','./worked-train-detail-popup.js?v=1.3.565','./worked-train-detail-popup-seed.json?v=1.3.565','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.568','./network-running.js?v=1.3.568','./tir-builder.html?v=1.3.568','./railway-incident-statement-builder.html?v=1.3.568','./voyager-capacity-reminder.html?v=1.3.568','./index.html?v=1.3.568','./customer-service-issues.html?v=1.3.568',
+ './style.css?v=1.3.568','./app.js?v=1.3.568','./headcode-connection-checker.js?v=1.3.568','./useful-links.js?v=1.3.568',
+ './trains-near-me.js?v=1.3.568','./nav-inline.js?v=1.3.568','./around-me.js?v=1.3.568',
+ './station-lookup.js?v=1.3.568','./station-inputs.js?v=1.3.568',
+ './crossings.json?v=1.3.568','./stations.json?v=1.3.568','./manifest.json?v=1.3.568',
+ './app-identity.json?v=1.3.568','./worked-train-detail-popup.js?v=1.3.568','./worked-train-detail-popup-seed.json?v=1.3.568','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
- './icon-256.png','./icon-512.png','./delay-repay-qr.jpeg'
+ './icon-256.png','./icon-512.png','./delay-repay-qr.jpeg','./train-info-reference.png','./train-timetable-reference.png'
 ];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.565'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.568'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

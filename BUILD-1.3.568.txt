@@ -1,0 +1,2 @@
+XC ShiftApp v1.3.568
+Train list PDF/preview layout now matches supplied example: Station, Plat., Arr, Dep; all platform values grey; alternating pale mint station rows. Adds supplementary service metadata cards when API data is available (UID, identity, TSC, WTT schedule validity, service category, geography, unit, seating, reservations, catering, TRUST ID and activation). Root and xc328 files kept in sync.

@@ -1,0 +1,2 @@
+XC ShiftApp v1.3.567
+Timetable ARR times come from the Traini calling-point time; DEP times are matched from the same train's departure board at each calling station. Origin departure and destination arrival included. Forecast platform values are labelled (pred.) and shown in light grey.

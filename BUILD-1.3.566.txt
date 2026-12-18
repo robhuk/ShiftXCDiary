@@ -1,0 +1,2 @@
+XC ShiftApp v1.3.566
+Adds Create Train List to full train lookup details. Captures train information and calling points, adds ARR/DEP columns, and supports copy, save as text, and Print/Save PDF. Includes screenshot references in the root.

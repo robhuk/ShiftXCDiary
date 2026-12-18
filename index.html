@@ -340,6 +340,17 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
   <div id="headcodeLookupResults" class="headcode-lookup-results" role="status" aria-live="polite"></div>
 </dialog>
 
+<dialog id="trainListDialog" class="confirm-dialog train-list-dialog">
+ <div class="dialoghead"><h2>📋 Create train list</h2><button type="button" class="x" id="trainListClose" aria-label="Close">×</button></div>
+ <p class="muted">Train information and station calling times captured from the selected timetable.</p>
+ <div id="trainListPreview" class="train-list-preview"></div>
+ <div class="dialogactions">
+  <button type="button" class="secondary" id="trainListCopy">📋 Copy list</button>
+  <button type="button" class="secondary" id="trainListSave">💾 Save text</button>
+  <button type="button" class="primary" id="trainListPrint">🖨️ Print / Save PDF</button>
+ </div>
+ <p id="trainListStatus" class="muted" role="status" aria-live="polite"></p>
+</dialog>
 <dialog id="stationDeparturesDialog" class="confirm-dialog station-departures-dialog">
   <div class="dialoghead"><h2>🚉 Station departures</h2><button type="button" class="x" id="stationDeparturesClose" aria-label="Close">×</button></div>
   <p class="muted">Search by station name or CRS code. Choose a match from the station lookup results.</p>
