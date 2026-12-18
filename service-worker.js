@@ -1,12 +1,12 @@
-const BUILD='1.3.576';
-const CACHE='xc-shiftapp-cache-v1.3.576-icon-led-professional-ui';
+const BUILD='1.3.575';
+const CACHE='xc-shiftapp-cache-v1.3.575-readable-small-format-print';
 const ASSETS=[
- './?v=1.3.576','./network-running.js?v=1.3.576','./tir-builder.html?v=1.3.576','./railway-incident-statement-builder.html?v=1.3.576','./voyager-capacity-reminder.html?v=1.3.576','./index.html?v=1.3.576','./customer-service-issues.html?v=1.3.576',
- './style.css?v=1.3.576','./app.js?v=1.3.576','./headcode-connection-checker.js?v=1.3.576','./useful-links.js?v=1.3.576',
- './trains-near-me.js?v=1.3.576','./nav-inline.js?v=1.3.576','./around-me.js?v=1.3.576',
- './station-lookup.js?v=1.3.576','./station-inputs.js?v=1.3.576',
- './crossings.json?v=1.3.576','./stations.json?v=1.3.576','./manifest.json?v=1.3.576',
- './app-identity.json?v=1.3.576','./worked-train-detail-popup.js?v=1.3.576','./worked-train-detail-popup-seed.json?v=1.3.576','./shiftapp-logo.png','./staff-shift-banner.jpg',
+ './?v=1.3.575','./network-running.js?v=1.3.575','./tir-builder.html?v=1.3.575','./railway-incident-statement-builder.html?v=1.3.575','./voyager-capacity-reminder.html?v=1.3.575','./index.html?v=1.3.575','./customer-service-issues.html?v=1.3.575',
+ './style.css?v=1.3.575','./app.js?v=1.3.575','./headcode-connection-checker.js?v=1.3.575','./useful-links.js?v=1.3.575',
+ './trains-near-me.js?v=1.3.575','./nav-inline.js?v=1.3.575','./around-me.js?v=1.3.575',
+ './station-lookup.js?v=1.3.575','./station-inputs.js?v=1.3.575',
+ './crossings.json?v=1.3.575','./stations.json?v=1.3.575','./manifest.json?v=1.3.575',
+ './app-identity.json?v=1.3.575','./worked-train-detail-popup.js?v=1.3.575','./worked-train-detail-popup-seed.json?v=1.3.575','./shiftapp-logo.png','./staff-shift-banner.jpg',
  './icon-48.png','./icon-72.png','./icon-96.png','./icon-144.png','./icon-192.png',
  './icon-256.png','./icon-512.png','./delay-repay-qr.jpeg','./train-info-reference.png','./train-timetable-reference.png'
 ];
@@ -62,7 +62,7 @@ self.addEventListener('fetch',event=>{
   }catch(error){
    const cached=await caches.match(event.request);
    if(cached)return cached;
-   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.576'))||(await caches.match('./index.html'));
+   if(event.request.mode==='navigate')return (await caches.match('./index.html?v=1.3.575'))||(await caches.match('./index.html'));
    throw error;
   }
  })());

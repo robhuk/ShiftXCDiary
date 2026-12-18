@@ -1,2 +1,9 @@
-XC Staff Shift App — historical build notes
-Earlier thermal print feature introduction.
+XC Staff Shift App — v1.3.571
+
+Added 🧾🖨️ Small format print to the Create Train List export options.
+- Generates a narrow, high-contrast 384px receipt image for typical 58mm thermal printers.
+- Includes headcode, origin/destination, service date, available formation/unit/status, calling points, platforms, arrivals/departures, running messages and disclaimer.
+- Provides Share / Save image for iPhone; use printing app → Print Picture to print.
+- Existing Copy and A4 Print / Save PDF options retained.
+- Updated service worker/cache version to 1.3.571.
+- Root app files and xc328 compatibility copy kept in sync.

@@ -1,0 +1,5 @@
+XC Staff ShiftApp — v1.3.575
+- Improved small-format print readability with larger typography and taller timetable rows.
+- Retained Station | Plat. | Arr | Dep table layout.
+- Removed non-working Close and Print / Save PDF buttons from the full train-list preview.
+- Service worker/cache version updated to 1.3.575.
