@@ -1,11 +1,5 @@
-XC Staff Shift App — v1.3.576
-
-Professional icon-led interface refresh.
-- Retained the fixed top-right hamburger navigation and existing navigation destinations.
-- Added consistent icon tiles to menu items and key dashboard section headings.
-- Refined cards, buttons, inputs, panels, modal surfaces, shadows, spacing and transitions.
-- Improved mobile spacing and reduced-motion accessibility.
-- Preserved existing application logic, local data storage, offline/PWA assets and app features.
-- Improved small-format receipt text size and timetable row spacing.
-- Removed inactive Close and Print / Save PDF buttons from the generated train-list preview.
-- Root app files and xc328 compatibility folder included.
+XC Staff ShiftApp v1.3.576
+- Fixed Network Status collapsed header layout on mobile and narrow screens.
+- Status indicator and service counts now occupy a dedicated full-width row.
+- Affected service cards use a responsive grid with readable widths and controlled scrolling.
+- Live network data logic and existing filters are unchanged.

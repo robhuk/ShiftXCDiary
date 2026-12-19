@@ -183,7 +183,7 @@ const renderWorkedSummary=()=>{
   return `<div class="network-affected-line ${x.red?'is-red':''}"><strong>${esc(x.headcode)}</strong> · ${icon}${esc(x.status)}${x.delay!==null?` · ${esc(delayText(x.delay))}`:''}<div>${esc(place(x.run.origin))} → ${esc(place(x.run.destination))}${x.location&&x.location!=='Not available'?` · ${esc(x.location)}`:''}</div>${x.message?`<div>${esc(x.message)}</div>`:''}</div>`;
  });
  summary.classList.toggle('is-warning',snippets.length>0);
- summary.innerHTML=`<span class="network-status-light">${cancels.length||delays.some(x=>Number(x.delay_minutes)>30)?'🔴':delays.some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span> XC network · ${delays.length} delayed · ${cancels.length} cancelled <span id="networkLookupSummaryBubble" class="network-lookup-summary-bubble" hidden aria-label="Train lookup results"></span>`+(snippets.length?`<div class="network-affected-minimized">${snippets.join('')}</div>`:'');
+ summary.innerHTML=`<span class="network-summary-status"><span class="network-status-light">${cancels.length||delays.some(x=>Number(x.delay_minutes)>30)?'🔴':delays.some(x=>Number(x.delay_minutes)>=10)?'🟡':'🟢'}</span><span>XC network · ${delays.length} delayed · ${cancels.length} cancelled</span><span id="networkLookupSummaryBubble" class="network-lookup-summary-bubble" hidden aria-label="Train lookup results"></span></span>`+(snippets.length?`<div class="network-affected-minimized">${snippets.join('')}</div>`:'');
 };
 const checkWorkedServices=async()=>{
  const codes=workedHeadcodes().slice(0,12),results=await Promise.allSettled(codes.map(async hc=>{

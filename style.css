@@ -2240,3 +2240,40 @@ dialog[open] select:focus{scroll-margin-block:100px}
 .headcode-timetable-table tbody tr:nth-child(odd){background:#fff}
 .headcode-timetable-table tbody tr:nth-child(even){background:#e2fbf6}
 .headcode-timetable-table td.platform-cell{color:#aeb5c0!important;background:#f0f2f5!important;font-weight:700}
+
+
+/* v1.3.576 — Network Status collapsed summary responsive layout repair */
+.network-running-page>.collapse-summary{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"heading chevron" "status status" "affected affected";
+  align-items:center;
+  column-gap:12px;
+  row-gap:8px;
+}
+.network-running-page>.collapse-summary>h2{grid-area:heading;min-width:0;flex:none}
+.network-running-page>.collapse-summary>.collapse-indicator{grid-area:chevron;justify-self:end}
+.network-running-page>.collapse-summary>.network-running-summary{
+  grid-area:status;display:flex;flex-direction:column;align-items:stretch;
+  min-width:0;width:100%;margin:0;font-size:13px;line-height:1.35;
+}
+.network-running-page .network-summary-status{
+  display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;
+  color:#34415a;font-weight:800;
+}
+.network-running-page .network-summary-status .network-status-light{flex:0 0 auto}
+.network-running-page .network-affected-minimized{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  width:100%;max-height:230px;overflow-y:auto;overscroll-behavior:contain;
+  margin-top:8px;padding:2px;box-sizing:border-box;
+}
+.network-running-page .network-affected-minimized>div{
+  min-width:0;width:auto;box-sizing:border-box;overflow-wrap:anywhere;
+  padding:9px 10px;margin:0;border-radius:10px;font-size:13px;line-height:1.35;
+}
+.network-running-page .network-affected-minimized>div>div{overflow-wrap:anywhere}
+@media(max-width:560px){
+ .network-running-page>.collapse-summary{padding:13px 14px;row-gap:7px}
+ .network-running-page .network-affected-minimized{grid-template-columns:1fr;max-height:260px}
+ .network-running-page .network-affected-minimized>div{font-size:13px;padding:9px 10px}
+}
