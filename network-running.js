@@ -97,6 +97,21 @@ $('previewSlightSound')?.addEventListener('click',()=>{unlockAlertAudio();playAl
 $('previewMediumSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('medium',true)});
 $('previewSevereSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('severe',true)});
 
+const xcCancellationsMenuButton=$('xcCancellationsMenuButton');
+if(xcCancellationsMenuButton){
+ xcCancellationsMenuButton.addEventListener('click',()=>{
+  const operator=$('networkOperatorFilter');
+  if(operator){operator.value='XC';operator.dispatchEvent(new Event('change',{bubbles:true}));}
+  const page=$('networkRunningPage');
+  if(page){page.open=true;}
+  const block=$('networkCancellationResults')?.closest('.network-running-block');
+  if(block){
+   const heading=block.querySelector('h3');
+   if(heading)heading.textContent='CrossCountry cancellations — today';
+   setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'start'}),120);
+  }
+ });
+}
 const selectedOperator=()=>($('networkOperatorFilter')?.value||'XC').toUpperCase();
 const operatorCode=item=>String(item?.train?.operator?.code||'').toUpperCase();
 const operatorAllowed=item=>selectedOperator()==='ALL'||operatorCode(item)===selectedOperator();

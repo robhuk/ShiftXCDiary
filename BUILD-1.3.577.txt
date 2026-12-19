@@ -1,0 +1,4 @@
+XC Staff ShiftApp v1.3.577
+- Added Cancellations menu shortcut.
+- Opens Network Status with CrossCountry selected and focuses today's live cancellation list.
+- Reuses existing live cancellation feed and service-card rendering.
