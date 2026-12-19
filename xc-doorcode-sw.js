@@ -1,5 +1,5 @@
-/* XC DoorCode dedicated service worker. Unique cache namespace: xc-doorcode-pwa-v34. */
-const CACHE_NAME = 'xc-doorcode-pwa-v34';
+/* XC DoorCode dedicated service worker. Unique cache namespace: xc-doorcode-pwa-v35. */
+const CACHE_NAME = 'xc-doorcode-pwa-v35';
 const APP_PREFIX = 'xc-doorcode-pwa-';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon.svg','./xc-doorcode-sw.js'];
 self.addEventListener('message', event => {\n  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();\n});\nself.addEventListener('install', event => {

@@ -145,3 +145,6 @@ Version 33 update: The location three-dot Copy action now opens the same individ
 
 
 Version 34 update: Clipboard copy places each location name first, followed by its selected door codes and notes. Multiple locations are separated by a dedicated “————————” divider line.
+
+
+Version 35 update: Combined the separate Location and Rail station / CRS lookup inputs into one field. Users can enter any free-text location or search/select a station from the offline station directory; selecting a station stores its official name and CRS code. Existing saved location names and station metadata are retained when edited without changing the field.
