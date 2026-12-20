@@ -30,7 +30,6 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
     <button type="button" data-app-nav="trainsSection">🚆 My trains</button><div class="app-nav-train-codes" id="appNavTrainCodes" aria-label="Worked trains"></div>
     <button type="button" data-app-nav="operationalLogSection">📝 Daily operational log / occurrences</button><small class="app-nav-subtext app-nav-log-count" id="appNavLogCount">0 entries this day</small>
     <button type="button" data-app-nav="networkRunningPage">🚦Network Status</button>
-    <button type="button" id="xcCancellationsMenuButton" data-app-nav="networkRunningPage">🛑 Cancellations</button>
     <button type="button" data-app-nav="shiftActions">⚡ Shift actions</button>
     <button type="button" data-app-nav="shiftDetails">🕒 Shift details</button><small class="app-nav-subtext" id="appNavShiftSummary">Shift details not entered</small>
     <button type="button" data-app-nav="shiftToolsReference">🧭 Shift tools / reference</button>
@@ -77,6 +76,7 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
     <option value="WA">Wales</option><option value="SW">South West</option><option value="SE">South East</option><option value="LON">London</option><option value="EA">East Anglia</option>
    </select></label>
    <button type="button" class="secondary network-refresh-button" id="networkRunningRefresh">↻ Refresh</button>
+   <button type="button" class="secondary" id="xcCancellationsMenuButton">🛑 Cancellations</button>
   </div>
   
   <div class="network-running-meta"><span id="networkRunningStatus" role="status" aria-live="polite">Ready</span><span id="networkRunningUpdated" class="muted">Not yet updated</span></div>

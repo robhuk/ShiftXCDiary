@@ -106,8 +106,6 @@ if(xcCancellationsMenuButton){
   if(page){page.open=true;}
   const block=$('networkCancellationResults')?.closest('.network-running-block');
   if(block){
-   const heading=block.querySelector('h3');
-   if(heading)heading.textContent='CrossCountry cancellations — today';
    setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'start'}),120);
   }
  });
