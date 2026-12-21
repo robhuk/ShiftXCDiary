@@ -76,39 +76,16 @@ document.addEventListener('gestureend', function(e){e.preventDefault();}, {passi
     <option value="WA">Wales</option><option value="SW">South West</option><option value="SE">South East</option><option value="LON">London</option><option value="EA">East Anglia</option>
    </select></label>
    <button type="button" class="secondary network-refresh-button" id="networkRunningRefresh">↻ Refresh</button>
-   <button type="button" class="secondary" id="xcCancellationsMenuButton">🛑 Cancellations</button>
   </div>
   
   <div class="network-running-meta"><span id="networkRunningStatus" role="status" aria-live="polite">Ready</span><span id="networkRunningUpdated" class="muted">Not yet updated</span></div>
-  <section id="networkXcAlerts" class="network-xc-alerts" aria-live="polite">
-   <h3>CrossCountry potential disruption</h3><div id="networkXcAlertsContent" class="muted">Checking live services…</div>
-  </section>
-
-  <div class="network-running-stats" id="networkRunningStats">
-   <div><strong id="networkStatDelayed">—</strong><span>XC services 10+ min late</span></div>
-   <div><strong id="networkStatSevere">—</strong><span>XC services over 30 min late</span></div>
-   <div><strong id="networkStatMajor">—</strong><span>XC services over 60 min late</span></div>
-   <div><strong id="networkStatCancelled">—</strong><span>XC cancellations</span></div>
-   <div><strong id="networkStatFeeds">—</strong><span>Live feeds healthy</span></div><div id="networkStatPerformanceCard" hidden><strong id="networkStatPerformance">—</strong><span>XC performance (source reported)</span></div>
-  </div>
-  <p class="network-stats-note">CrossCountry network performance, not just trains on your shift. Counts reflect the latest live passenger-service delay and cancellation records returned by Traini. Feed health is shown separately; unavailable or stale feeds are not treated as good performance.</p>
-  <section class="network-running-block network-status-search">
-   <h3>Train lookup</h3>
-   <form id="networkHeadcodeForm" class="network-headcode-form">
-    <label>Headcode<input id="networkHeadcodeInput" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="e.g. 1V50" inputmode="text" pattern="[0-9][A-Za-z][0-9]{2}" required></label>
-    <button type="submit" class="primary" id="networkHeadcodeSearch">Search</button>
-   </form>
-   <div id="networkHeadcodeResults" class="network-running-results" aria-live="polite"></div>
-  </section>
   <section class="network-running-block">
    <h3>Trains on this shift</h3>
    <div id="networkWorkedTrains" class="network-worked-trains"><span class="muted">No trains added to this shift yet.</span></div>
   </section>
-  <div class="network-status-results-grid">
-   <section class="network-running-block"><h3>Delayed services</h3><div id="networkDelayResults" class="network-running-results"><span class="muted">Waiting for live data…</span></div></section>
-   <section class="network-running-block"><h3>Cancellations &amp; short formations</h3><div id="networkCancellationResults" class="network-running-results"><span class="muted">Waiting for live data…</span></div></section>
-  </div>
-  <div id="networkDisruptionPopup" class="network-disruption-popup" hidden role="dialog" aria-modal="true" aria-labelledby="networkDisruptionTitle">
+  <section class="network-running-block network-combined-feed"><h3>Delayed services &amp; potential disruption</h3><div id="networkDelayResults" class="network-running-results"><span class="muted">Waiting for live data…</span></div></section>
+<section class="network-running-block" id="networkCancellationBlock" hidden><h3>Cancellations &amp; short formations</h3><div id="networkCancellationResults" class="network-running-results"></div></section>
+<div id="networkDisruptionPopup" class="network-disruption-popup" hidden role="dialog" aria-modal="true" aria-labelledby="networkDisruptionTitle">
    <div class="network-disruption-popup-card">
     <div class="network-disruption-popup-heading"><span aria-hidden="true">⚠️</span><h3 id="networkDisruptionTitle">Service disruption warning</h3></div>
     <div id="networkDisruptionPopupBody"></div>

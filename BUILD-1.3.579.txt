@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.579
+- Severe disruption threshold: 30 minutes late or more.
+- Delayed services and potential disruption combined into one compact feed.
+- Removed train lookup from Network Status; hamburger menu lookup retained.
+- Removed Cancellations toolbar button.
+- Cancellations and short formations section hidden unless records exist.

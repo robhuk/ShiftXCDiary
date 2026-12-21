@@ -97,40 +97,7 @@ $('previewSlightSound')?.addEventListener('click',()=>{unlockAlertAudio();playAl
 $('previewMediumSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('medium',true)});
 $('previewSevereSound')?.addEventListener('click',()=>{unlockAlertAudio();playAlertSound('severe',true)});
 
-const xcCancellationsMenuButton=$('xcCancellationsMenuButton');
-if(xcCancellationsMenuButton){
- xcCancellationsMenuButton.addEventListener('click',()=>{
-  const operator=$('networkOperatorFilter');
-  if(operator){operator.value='XC';operator.dispatchEvent(new Event('change',{bubbles:true}));}
-  const page=$('networkRunningPage');
-  if(page){page.open=true;}
-  const block=$('networkCancellationResults')?.closest('.network-running-block');
-  if(block){
-   setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'start'}),120);
-  }
- });
-}
-const selectedOperator=()=>($('networkOperatorFilter')?.value||'XC').toUpperCase();
-const operatorCode=item=>String(item?.train?.operator?.code||'').toUpperCase();
-const operatorAllowed=item=>selectedOperator()==='ALL'||operatorCode(item)===selectedOperator();
-const areaSelected=()=>($('networkAreaFilter')?.value||'ALL');
-const areaForText=value=>{
- const s=String(value||'').toLowerCase();
- const groups={
-  NE:/newcastle|gateshead|durham|darlington|berwick|morpeth|hexham|sunderland|tyne|northumberland|chester-le-street|hartlepool|middlesbrough|stockton|bishop auckland/,
-  NW:/manchester|liverpool|preston|blackpool|warrington|chester|crewe|macclesfield|stockport|bolton|wigan|lancaster|carlisle|kendal|cumbria|barrow/,
-  YH:/york|leeds|sheffield|doncaster|wakefield|huddersfield|bradford|halifax|harrogate|scarborough|hull|selby|dewsbury|barnsley/,
-  SC:/scotland|edinburgh|glasgow|aberdeen|dundee|inverness|perth|stirling|ayr|motherwell|falkirk|kilmarnock/,
-  MID:/birmingham|coventry|wolverhampton|worcester|hereford|nottingham|derby|leicester|lincoln|stoke|stafford|tamworth|kettering|northampton|rutland/,
-  WA:/wales|cardiff|newport|swansea|wrexham|holyhead|chester|bangor|aberystwyth/,
-  SW:/bristol|bath|exeter|plymouth|cornwall|truro|penzance|taunton|yeovil|swindon|gloucester|cheltenham|bournemouth|weymouth|southampton/,
-  SE:/brighton|portsmouth|guildford|reading|oxford|canterbury|dover|ashford|folkestone|hastings|chichester|worthing|winchester|kent|surrey|sussex/,
-  LON:/london|euston|kings cross|king's cross|st pancras|paddington|waterloo|victoria|liverpool street|marylebone|farringdon|clapham/,
-  EA:/norwich|ipswich|cambridge|ely|colchester|chelmsford|peterborough|lowestoft|great yarmouth|essex|suffolk|norfolk/
- };
- for(const [k,rex] of Object.entries(groups))if(rex.test(s))return k;
- return '';
-};
+
 const itemArea=item=>{
  const t=item.train||{},p=item.progress||{},r=p.last_report||{};
  const text=[place(item.origin),place(item.destination),place(item.last_seen?.location),place(r.location)].join(' ');
@@ -295,12 +262,21 @@ const renderService=(item,kind)=>{
  </article>`;
 };
 const renderDelays=()=>{
- const rows=filteredRows(lastDelayRows);
- $('networkDelayResults').innerHTML=rows.length?rows.map(x=>renderService(x,'delay')).join(''):'<span class="muted">No services matching this operator are currently reported late in the live delay feed.</span>';
+ const rows=filteredRows(lastDelayRows).filter(x=>Number(x.delay_minutes)>=1).sort((a,b)=>Number(b.delay_minutes)-Number(a.delay_minutes));
+ $('networkDelayResults').innerHTML=rows.length?rows.map(x=>{
+  const mins=Number(x.delay_minutes),severe=mins>=30,hc=x.train?.headcode||'—';
+  const origin=place(x.origin),dest=place(x.destination),reason=(x.delay_reason||x.progress?.last_report?.delay_reason||'').toString().replace(/\\s+/g,' ').trim();
+  const platform=x.platform||x.platform_number||'';
+  return `<details class="network-delay-compact ${severe?'severe':mins>=10?'delayed':'slight'}"><summary><strong>${esc(hc)}</strong><span class="network-delay-minutes ${severe?'severe':mins>=10?'delayed':'slight'}">${severe?'⚠️ Severe disruption · ':''}${esc(mins+' min late')}</span><span class="network-delay-train-info">${esc(origin)} → ${esc(dest)}${platform?' · Plat '+esc(platform):''}</span></summary><div class="network-delay-expanded"><div class="network-service-details">${esc(x.train?.operator?.name||'CrossCountry')}${reason?' · '+esc(reason):''}</div></div></details>`;
+ }).join(''):'<span class="muted">No delayed services currently reported.</span>';
 };
 const renderCancellations=()=>{
  const rows=filteredRows(lastCancellationRows);
- $('networkCancellationResults').innerHTML=rows.length?rows.map(x=>renderService(x,'cancelled')).join(''):'<span class="muted">No cancellations matching this operator were returned.</span>';
+ const shortRows=filteredRows(lastDelayRows).filter(x=>/short|reduced formation|fewer car|formation change/i.test([x.reason?.description,x.delay_reason,x.message,x.progress?.reason].join(' ')));
+ const block=$('networkCancellationBlock');
+ const all=[...rows.map(x=>({x,kind:'cancelled'})),...shortRows.map(x=>({x,kind:'short'}))];
+ if(block)block.hidden=!all.length;
+ $('networkCancellationResults').innerHTML=all.map(({x,kind})=>kind==='cancelled'?renderService(x,'cancelled'):`<article class="network-service-card"><strong>${esc(x.train?.headcode||'—')} · Short formation</strong><div>${esc(place(x.origin))} → ${esc(place(x.destination))}</div><div>${esc(x.reason?.description||x.delay_reason||x.message||'Formation information')}</div></article>`).join('');
 };
 const renderStats=()=>{
  const xcDelays=lastDelayRows.filter(x=>operatorCode(x)==='XC');
@@ -354,7 +330,7 @@ const refresh=async(manual=false)=>{
   if(i===1)lastDelayRows=Array.isArray(body.data)?body.data:[];
   if(i===2)lastCancellationRows=Array.isArray(body.data)?body.data:[];
  });
- renderStats();renderDelays();renderCancellations();renderXcAlerts();await checkWorkedServices();renderStats();renderWorked();renderWorkedSummary();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ renderStats();renderDelays();renderCancellations();await checkWorkedServices();renderStats();renderWorked();renderWorkedSummary();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
  const now=new Date();
  $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  const relevantDelayed=filteredRows(lastDelayRows);
