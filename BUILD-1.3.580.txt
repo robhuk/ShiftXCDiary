@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.580
+- Fixed Network Status refresh lifecycle and initial live-data load.
+- Refresh button now always unlocks after feed/display errors.
+- Status displays feed failures and successful loaded counts.
+- Added response-shape tolerance for array or data-array API responses.
+- Bumped network script and service-worker cache versions to avoid stale cached code.

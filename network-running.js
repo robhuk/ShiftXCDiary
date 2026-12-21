@@ -314,30 +314,48 @@ const renderFeedHealth=()=>{
  el.title=good?'Feed data working':'Feed data not working';
 };
 const refresh=async(manual=false)=>{
- if(refreshBusy)return;refreshBusy=true;renderWorked();
- $('networkRunningRefresh').disabled=true;
- if(manual)$('networkRunningStatus').textContent='Refreshing live network information…';
+ if(refreshBusy)return;
+ refreshBusy=true;
+ const refreshButton=$('networkRunningRefresh');
+ const statusEl=$('networkRunningStatus');
+ const updatedEl=$('networkRunningUpdated');
+ if(refreshButton)refreshButton.disabled=true;
+ if(statusEl)statusEl.textContent='Refreshing live network information…';
  const tasks=await Promise.allSettled([
   api('/v1/status'),
   api('/v1/delays?min_minutes=1&limit=100&passenger_only=true'),
   api('/v1/cancellations?limit=100&passenger_only=true')
  ]);
- const names=['feed status','delays','cancellations'];let errors=[];
+ const names=['feed status','delays','cancellations'],errors=[];
  tasks.forEach((result,i)=>{
-  if(result.status==='rejected'){errors.push(`${names[i]}: ${result.reason?.message||'unavailable'}`);return}
-  const body=result.value;
+  if(result.status==='rejected'){errors.push(`${names[i]}: ${result.reason?.message||'unavailable'}`);return;}
+  const body=result.value||{};
+  const rows=Array.isArray(body.data)?body.data:(Array.isArray(body)?body:[]);
   if(i===0)lastStatus=body.data||body;
-  if(i===1)lastDelayRows=Array.isArray(body.data)?body.data:[];
-  if(i===2)lastCancellationRows=Array.isArray(body.data)?body.data:[];
+  if(i===1)lastDelayRows=rows;
+  if(i===2)lastCancellationRows=rows;
  });
- renderStats();renderDelays();renderCancellations();await checkWorkedServices();renderStats();renderWorked();renderWorkedSummary();page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ try{
+  renderDelays();
+  renderCancellations();
+  renderFeedHealth();
+  renderStats();
+  await checkWorkedServices();
+  renderWorked();
+  renderWorkedSummary();
+  page.querySelectorAll('[data-collapsible-ready="1"]').forEach(x=>x._networkCountUpdate?.());
+ }catch(err){errors.push(`Display update: ${err?.message||'failed'}`);}
  const now=new Date();
- $('networkRunningUpdated').textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
- const relevantDelayed=filteredRows(lastDelayRows);
- const relevantCancelled=filteredRows(lastCancellationRows);
- const alerts=relevantDelayed.filter(x=>Number(x.delay_minutes)>=15).length+relevantCancelled.length;
- $('networkRunningStatus').textContent=errors.length?`Some live feeds could not be checked: ${errors.join(' · ')}`:alerts?`${alerts} potential disruption alert(s) for ${selectedOperator()==='ALL'?'all operators':(OP_NAMES[selectedOperator()]||selectedOperator())}.`:'Live CrossCountry network data refreshed. No significant disruption flagged in the returned results.';
- $('networkRunningRefresh').disabled=false;refreshBusy=false;
+ if(updatedEl)updatedEl.textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+ const total=filteredRows(lastDelayRows).filter(x=>Number(x.delay_minutes)>=1).length;
+ const cancelled=filteredRows(lastCancellationRows).length;
+ if(statusEl){
+  statusEl.textContent=errors.length
+   ?`Live data partially available — ${errors.join(' · ')}`
+   :`Live data loaded · ${total} delayed service${total===1?'':'s'} · ${cancelled} cancellation${cancelled===1?'':'s'}`;
+ }
+ refreshBusy=false;
+ if(refreshButton)refreshButton.disabled=false;
 };
 const updateNetworkLookupSummary=()=>{
  const bubble=$('networkLookupSummaryBubble');if(!bubble)return;
@@ -455,7 +473,7 @@ const startMonitoring=()=>{
  // Keep Network Status current while the panel is collapsed.
  refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false)},60000);
 };
-startMonitoring();
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',startMonitoring,{once:true});}else{startMonitoring();}
 page.addEventListener('toggle',()=>{if(page.open)renderWorked()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});
 window.addEventListener('storage',e=>{if(e.key===STORE)renderWorked()});
