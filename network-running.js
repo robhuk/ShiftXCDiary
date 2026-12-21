@@ -9,6 +9,28 @@ const OP_NAMES={XC:'CrossCountry',LNER:'LNER',GR:'LNER',TP:'TransPennine Express
 let refreshTimer=null,refreshBusy=false,lastDelayRows=[],lastCancellationRows=[],lastStatus=null,lastWorkedRuns=[];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const place=p=>p?.name||p?.crs||'Not available';
+const operatorCode=item=>String(item?.train?.operator?.code||item?.operator?.code||'').toUpperCase();
+const selectedOperator=()=> $('networkOperatorFilter')?.value||'XC';
+const operatorAllowed=item=>selectedOperator()==='ALL'||operatorCode(item)===selectedOperator();
+const areaSelected=()=> $('networkAreaFilter')?.value||'ALL';
+const areaForText=text=>{
+ const s=String(text||'').toLowerCase();
+ const groups={
+  NE:/newcastle|sunderland|durham|darlington|middlesbrough|berwick|hexham|northumberland|tyne|wear/,
+  NW:/manchester|liverpool|preston|blackpool|warrington|chester|cumbria|lancaster|windermere/,
+  YH:/york|leeds|sheffield|doncaster|hull|bradford|huddersfield|harrogate|wakefield/,
+  SC:/edinburgh|glasgow|aberdeen|dundee|perth|inverness|scotland/,
+  MID:/birmingham|coventry|wolverhampton|nottingham|derby|leicester|stafford|stoke|midlands/,
+  WA:/cardiff|swansea|newport|wales|hereford/,
+  SW:/bristol|exeter|plymouth|truro|bath|taunton|southampton|bournemouth/,
+  SE:/brighton|portsmouth|canterbury|dover|ashford|kent|surrey|sussex/,
+  LON:/london|euston|kings cross|king's cross|st pancras|paddington|waterloo|victoria|liverpool street|marylebone/,
+  EA:/norwich|ipswich|cambridge|ely|colchester|chelmsford|peterborough|lowestoft|essex|suffolk|norfolk/
+ };
+ for(const [code,rex] of Object.entries(groups))if(rex.test(s))return code;
+ return '';
+};
+
 const time=v=>{if(!v)return '—';const s=String(v);return s.length>=16?s.slice(11,16):s};
 const delayText=n=>n===null||n===undefined?'Delay not supplied':Number(n)>0?`${n} min late`:Number(n)<0?`${Math.abs(n)} min early`:'On time';
 const SOUND_KEY='xcNetworkSoundEnabled';
@@ -284,11 +306,11 @@ const renderStats=()=>{
  const severe=xcDelays.filter(x=>Number(x.delay_minutes)>30).length;
  const major=xcDelays.filter(x=>Number(x.delay_minutes)>60).length;
  const feeds=lastStatus?.feeds||{},feedValues=Object.values(feeds),healthy=feedValues.filter(f=>['arriving','quiet'].includes(f?.condition)).length;
- $('networkStatDelayed').textContent=xcDelays.filter(x=>Number(x.delay_minutes)>=10).length;
- $('networkStatSevere').textContent=severe;
- $('networkStatMajor').textContent=major;
- $('networkStatCancelled').textContent=xcCancels.length;
- $('networkStatFeeds').textContent=feedValues.length?`${healthy}/${feedValues.length}`:'—';
+ if($('networkStatDelayed'))$('networkStatDelayed').textContent=xcDelays.filter(x=>Number(x.delay_minutes)>=10).length;
+ if($('networkStatSevere'))$('networkStatSevere').textContent=severe;
+ if($('networkStatMajor'))$('networkStatMajor').textContent=major;
+ if($('networkStatCancelled'))$('networkStatCancelled').textContent=xcCancels.length;
+ if($('networkStatFeeds'))$('networkStatFeeds').textContent=feedValues.length?`${healthy}/${feedValues.length}`:'—';
  const performanceCard=$('networkStatPerformanceCard'),performanceValue=$('networkStatPerformance');
  const findPerformance=(value,depth=0)=>{
   if(!value||typeof value!=='object'||depth>5)return null;
@@ -323,7 +345,7 @@ const refresh=async(manual=false)=>{
  if(statusEl)statusEl.textContent='Refreshing live network information…';
  const tasks=await Promise.allSettled([
   api('/v1/status'),
-  api('/v1/delays?min_minutes=1&limit=100&passenger_only=true'),
+  api('/v1/delays?min_minutes=10&limit=100&passenger_only=true'),
   api('/v1/cancellations?limit=100&passenger_only=true')
  ]);
  const names=['feed status','delays','cancellations'],errors=[];

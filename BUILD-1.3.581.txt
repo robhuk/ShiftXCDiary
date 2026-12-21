@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.581
+- Repaired missing Network Status operator and area helper functions.
+- Made Network Status independent of helper declarations in other scripts.
+- Guarded optional legacy statistics elements removed from the simplified layout.
+- Uses documented Traini delay query min_minutes=10.
+- Bumped network script and service-worker cache versions.
