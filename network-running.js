@@ -429,10 +429,10 @@ const search=async(code)=>{
   showRuns(runs,code);
  }catch(err){box.innerHTML=`<span class="muted">${esc(err.message||'Could not retrieve this service.')}</span>`}
 };
-$('networkHeadcodeInput').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
-$('networkHeadcodeForm').addEventListener('submit',e=>{e.preventDefault();search($('networkHeadcodeInput').value.trim().toUpperCase())});
+$('networkHeadcodeInput')?.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
+$('networkHeadcodeForm')?.addEventListener('submit',e=>{e.preventDefault();search($('networkHeadcodeInput').value.trim().toUpperCase())});
 $('networkWorkedTrains').addEventListener('click',e=>{const b=e.target.closest('[data-network-worked]');if(!b)return;$('networkHeadcodeInput').value=b.dataset.networkWorked;search(b.dataset.networkWorked)});
-$('networkHeadcodeResults').addEventListener('click',e=>{
+$('networkHeadcodeResults')?.addEventListener('click',e=>{
  const del=e.target.closest('[data-network-delete]');
  if(del){let runs=[];try{runs=JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]')}catch{};runs.splice(Number(del.dataset.networkDelete),1);showRuns(runs,$('networkHeadcodeInput').value.trim().toUpperCase());return}
  const more=e.target.closest('[data-network-expand]');

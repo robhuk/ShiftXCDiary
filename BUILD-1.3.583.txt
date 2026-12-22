@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.583
+- Fixed Network Status startup crash caused by missing train lookup elements.
+- Removed lookup controls remain absent from Network Status; hamburger lookup is untouched.
+- Optional lookup listeners now bind only when their elements exist.
+- This allows startMonitoring() and the Traini status/delays/cancellations fetch to run.
+- Bumped network script and service-worker cache versions.
