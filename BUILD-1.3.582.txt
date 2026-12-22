@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.582
+- Restored Traini live delays feed using documented /v1/delays parameters.
+- Requests min_minutes=10, limit=15, passenger_only=true.
+- Restored/retained standard Traini data envelope parsing.
+- Added console diagnostics for returned delay/cancellation row counts.
+- Bumped script and service-worker cache versions.

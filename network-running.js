@@ -345,17 +345,17 @@ const refresh=async(manual=false)=>{
  if(statusEl)statusEl.textContent='Refreshing live network information…';
  const tasks=await Promise.allSettled([
   api('/v1/status'),
-  api('/v1/delays?min_minutes=10&limit=100&passenger_only=true'),
-  api('/v1/cancellations?limit=100&passenger_only=true')
+  api('/v1/delays?min_minutes=10&limit=15&passenger_only=true'),
+  api('/v1/cancellations?limit=15&passenger_only=true')
  ]);
  const names=['feed status','delays','cancellations'],errors=[];
  tasks.forEach((result,i)=>{
   if(result.status==='rejected'){errors.push(`${names[i]}: ${result.reason?.message||'unavailable'}`);return;}
   const body=result.value||{};
-  const rows=Array.isArray(body.data)?body.data:(Array.isArray(body)?body:[]);
+  const rows=Array.isArray(body.data)?body.data:(Array.isArray(body.results)?body.results:(Array.isArray(body)?body:[]));
   if(i===0)lastStatus=body.data||body;
-  if(i===1)lastDelayRows=rows;
-  if(i===2)lastCancellationRows=rows;
+  if(i===1){lastDelayRows=rows;try{console.info('[XC Network] Traini delays loaded:',rows.length,body.generated_at||'timestamp unavailable')}catch{}}
+  if(i===2){lastCancellationRows=rows;try{console.info('[XC Network] Traini cancellations loaded:',rows.length)}catch{}}
  });
  try{
   renderDelays();
@@ -369,7 +369,7 @@ const refresh=async(manual=false)=>{
  }catch(err){errors.push(`Display update: ${err?.message||'failed'}`);}
  const now=new Date();
  if(updatedEl)updatedEl.textContent=`Updated ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
- const total=filteredRows(lastDelayRows).filter(x=>Number(x.delay_minutes)>=1).length;
+ const total=filteredRows(lastDelayRows).length;
  const cancelled=filteredRows(lastCancellationRows).length;
  if(statusEl){
   statusEl.textContent=errors.length
