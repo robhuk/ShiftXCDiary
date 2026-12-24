@@ -1,0 +1,4 @@
+v1.3.586 - CrossCountry headcode validation
+Trains Worked Traini results are restricted to CrossCountry operator records (operator code XC or operator name CrossCountry).
+Non-CrossCountry services sharing the same headcode are rejected rather than attached to a worked-train entry.
+If no CrossCountry result exists, live details are withheld and manual recording remains available.

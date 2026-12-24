@@ -869,6 +869,13 @@ async function trainiacDelayReason(run){
   return String(match?.delay_reason||'').trim();
  }catch(err){console.warn('Traini delay reason lookup failed',err);return ''}
 }
+function trainiacIsCrossCountry(run){
+ const operator=run?.train?.operator||{};
+ const code=String(operator.code||'').trim().toUpperCase();
+ const name=String(operator.name||operator.description||'').trim().toLowerCase();
+ return code==='XC'||name.includes('crosscountry')||name.includes('cross country');
+}
+function crossCountryRuns(runs){return (Array.isArray(runs)?runs:[]).filter(trainiacIsCrossCountry)}
 async function trainiacSelection(run){
  const progress=run?.progress||{},report=progress.last_report||{},delay=Number(report.delay_minutes);
  let delayReason='';
@@ -892,7 +899,7 @@ async function trainiacSelection(run){
 function chooseTrainiacRun(runs,headcode){
  return new Promise(resolve=>{
   const dialog=$('trainiacMatchDialog'),list=$('trainiacMatchList');
-  list.innerHTML=runs.map((run,i)=>`<button type="button" class="trainiac-match-option" data-trainiac-choice="${i}"><strong>${esc(trainiacChoiceLabel(run))}</strong><span>${esc(run.train?.operator?.name||run.train?.operator?.code||'CrossCountry')} · ${esc(run.progress?.type||'Status unknown')}${run.train?.id?' · ID '+esc(run.train.id):' · No train ID yet'}</span></button>`).join('');
+  const heading=dialog.querySelector('[data-trainiac-match-heading]');if(heading)heading.textContent=`More than one CrossCountry service matches ${headcode}. Choose the correct train:`;\n  list.innerHTML=runs.map((run,i)=>`<button type="button" class="trainiac-match-option" data-trainiac-choice="${i}"><strong>${esc(trainiacChoiceLabel(run))}</strong><span>${esc(run.train?.operator?.name||run.train?.operator?.code||'CrossCountry')} · ${esc(run.progress?.type||'Status unknown')}${run.train?.id?' · ID '+esc(run.train.id):' · No train ID yet'}</span></button>`).join('');
   let settled=false;
   const finish=value=>{if(settled)return;settled=true;dialog.close();dialog.removeEventListener('click',onClick);dialog.removeEventListener('cancel',onCancel);resolve(value)};
   const onClick=e=>{const b=e.target.closest('[data-trainiac-choice]');if(b){const i=Number(b.dataset.trainiacChoice);finish(Number.isInteger(i)&&runs[i]?runs[i]:null);return}if(e.target.closest('[data-trainiac-skip]'))finish(null)};
@@ -904,7 +911,7 @@ function chooseTrainiacRun(runs,headcode){
 }
 async function getTrainiacSelection(headcode,serviceDate){
  try{
-  const exact=await trainiacLookup(headcode,serviceDate);
+  const exact=crossCountryRuns(await trainiacLookup(headcode,serviceDate));
   if(!exact.length)return null;
   if(exact.length>1){const chosen=await chooseTrainiacRun(exact,headcode);return chosen?await trainiacSelection(chosen):null;}
   return await trainiacSelection(exact[0]);
@@ -1107,12 +1114,17 @@ async function addTrackedService(headcode,serviceDate){
 async function refreshTrackedService(index){
  const item=trackedServices[index];if(!item)return;
  try{
-  const runs=await trainiacLookup(item.headcode,$('shiftDate').value||nowLocal());
+  const runs=crossCountryRuns(await trainiacLookup(item.headcode,$('shiftDate').value||nowLocal()));
   let run=item.trainiac?.train_id?runs.find(x=>x?.train?.id===item.trainiac.train_id):null;
-  if(!run&&item.trainiac?.run_date)run=runs.find(x=>String(x.run_date)===String(item.trainiac.run_date));
+  if(!run&&item.trainiac?.run_date){
+   const sameDate=runs.filter(x=>String(x.run_date)===String(item.trainiac.run_date));
+   if(sameDate.length===1)run=sameDate[0];
+   else if(sameDate.length>1)run=await chooseTrainiacRun(sameDate,item.headcode);
+  }
   if(!run&&runs.length===1)run=runs[0];
+  else if(!run&&runs.length>1)run=await chooseTrainiacRun(runs,item.headcode);
   if(run)item.trainiac=await trainiacSelection(run);
-  else item.trainiac={...item.trainiac,lookupError:true,reason:'No current train update',fetchedAt:stamp()};
+  else item.trainiac={...item.trainiac,lookupError:true,reason:runs.length?'Service selection cancelled':'No current CrossCountry train update',fetchedAt:stamp()};
  }catch(error){item.trainiac={...item.trainiac,lookupError:true,reason:'Live status temporarily unavailable',fetchedAt:stamp()}}
  saveTrackedServices();renderTrackedServices();if($('trackedServicesMapDialog')?.open)renderTrackedServicesMap();
 }
@@ -1168,7 +1180,7 @@ async function refreshTrainiacFor(index){
   const response=await fetch(trainiacQueryUrl({...old,headcode:t.headcode}),{method:'GET',mode:'cors',credentials:'omit'});
   const payload=await response.json();
   if(!response.ok||payload?.type==='error')throw new Error(payload?.error?.message||payload?.error?.type||'Traini lookup failed');
-  const runs=(Array.isArray(payload.data)?payload.data:[]).filter(x=>String(x?.train?.headcode||'').toUpperCase()===t.headcode);
+  const runs=crossCountryRuns((Array.isArray(payload.data)?payload.data:[]).filter(x=>String(x?.train?.headcode||'').toUpperCase()===t.headcode));
   let run=old.train_id?runs.find(x=>x?.train?.id===old.train_id):runs.find(x=>String(x?.run_date||'')===String(old.run_date||''));
   if(!run&&runs.length===1)run=runs[0];
   if(!run){t.trainiac={...old,lookupError:true,reason:'No current train update',fetchedAt:new Date().toISOString()}}
@@ -2204,7 +2216,7 @@ const mapSection=$id('headcodeJourneyMapSection');
   detail.addEventListener('close',closeMapFullscreen,{once:true});
   renderTrainMap(point,loc,run,report,callingPointMatch);
  };
- window.openWorkedTrainDetails=async(headcode,serviceDate,workedTrain=null)=>{const code=String(headcode||'').trim().toUpperCase();if(!/^[0-9][A-Z][0-9]{2}$/.test(code))throw new Error('Invalid headcode');detailContent.innerHTML=`<p class="muted">Loading comprehensive train information for <strong>${safe(code)}</strong>…</p>`;if(!detail.open)detail.showModal();try{const runs=await window.trainiacLookup(code,serviceDate||today());if(!runs.length){detailContent.innerHTML=`<p class="muted">No Traini service information is currently available for <strong>${safe(code)}</strong>. Try again when the service is closer to running.</p>`;return}let run=null;const saved=workedTrain?.trainiac||null;if(saved?.train_id)run=runs.find(item=>String(item.train?.id||'')===String(saved.train_id))||null;if(!run&&saved?.originCrs&&saved?.destination){run=runs.find(item=>String(item.origin?.crs||'').toUpperCase()===String(saved.originCrs).toUpperCase()&&String(item.destination?.name||'').toLowerCase()===String(saved.destination).toLowerCase())||null}if(!run&&runs.length===1)run=runs[0];if(!run){run=await chooseTrainiacRun(runs,code);if(!run){detail.close();return}}await showDetails(run)}catch(err){detailContent.innerHTML=`<section class="entry"><h3>Train information unavailable</h3><p>${safe(err.message||'Unable to retrieve Traini information. Check your connection and try again.')}</p></section>`;if(!detail.open)detail.showModal();throw err}};
+ window.openWorkedTrainDetails=async(headcode,serviceDate,workedTrain=null)=>{const code=String(headcode||'').trim().toUpperCase();if(!/^[0-9][A-Z][0-9]{2}$/.test(code))throw new Error('Invalid headcode');detailContent.innerHTML=`<p class="muted">Loading comprehensive train information for <strong>${safe(code)}</strong>…</p>`;if(!detail.open)detail.showModal();try{const runs=crossCountryRuns(await window.trainiacLookup(code,serviceDate||today()));if(!runs.length){detailContent.innerHTML=`<p class="muted">No matching CrossCountry service information is currently available for <strong>${safe(code)}</strong>. A result for another operator will not be used. Check the headcode/date or record the train manually.</p>`;return}let run=null;const saved=workedTrain?.trainiac||null;if(saved?.train_id)run=runs.find(item=>String(item.train?.id||'')===String(saved.train_id))||null;if(!run&&saved?.originCrs&&saved?.destination){run=runs.find(item=>String(item.origin?.crs||'').toUpperCase()===String(saved.originCrs).toUpperCase()&&String(item.destination?.name||'').toLowerCase()===String(saved.destination).toLowerCase())||null}if(!run&&runs.length===1)run=runs[0];if(!run){run=await chooseTrainiacRun(runs,code);if(!run){detail.close();return}}await showDetails(run)}catch(err){detailContent.innerHTML=`<section class="entry"><h3>Train information unavailable</h3><p>${safe(err.message||'Unable to retrieve Traini information. Check your connection and try again.')}</p></section>`;if(!detail.open)detail.showModal();throw err}};
  open.addEventListener('click',()=>{date.value=today();results.textContent='';input.value='';dialog.showModal();dialog.scrollTop=0;});
  $id('headcodeLookupClose')?.addEventListener('click',()=>dialog.close());
  input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});

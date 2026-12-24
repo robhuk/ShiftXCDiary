@@ -1,0 +1,1 @@
+v1.3.587 - Multiple CrossCountry service selection\nWhen multiple matching CrossCountry services are returned, the user is prompted to choose the correct service.\nTracked-service refresh preserves an exact train ID where possible; if ambiguous it prompts rather than selecting a different service silently.\nNon-CrossCountry results remain excluded.\n
