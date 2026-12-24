@@ -1,0 +1,6 @@
+XC Staff ShiftApp v1.3.585
+- Explicitly supports four-character Zulu headcodes such as 1Z50.
+- If Traini returns no match, explains this is not proof the service is not running.
+- Identifies possible short-term alteration, alternative working or restarted service.
+- Keeps multiple-match selection from v1.3.584.
+- Bumped network script and service-worker cache versions.

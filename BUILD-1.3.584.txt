@@ -1,0 +1,5 @@
+XC Staff ShiftApp v1.3.584
+- Prompts to select when multiple live train services match a headcode.
+- Displays operator, route, times and available service ID/location/delay.
+- Selecting one opens the existing detail display for that service.
+- Single matches continue directly; root and xc328 copies updated.

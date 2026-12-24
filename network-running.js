@@ -419,20 +419,42 @@ const renderCallingPoints=run=>{
 const search=async(code)=>{
  const box=$('networkHeadcodeResults');
  box.dataset.runPayload='[]';updateNetworkLookupSummary();
- if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){box.textContent='Enter a valid four-character headcode, for example 1V50.';return}
+ if(!/^[0-9][A-Z][0-9]{2}$/.test(code)){box.textContent='Enter a valid four-character headcode, including Zulu services such as 1Z50.';return}
  box.textContent=`Searching Traini for ${code}…`;
  try{
   const q=new URLSearchParams({headcode:code});
   if(selectedOperator()!=='ALL')q.set('operator',selectedOperator());
   const body=await api(`/v1/train?${q}`);
-  const runs=(Array.isArray(body.data)?body.data:[]).filter(run=>String(run.train?.headcode||'').toUpperCase()===code);
-  showRuns(runs,code);
+  const runs=(Array.isArray(body.data)?body.data:[]).filter(run=>String(run.train?.headcode||run.headcode||'').toUpperCase()===code);
+  if(runs.length===0){
+   box.innerHTML=`<div class="network-match-prompt"><strong>${esc(code)} was not found in the live Traini results.</strong><p>This does not mean the service is not running. It may be a Zulu headcode for a short-term alteration, alternative working or restarted service.</p><p>Check the latest operational information or try again shortly. The headcode is valid and can still be used for manual recording.</p></div>`;
+   updateNetworkLookupSummary();
+  }else if(runs.length>1){
+   box.dataset.runPayload=JSON.stringify(runs);
+   box.innerHTML=`<div class="network-match-prompt"><strong>More than one train matches ${esc(code)}.</strong><p>Select the correct service:</p>${runs.map((run,i)=>{
+    const t=run.train||{},p=run.progress||{},origin=place(run.origin||t.origin),destination=place(run.destination||t.destination);
+    const dep=time(p.departs||run.departs||t.departure_time||run.departure_time),arr=time(p.arrives||run.arrives||t.arrival_time||run.arrival_time);
+    const op=t.operator?.name||run.operator?.name||'Operator not supplied';
+    const uid=run.uid||t.uid||run.train_id||t.id||'';
+    const delay=p.last_report?.delay_minutes??run.delay_minutes??'';
+    const location=place(run.last_seen?.location||p.last_report?.location);
+    return `<button type="button" class="network-match-option" data-network-select-run="${i}"><strong>${esc(code)} · ${esc(op)}</strong><span>${esc(origin)} → ${esc(destination)}</span><small>${dep!=='—'?'Dep '+esc(dep):''}${arr!=='—'?' · Arr '+esc(arr):''}${delay!==''?' · '+esc(delay)+' min late':''}</small><small>${uid?'Service ID '+esc(uid):''}${location&&location!=='Not available'?' · '+esc(location):''}</small></button>`;
+   }).join('')}</div>`;
+   updateNetworkLookupSummary();
+  }else{showRuns(runs,code);}
  }catch(err){box.innerHTML=`<span class="muted">${esc(err.message||'Could not retrieve this service.')}</span>`}
 };
 $('networkHeadcodeInput')?.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)});
 $('networkHeadcodeForm')?.addEventListener('submit',e=>{e.preventDefault();search($('networkHeadcodeInput').value.trim().toUpperCase())});
 $('networkWorkedTrains').addEventListener('click',e=>{const b=e.target.closest('[data-network-worked]');if(!b)return;$('networkHeadcodeInput').value=b.dataset.networkWorked;search(b.dataset.networkWorked)});
 $('networkHeadcodeResults')?.addEventListener('click',e=>{
+ const select=e.target.closest('[data-network-select-run]');
+ if(select){
+  let matches=[];try{matches=JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]')}catch{}
+  const chosen=matches[Number(select.dataset.networkSelectRun)];
+  if(chosen){const code=String(chosen.train?.headcode||chosen.headcode||$('networkHeadcodeInput')?.value||'').toUpperCase();showRuns([chosen],code)}
+  return;
+ }
  const del=e.target.closest('[data-network-delete]');
  if(del){let runs=[];try{runs=JSON.parse($('networkHeadcodeResults').dataset.runPayload||'[]')}catch{};runs.splice(Number(del.dataset.networkDelete),1);showRuns(runs,$('networkHeadcodeInput').value.trim().toUpperCase());return}
  const more=e.target.closest('[data-network-expand]');
