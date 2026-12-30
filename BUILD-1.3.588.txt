@@ -1,0 +1,3 @@
+v1.3.588 - Optional delay location
+Delay log entries accept an optional location: a three-letter CRS code or free text describing the section between stations.
+Location is saved in structured entry metadata and included in delay notification emails and delay summaries when supplied.
