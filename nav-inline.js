@@ -29,7 +29,7 @@
   close();
   if(target==='railwayStatisticsPage'){
    const page=document.getElementById('railwayStatisticsPage');
-   if(page){page.open=true;window.renderRailwayStatistics?.();page.scrollIntoView({block:'start',behavior:'auto'});}
+   if(page){window.renderRailwayStatistics?.();if(!page.open)page.showModal();}
    return;
   }
   if(target==='trackServicePage'){

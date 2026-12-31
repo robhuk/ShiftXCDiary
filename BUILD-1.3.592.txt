@@ -1,0 +1,2 @@
+v1.3.592 - Reliable delay log save
+Dedicated delay submit path now pushes the delay entry, persists and verifies it before closing the form, then refreshes the log. Archived shift delay entries use the archive edit save flow. On failure, the dialog remains open and the entry is rolled back.

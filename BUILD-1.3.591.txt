@@ -1,0 +1,4 @@
+v1.3.591 - Statistics moved to hamburger menu dashboard
+Removed the statistics panel from the main page flow. It now opens as a modal dashboard from the hamburger menu.
+Added top-five horizontal bar charts for most worked units and headcodes, responsive KPI cards and close controls.
+CSV and print/save PDF exports retained.

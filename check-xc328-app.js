@@ -1398,7 +1398,33 @@ if(t==='Passenger Counts'&&!$('relatedTrain')?.value){$('relatedTrain')?.focus()
  }case'Paperwork Complete (payment)':{const rows=[...dyn.querySelectorAll('[data-paperwork-row]')],reports=[];let totalForms=0;for(const row of rows){const kind=row.querySelector('.paperwork-report-type')?.value||'',raw=row.querySelector('.paperwork-report-quantity')?.value??'',quantity=Number(raw),other=row.querySelector('.paperwork-other-text')?.value.trim()||'';if(!kind){status('Choose a report type for every row.');row.querySelector('.paperwork-report-type')?.focus();return}if(!/^\d+$/.test(String(raw).trim())||!Number.isSafeInteger(quantity)||quantity<1){status('Enter a whole-number quantity of at least 1 for every selected report type.');row.querySelector('.paperwork-report-quantity')?.focus();return}if(kind==='Other'&&!other){status('Please state the type of other paperwork.');row.querySelector('.paperwork-other-text')?.focus();return}reports.push({type:kind==='Other'?`Other: ${other}`:kind,quantity});totalForms+=quantity}if(!reports.length||totalForms<1){status('Enter at least one paperwork report and quantity.');return}const paymentClaimed=!($('paperworkPaymentNotClaimed')?.checked===true),bookOff=val('bookOff'),date=val('shiftDate');let newBookOff=bookOff,paidMinutes=0;if(paymentClaimed){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(bookOff)){status('Enter the current Book off time in Shift details before recording paid paperwork.');$('issueDialog').close();$('bookOff').focus();return}if(!date){status('Enter the shift date before recording paid paperwork.');$('issueDialog').close();$('shiftDate').focus();return}paidMinutes=totalForms*20}entryPaperwork={reports,totalForms,paidMinutes,paymentClaimed};prefix=`Paperwork completed\n${reports.map(r=>`${r.type}: ${r.quantity}`).join('\n')}\nTotal forms: ${totalForms}\n${paymentClaimed?`Payment claimed: Yes\nSeparate form payment: ${paidMinutes} minutes (${totalForms} × 20 minutes), paid in addition to basic shift pay\n`:'Payment not claimed\nNo separate payment claimed.\n'}`;break;}case'Set swap':{const newUnit=val('setSwapUnit').trim().toUpperCase().replace(/^NA$/,'N/A');if(!newUnit||(!/^\d{6}$/.test(newUnit)&&newUnit!=='N/A')){status('Enter a six-digit unit number or N/A.');$('setSwapUnit')?.focus();return}if(!isRegisteredUnitNumber(newUnit)){status(fleetUnitValidationMessage(newUnit));$('setSwapUnit')?.focus();return}prefix=`New unit number: ${newUnit}\n`;break;}case'Special stop order / not to call':{const hcTrainValue=val('specialStopTrain'),instruction=[$('specialStopOrder')?.checked?'Special stop order':'',$('notToCall')?.checked?'Not to call':''].filter(Boolean),station=val('specialStopStation').trim();if(!hcTrainValue){status('Select the affected headcode.');$('specialStopTrain')?.focus();return}if(!instruction.length){status('Select Special stop order, Not to call, or both.');$('specialStopOrder')?.focus();return}if(!station){status('Enter the station for this instruction.');$('specialStopStation')?.focus();return}const chosen=state.trains.find((tr,i)=>(tr.id||String(i))===hcTrainValue);prefix=`Instruction: ${instruction.join(' / ')}\nStation: ${station}\n`;break;}case'Add shift pay':{const pay=shiftPayEstimate();if(!pay){status('Enter the shift date, Book on and Book off times in Shift details before adding shift pay.');$('issueDialog').close();$('shiftDate').focus();return}const ct=commissionShiftTotals(state.entries),rates=getCommissionRates(),scanCommission=ct.scans*Number(rates.perScan||0),salesCommission=ct.sales*Number(rates.salesPercent||0)/100;const delayMinutes=state.entries.filter(e=>e.type==='Late book off').reduce((n,e)=>n+Number(e.lateBookOffMinutes||((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0)),0);const delayPay=delayMinutes/60*pay.rate,total=pay.pay+pay.paperworkPayment+scanCommission+salesCommission+delayPay;const paperworkCount=state.entries.reduce((n,e)=>n+Number(e.paperworkTotalForms||0),0),paperworkMinutes=state.entries.reduce((n,e)=>n+Number(e.paperworkPaidMinutes||0),0);prefix=`Basic pay: £${pay.pay.toFixed(2)}\nSeparate form payment: £${pay.paperworkPayment.toFixed(2)} (${paperworkCount} forms · ${paperworkMinutes} paid minutes)\nScan commission: £${scanCommission.toFixed(2)} (${ct.scans} scans)\nTicket sales commission: £${salesCommission.toFixed(2)}\nOvertime/delay pay: £${delayPay.toFixed(2)}\nTOTAL for shift: £${total.toFixed(2)}\n`;break;}case'Incident':entryIncidentName=val('incidentName').trim();break;case'Defect':{const selectedTrainForRange=$('relatedTrain')?.value||'',selectedTrainForRangeIndex=selectedTrainForRange?state.trains.findIndex((tr,i)=>(tr.id||String(i))===selectedTrainForRange):-1,selectedTrainForRangeRecord=selectedTrainForRangeIndex>=0?state.trains[selectedTrainForRangeIndex]:null;const pvn=val('defectPvn').trim(),unit=val('defectUnitNumber').trim();const pvnValue=/^NA$/i.test(pvn)?'N/A':pvn,unitValue=/^NA$/i.test(unit)?'N/A':unit;if(pvnValue&&pvnValue!=='N/A'&&!/^\d{1,6}$/.test(pvnValue)){status('PVN must be a maximum of six digits or N/A.');$('defectPvn').focus();return}if(unitValue&&unitValue!=='N/A'&&!/^\d{6}$/.test(unitValue)){status('Unit number must be six digits or N/A.');$('defectUnitNumber').focus();return}if(unitValue&&unitValue!=='N/A'&&!isRegisteredUnitNumber(unitValue)){status(fleetUnitValidationMessage(unitValue));$('defectUnitNumber').focus();return}if(pvnValue&&pvnValue!=='N/A'&&!isRegisteredPvn(pvnValue,unitValue&&unitValue!=='N/A'?unitValue:'')){status(`PVN ${pvnValue} is not listed in the Fleet & Vehicle Register${unitValue&&unitValue!=='N/A'?` for unit ${unitValue}`:''}. Select a registered vehicle or update the register first.`);$('defectPvn').focus();return}const selectedTrain=$('relatedTrain')?.value||'',selectedTrainIndex=selectedTrain?state.trains.findIndex((tr,i)=>(tr.id||String(i))===selectedTrain):-1,selectedTrainRecord=selectedTrainIndex>=0?state.trains[selectedTrainIndex]:null;if(selectedTrainRecord?.unit&&selectedTrainRecord?.unit2&&!unit){status('Select which unit in the double set has the defect.');$('defectUnitNumber').focus();return}prefix=`Coach ${val('coach')||'Not specified'}${unitValue?` · Unit ${unitValue}`:''}${pvnValue?` · PVN ${pvnValue}`:''} · ${val('defectCategory')}\n`;break;}case'XC Tally Counter':{const first=Number(val('tallyFirst')),standard=Number(val('tallyStandard')),station=val('tallyStation').trim(),trainValue=val('relatedTrain'),train=state.trains.find((tr,i)=>(tr.id||String(i))===trainValue);if(!station){status('Enter the station where the count was taken.');$('tallyStation')?.focus();return}if(!train){status('Select a valid train from Trains Worked.');$('relatedTrain')?.focus();return}if(!Number.isSafeInteger(first)||first<0||!Number.isSafeInteger(standard)||standard<0){status('Passenger counts must be whole numbers of zero or more.');return}entryTallyHeadcode=String(train.headcode||'').toUpperCase();prefix=`First Class: ${first} · Standard Class: ${standard} · Location: ${station} · Train: ${trainReference(train)} · Train portion: Whole Train`;break;}case'Passenger Counts':{const relatedValue=$('relatedTrain')?.value||'';if(!relatedValue){$('relatedTrain')?.focus();status('Select the related train for these passenger counts.');return}const note=desc.trim(),selectedHeadcodeTrain=state.trains.find((tr,i)=>(tr.id||String(i))===relatedValue),headcode=String(selectedHeadcodeTrain?.headcode||'').toUpperCase();if(!selectedHeadcodeTrain){$('relatedTrain')?.focus();status('Select a valid train from Trains Worked.');return}const selectedPortions=[...dyn.querySelectorAll('input[name="passengerTrainSet"]:checked')].map(x=>x.value);const portions=selectedPortions.length?selectedPortions:['Whole Train'];prefix=`First Class: ${val('firstCount')} · Standard Class: ${val('standardCount')} · Location: ${val('passengerLocation')||'Not specified'} · Train portion: ${portions.join(', ')}\n`;if(note)prefix+=`Notes (${fmt(archiveEditingRecord?archiveTimestamp(archiveEditingRecord.shift?.date):stamp())}${headcode?' · '+headcode:''}): ${note}\n`;break;}case'Delay':{let reason=val('delayReason');if(reason==='Other')reason=await askDelayOtherReason();if(!reason){status('Select or enter a reason for the delay.');$('delayReason')?.focus();return}const location=(()=>{const v=String(val('delayLocation')||'').trim();return /^[a-z]{3}$/i.test(v)?v.toUpperCase():v.replace(/\s+/g,' ')})();prefix=`Delay: ${val('delayMinutes')} minutes\n${location?`Location: ${location}\n`:''}Reason: ${reason}\n${$('delayControlAware')?.checked?'Control are aware of this delay\n':''}`;break;}case'Late book off':{const selectedReason=val('lateBookOffReason'),reason=selectedReason==='Other'?val('lateBookOffOtherReason').trim():selectedReason;if(!reason){status('Select or enter a reason for the delay.');$('lateBookOffReason').focus();return}const base=val('bookOff'),mins=Number(val('lateBookOffMinutes'));if(!base){status('Enter the original Book off time in Shift details first.');$('issueDialog').close();$('bookOff').focus();return}if(!Number.isInteger(mins)||mins<1){status('Enter the delay in whole minutes.');$('lateBookOffMinutes').focus();return}const [hh,mm]=base.split(':').map(Number),total=(hh*60+mm+mins)%1440,newTime=`${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;prefix=`Delay: ${mins} minutes\nReason for delay: ${reason}\nNEW book off time due to delay ${newTime}\n`;break;}case'Train cancelled':{const location=val('cancelLocation').trim(),reason=val('cancelReason').trim();if(!location||!reason){status('Enter both the location cancelled and cancellation reason.');(!location?$('cancelLocation'):$('cancelReason')).focus();return}prefix=`Location cancelled: ${location}\nCancellation reason: ${reason}\n`;break;}case'Ticket commission':{const scans=Number(val('commissionScans')),sales=Number(val('commissionSales'));const rates=getCommissionRates(),per=Number(rates.perScan),pct=Number(rates.salesPercent);if(!Number.isInteger(scans)||scans<0||!Number.isFinite(sales)||sales<0||!Number.isFinite(per)||per<0||!Number.isFinite(pct)||pct<0){status('Enter valid non-negative scan, sales and commission rate values.');return}const scanCommission=scans*per,salesCommission=sales*pct/100,total=scanCommission+salesCommission;entryCommission={scans,sales,scanCommission,salesCommission,total,perScan:per,salesPercent:pct};prefix=`Ticket scans: ${scans}\nTicket sales: £${sales.toFixed(2)}\nCommission per scan: £${per.toFixed(3)}\nTicket sales commission rate: ${pct}%\nScan commission: £${scanCommission.toFixed(2)}\nSales commission: £${salesCommission.toFixed(2)}\nTOTAL COMMISSION: £${total.toFixed(2)}\n`;break;}case'Shift equipment':{const cam=val('bwvCamNumber').trim(),machine=val('ticketMachineNumber').trim();if(!cam&&!machine){status('Enter a BWV camera number or ticket machine set number.');return}prefix=[cam?`BWV Cam number: ${cam}`:'',machine?`Ticket machine set number: ${machine}`:''].filter(Boolean).join('\n')+'\n';break;}case'Ticket acceptance':{const operators=[...dyn.querySelectorAll('input[name="ticketOperatorChoice"]:checked')].map(x=>x.value);if($('ticketOperatorOther')?.checked&&ticketCustomOperator)operators.push(ticketCustomOperator);const station1=val('ticketStation1').trim(),station2=val('ticketStation2').trim();const reason=val('ticketReason')==='Other'?ticketCustomReason:val('ticketReason');const clauses=[];if(operators.length)clauses.push(`Tickets for ${operators.join(', ')}`);if(station1&&station2)clauses.push(`between ${station1} and ${station2}`);else if(station1)clauses.push(`from ${station1}`);else if(station2)clauses.push(`to ${station2}`);if(reason)clauses.push(`due to ${reason}`);if(clauses.length)prefix=`${clauses.join(' ')}\n`;if(desc)prefix+=`Notes: ${desc}\n`;if(!operators.length){status('Select at least one train operating company.');$('ticketMultipleOperators')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(!clauses.length&&!desc){status('Enter at least one ticket acceptance detail or a note.');return}break;}case'Train Diversion':prefix=`Diversion Taken: ${val('diversionRoute')==='Other'?(val('otherDiversionRoute').trim()):($('diversionRoute')?.dataset.selectedRoute||val('diversionRoute'))}\n`;break;case'Full and standing':{const data=JSON.parse(val('fullStandingData')||'{}');prefix=`${(data.items||[]).join('\n')}\nLast / current station: ${data.station}\n`;break;}case'Assist':assistTypes=[...dyn.querySelectorAll('input[name="assistType"]:checked')].map(x=>x.value);if(!assistTypes.length){status('Select at least one assistance type.');dyn.querySelector('input[name="assistType"]')?.focus();return}prefix=`Assistance required: ${assistTypes.join(', ')}\nCoach ${val('coach')||'Not specified'} · Seat ${val('seat')||'Not specified'}\n`;break;}
  if(t==='Delay'){const classification=await chooseDelayClassification();if(!classification)return;if(classification==='NEW')prefix=`New Delay:\n`+prefix;else if(classification==='EXISTING')prefix=`Existing delay\n`+prefix;}
  const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);const shiftWideEntry=['Ticket commission','Shift equipment'].includes(t),relatedValues=shiftWideEntry?[]:t==='Special stop order / not to call'?[val('specialStopTrain')]:[...($('relatedTrain')?.selectedOptions||[])].map(o=>o.value),relatedTrains=relatedValues.map(v=>state.trains.find((tr,i)=>(tr.id||String(i))===v)).filter(Boolean),relatedTrain=relatedTrains[0]||null;if(t==='Train Diversion'&&!relatedTrains.length){status('Select at least one train for this diversion.');return}const passengerTrainSets=(t==='Passenger Counts'||t==='XC Tally Counter')?([...dyn.querySelectorAll('input[name="passengerTrainSet"]:checked')].map(x=>x.value).length?[...dyn.querySelectorAll('input[name="passengerTrainSet"]:checked')].map(x=>x.value):['Whole Train']):[];const incidentRef=t==='Incident'?nextIncidentReference():'';const logAttachments=t==='General Note'?await readLogAttachments():[];const entry={...(logAttachments.length?{attachments:logAttachments}:{}),type:t==='XC Tally Counter'?'Passenger Counts':t,...(t==='Control Message'?{bookOnFlag:$('bookOnFlag')?.checked===true}:{}),...(t==='Formation Change'?{formationChangeOptions,formationChangeOther:val('formationChangeOther').trim()}:{}),...(t==='XC Tally Counter'?{passengerCounts:{first:Number(val('tallyFirst')),standard:Number(val('tallyStandard')),station:val('tallyStation').trim(),trainPortion:'Whole Train'}}:{}),...(t==='Delay'?{delayMinutes:Number(val('delayMinutes')),delayLocation:(()=>{const v=String(val('delayLocation')||'').trim();return /^[a-z]{3}$/i.test(v)?v.toUpperCase():v.replace(/\s+/g,' ')})(),delayReason:(prefix.match(/^Reason: (.*)$/m)||[])[1]||'',controlAware:$('delayControlAware')?.checked===true}:{}),...(entryCommission?{commission:entryCommission}:{}),...(entryPaperwork?{paperworkReports:entryPaperwork.reports,paperworkTotalForms:entryPaperwork.totalForms,paperworkPaidMinutes:entryPaperwork.paidMinutes,paperworkPaymentClaimed:entryPaperwork.paymentClaimed}:{}),...(t==='Incident'?{incidentName:entryIncidentName,incidentNumber:Number(incidentRef.split('-').pop()),incidentRef,incidentLocation:val('incidentLocation').trim()}:{}),relatedTrainId:relatedTrain?.id||'',relatedTrainLabel:relatedTrains.map(trainReference).join(' | '),relatedTrainHeadcode:entryTallyHeadcode||(relatedTrain?relatedTrain.headcode:''),...(t==='Full and standing'?{fullStandingStation:(prefix.match(/Last \/ current station:\s*([^\n]+)/i)||[])[1]?.trim()||'',fullStandingCrs:(()=>{const station=(prefix.match(/Last \/ current station:\s*([^\n]+)/i)||[])[1]?.trim()||'';return (station.match(/\[([A-Z]{3})\]/i)||station.match(/^([A-Z]{3})$/i)||[])[1]?.toUpperCase()||''})()}:{}),relatedTrainIds:relatedTrains.map(tr=>tr.id).filter(Boolean),relatedTrainHeadcodes:entryTallyHeadcode?[entryTallyHeadcode]:relatedTrains.map(tr=>String(tr.headcode||'').toUpperCase()).filter(Boolean),...(t==='Assist'?{assistTypes}:{}),...(t==='Passenger Counts'?{fullStanding:$('fullStanding')?.checked===true,trainSets:passengerTrainSets}:{}),...(t==='Ticket acceptance'?{ticketAcceptance:{operator:[...dyn.querySelectorAll('input[name="ticketOperatorChoice"]:checked')].map(x=>x.value).concat($('ticketOperatorOther')?.checked&&ticketCustomOperator?[ticketCustomOperator]:[]),operators:[...dyn.querySelectorAll('input[name="ticketOperatorChoice"]:checked')].map(x=>x.value).concat($('ticketOperatorOther')?.checked&&ticketCustomOperator?[ticketCustomOperator]:[]),station1:val('ticketStation1').trim(),station2:val('ticketStation2').trim(),reason:val('ticketReason')==='Other'?ticketCustomReason:val('ticketReason'),notes:desc}}:{}),...(t==='Late book off'?{lateBookOffDescription:desc.trim()}:{}),text:prefix+(t==='Ticket acceptance'?'':desc),timestamp:archiveEditingRecord?archiveTimestamp(archiveEditingRecord.shift?.date):stamp(),id};
- if(t==='Late book off'){const chosen=relatedTrains[0]||null;entry.lateBookOffMinutes=Number(val('lateBookOffMinutes'));entry.lateBookOffTime=(prefix.match(/NEW book off time due to delay (\d{2}:\d{2})/)||[])[1]||'';entry.lateBookOffHeadcode=String(chosen?.headcode||'').toUpperCase();entry.lateBookOffReason=val('lateBookOffReason')==='Other'?val('lateBookOffOtherReason').trim():val('lateBookOffReason');}if(t==='Paperwork Complete (payment)'){const originalBookOff=val('bookOff');state.entries.push(entry);if($('bookOff').value!==originalBookOff)$('bookOff').value=originalBookOff;updateShiftLength();}else state.entries.push(entry);if(t==='Delay'&&!archiveEditingRecord&&!persist(true)){state.entries.pop();status('The delay entry could not be saved to this device. Your details are still on screen; please try Add to log again.');return}$('issueDialog').close();if($('logAttachments'))$('logAttachments').value='';type.value='General Note';fields();$('issueDialog').querySelector('.dialoghead h2').textContent='Add log entry';$('entrySubmit').textContent='Add to log';if(archiveEditingRecord){finishArchiveEdit(`${t} added to archived shift.`);return}render();if(t!=='Delay')persist();if(t==='Incident')status(`${incidentTitle(entry)} · ${entry.incidentRef} added to the log.`);else if(t==='Delay')status(`Delay entry saved to the log${entry.delayLocation?` at ${entry.delayLocation}`:''}.`);else status(`${t} added to the log.`);if(t==='Late book off')status('Late book-off entry saved. Use its ⋯ menu to generate the email when ready.')});
+ if(t==='Late book off'){const chosen=relatedTrains[0]||null;entry.lateBookOffMinutes=Number(val('lateBookOffMinutes'));entry.lateBookOffTime=(prefix.match(/NEW book off time due to delay (\d{2}:\d{2})/)||[])[1]||'';entry.lateBookOffHeadcode=String(chosen?.headcode||'').toUpperCase();entry.lateBookOffReason=val('lateBookOffReason')==='Other'?val('lateBookOffOtherReason').trim():val('lateBookOffReason');}
+ if(t==='Delay'){
+  // Dedicated save path: add, persist and verify before closing the form.
+  state.entries.push(entry);
+  if(archiveEditingRecord){
+   $('issueDialog').close();type.value='General Note';fields();
+   $('issueDialog').querySelector('.dialoghead h2').textContent='Add log entry';
+   $('entrySubmit').textContent='Add to log';
+   finishArchiveEdit('Delay added to the archived daily log.');
+   return;
+  }
+  if(!persist(true)){
+   state.entries.pop();
+   status('Delay was not saved. Your details remain on screen; please try Add to log again.');
+   return;
+  }
+  $('issueDialog').close();
+  if($('logAttachments'))$('logAttachments').value='';
+  type.value='General Note';fields();
+  $('issueDialog').querySelector('.dialoghead h2').textContent='Add log entry';
+  $('entrySubmit').textContent='Add to log';
+  render();
+  status(`Delay added to the daily log${entry.delayLocation?` at ${entry.delayLocation}`:''}.`);
+  return;
+ }
+ if(t==='Paperwork Complete (payment)'){const originalBookOff=val('bookOff');state.entries.push(entry);if($('bookOff').value!==originalBookOff)$('bookOff').value=originalBookOff;updateShiftLength();}else state.entries.push(entry);
+ $('issueDialog').close();if($('logAttachments'))$('logAttachments').value='';type.value='General Note';fields();$('issueDialog').querySelector('.dialoghead h2').textContent='Add log entry';$('entrySubmit').textContent='Add to log';if(archiveEditingRecord){finishArchiveEdit(`${t} added to archived shift.`);return}render();persist();if(t==='Incident')status(`${incidentTitle(entry)} · ${entry.incidentRef} added to the log.`);else if(t==='Delay')status(`Delay entry saved to the log${entry.delayLocation?` at ${entry.delayLocation}`:''}.`);else status(`${t} added to the log.`);if(t==='Late book off')status('Late book-off entry saved. Use its ⋯ menu to generate the email when ready.')});
 // Dedicated amended-workings capture.
 function closeAmendedWorkings(){ $('amendedWorkingsDialog').close(); type.value=''; fields(); renderEntryTypeChoices(); }
 $('amendedWorkingsCancel').addEventListener('click',closeAmendedWorkings);
@@ -2428,5 +2454,147 @@ const mapSection=$id('headcodeJourneyMapSection');
   document.body.appendChild(frame);frame.srcdoc=html;
   frame.onload=()=>{status.textContent='Train list opened. Use your browser or device print controls to print or save as PDF.'};
  });
+
+
+// My Railway Statistics: aggregates the live shift and archived shifts without changing diary data.
+function railwayStatsRecords(){
+ const records=Array.isArray(state.archivedShifts)?[...state.archivedShifts]:[];
+ const current=currentShiftSnapshot();
+ if(hasCurrentShiftData(current))records.push(current);
+ const seen=new Set();
+ return records.filter(r=>{
+  const key=JSON.stringify({date:r?.shift?.date||'',job:r?.shift?.jobNumber||'',bookOn:r?.shift?.bookOn||'',bookOff:r?.shift?.bookOff||'',trains:r?.trains||[],entries:r?.entries||[]});
+  if(seen.has(key))return false;seen.add(key);return true;
+ });
+}
+function railwayStatsDateInPeriod(record,period){
+ const date=String(record?.shift?.date||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return period==='all';
+ const now=new Date(),year=String(now.getFullYear()),month=`${year}-${String(now.getMonth()+1).padStart(2,'0')}`;
+ return period==='all'||(period==='year'&&date.startsWith(year))||(period==='month'&&date.startsWith(month));
+}
+function railwayStatsNumber(v,fallback=0){const n=Number(v);return Number.isFinite(n)?n:fallback}
+function railwayStatsBuild(){
+ const period=$('railwayStatsPeriod')?.value||'year';
+ const records=railwayStatsRecords().filter(r=>railwayStatsDateInPeriod(r,period));
+ const trains=[],delays=[],late=[];
+ records.forEach(record=>{
+  const date=record?.shift?.date||'Date not recorded';
+  (Array.isArray(record.trains)?record.trains:[]).forEach(t=>trains.push({...t,_date:date,_job:record?.shift?.jobNumber||''}));
+  (Array.isArray(record.entries)?record.entries:[]).forEach(e=>{
+   if(e?.type==='Delay')delays.push({...e,_date:date});
+   if(e?.type==='Late book off')late.push({...e,_date:date});
+  });
+ });
+ const units=new Map(),headcodes=new Map(),routes=new Map(),reasons=new Map();
+ const add=(map,key,extra={})=>{if(!key)return;const old=map.get(key)||{name:key,count:0,...extra};old.count++;map.set(key,old)};
+ trains.forEach(t=>{
+  [t.unit,t.unit2].forEach(unit=>{
+   const u=String(unit||'').trim();
+   if(/^\d{6}$/.test(u))add(units,u,{fleet:u.slice(0,3)});
+  });
+  const hc=String(t.headcode||'').trim().toUpperCase();
+  if(/^\d[A-Z]\d{2}$/.test(hc))add(headcodes,hc);
+  const from=String(t.routeFrom||t.workFromName||t.workFromCrs||'').trim();
+  const to=String(t.routeTo||t.workToName||t.workToCrs||'').trim();
+  if(from&&to)add(routes,`${from} → ${to}`);
+ });
+ const delayMinutes=delays.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.delayMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
+ const lateMinutes=late.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.lateBookOffMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
+ delays.forEach(e=>{const reason=String(e.delayReason||((String(e.text||'').match(/^Reason:\s*(.*)$/mi)||[])[1]||'Not specified')).trim();add(reasons,reason)});
+ const sort=map=>[...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+ const fleetCounts={220:0,221:0,other:0};
+ for(const u of units.values()){if(u.fleet==='220')fleetCounts[220]++;else if(u.fleet==='221')fleetCounts[221]++;else fleetCounts.other++}
+ return {period,records,trains,units:sort(units),headcodes:sort(headcodes),routes:sort(routes),reasons:sort(reasons),delays,late,delayMinutes,lateMinutes,fleetCounts};
+}
+function railwayStatsEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function railwayStatsTable(title,items,firstLabel='Item'){
+ const rows=items.slice(0,12);
+ return `<section class="railway-stats-table"><h3>${railwayStatsEscape(title)}</h3>${rows.length?`<div class="railway-stats-table-scroll"><table><thead><tr><th>${railwayStatsEscape(firstLabel)}</th><th>Times</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${railwayStatsEscape(x.name)}</td><td>${x.count}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No recorded data for this period.</p>'}</section>`;
+}
+function railwayStatsBarChart(title,items){
+ const top=items.slice(0,5),max=Math.max(1,...top.map(x=>x.count));
+ return `<section class="railway-stats-table railway-stats-chart"><h3>${railwayStatsEscape(title)}</h3>${top.length?top.map(x=>`<div class="railway-stats-bar-row"><div><b>${railwayStatsEscape(x.name)}</b><strong>${x.count}</strong></div><span><i style="width:${Math.max(4,Math.round(x.count/max*100))}%"></i></span></div>`).join(''):'<p class="muted">No recorded data for this period.</p>'}</section>`;
+}
+function renderRailwayStatistics(){
+ const root=$('railwayStatsContent');if(!root)return;
+ const d=railwayStatsBuild();
+ const periodLabel=d.period==='all'?'All recorded shifts':d.period==='year'?'Calendar year to date':'Current month';
+ root.innerHTML=`
+  <div class="railway-stats-period-label">${railwayStatsEscape(periodLabel)} · ${d.records.length} shift${d.records.length===1?'':'s'} included</div>
+  <div class="railway-stats-kpis">
+   <article><small>Train entries recorded</small><strong>${d.trains.length}</strong></article>
+   <article><small>Different units worked</small><strong>${d.units.length}</strong></article>
+   <article><small>Delay minutes recorded</small><strong>${d.delayMinutes}</strong></article>
+   <article><small>Late book-off minutes</small><strong>${d.lateMinutes}</strong></article>
+   <article><small>Delay reports</small><strong>${d.delays.length}</strong></article>
+   <article><small>Late book-offs</small><strong>${d.late.length}</strong></article>
+  </div>
+  <section class="railway-stats-table"><h3>Fleet breakdown</h3><div class="railway-stats-fleet"><div><b>Class 220</b><strong>${d.fleetCounts[220]}</strong></div><div><b>Class 221</b><strong>${d.fleetCounts[221]}</strong></div><div><b>Other / unclassified</b><strong>${d.fleetCounts.other}</strong></div></div><small class="muted">Counts are unit appearances, including a second unit where recorded.</small></section>
+  <div class="railway-stats-grid">
+   ${railwayStatsBarChart('Top units worked',d.units)}
+   ${railwayStatsBarChart('Top headcodes worked',d.headcodes)}
+   ${railwayStatsTable('Most worked units',d.units,'Unit number')}
+   ${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}
+   ${railwayStatsTable('Most frequent routes',d.routes,'Route')}
+   ${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}
+  </div>
+  <section class="railway-stats-table"><h3>Delay overview</h3><p><b>${d.delayMinutes}</b> operational delay minutes across <b>${d.delays.length}</b> delay report${d.delays.length===1?'':'s'}.</p><p><b>${d.lateMinutes}</b> late book-off minutes across <b>${d.late.length}</b> late book-off record${d.late.length===1?'':'s'}.</p></section>
+  <section class="railway-stats-table railway-stats-mileage"><h3>Railway mileage</h3><p>Not yet calculated. A verified railway route-mileage reference is needed before mileage can be reported accurately.</p></section>`;
+}
+function railwayStatsCsv(){
+ const d=railwayStatsBuild(),rows=[];
+ const add=(...cells)=>rows.push(cells.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','));
+ add('MY RAILWAY STATISTICS',d.period);
+ add('Shifts included',d.records.length);
+ add('Train entries recorded',d.trains.length);
+ add('Different units worked',d.units.length);
+ add('Operational delay minutes',d.delayMinutes);
+ add('Late book-off minutes',d.lateMinutes);
+ add('Delay reports',d.delays.length);
+ add('Late book-offs',d.late.length);
+ add('Railway mileage','Not calculated - verified route mileage reference required');
+ add('');
+ add('Most worked units','Times');
+ d.units.forEach(x=>add(x.name,x.count));
+ add('');
+ add('Most worked headcodes','Times');
+ d.headcodes.forEach(x=>add(x.name,x.count));
+ add('');
+ add('Most frequent routes','Times');
+ d.routes.forEach(x=>add(x.name,x.count));
+ add('');
+ add('Delay reasons','Times');
+ d.reasons.forEach(x=>add(x.name,x.count));
+ add('');
+ add('Train working details','Date','Activity','Headcode','Unit 1','Unit 2','From','To');
+ d.trains.forEach(t=>add(t._date,t.from,t.headcode,t.unit,t.unit2,t.routeFrom||t.workFromName||t.workFromCrs,t.routeTo||t.workToName||t.workToCrs));
+ add('');
+ add('Delay reports','Date','Minutes','Location','Reason','Nature');
+ d.delays.forEach(e=>add(e._date,e.delayMinutes??((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0),e.delayLocation||((String(e.text||'').match(/^Location:\s*(.*)$/mi)||[])[1]||''),e.delayReason||((String(e.text||'').match(/^Reason:\s*(.*)$/mi)||[])[1]||''),e.text||''));
+ add('');
+ add('Late book-offs','Date','Minutes','Reason','Details');
+ d.late.forEach(e=>add(e._date,e.lateBookOffMinutes||((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0),e.lateBookOffReason||'',e.text||''));
+ const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=`XC-Railway-Statistics-${new Date().toISOString().slice(0,10)}.csv`;
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function railwayStatsPrint(){
+ renderRailwayStatistics();
+ document.body.classList.add('railway-stats-print');
+ const done=()=>document.body.classList.remove('railway-stats-print');
+ window.addEventListener('afterprint',done,{once:true});
+ window.print();
+ window.setTimeout(done,1500);
+}
+$('railwayStatsRefresh')?.addEventListener('click',()=>{renderRailwayStatistics();status('Railway statistics refreshed from your saved shift history.')});
+$('railwayStatsPeriod')?.addEventListener('change',renderRailwayStatistics);
+$('railwayStatsCsv')?.addEventListener('click',railwayStatsCsv);
+$('railwayStatsPdf')?.addEventListener('click',railwayStatsPrint);
+window.renderRailwayStatistics=renderRailwayStatistics;
+$('railwayStatsClose')?.addEventListener('click',()=>$('railwayStatisticsPage')?.close());
+$('railwayStatisticsPage')?.addEventListener('click',event=>{if(event.target===$('railwayStatisticsPage'))$('railwayStatisticsPage').close()});
+
 
 })();
