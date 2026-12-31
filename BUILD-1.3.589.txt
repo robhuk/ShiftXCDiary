@@ -1,0 +1,4 @@
+v1.3.589 - Delay entry save fix
+Delay reports no longer require a related Trains Worked selection; delay minutes, reason, optional location and nature can be logged independently.
+Delay entries are persisted and verified before the form closes. On storage failure, the form stays open and the user is notified.
+Optional location remains part of the saved log entry and delay notification email / summary.

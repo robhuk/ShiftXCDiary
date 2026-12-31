@@ -27,6 +27,11 @@
   event.stopPropagation();
   const target=item.dataset.appNav;
   close();
+  if(target==='railwayStatisticsPage'){
+   const page=document.getElementById('railwayStatisticsPage');
+   if(page){page.open=true;window.renderRailwayStatistics?.();page.scrollIntoView({block:'start',behavior:'auto'});}
+   return;
+  }
   if(target==='trackServicePage'){
    const page=document.getElementById('trackServicePage');
    if(page){page.open=true;page.scrollIntoView({block:'start',behavior:'auto'});document.getElementById('trackServiceHeadcode')?.focus();window.setTimeout(()=>window.dispatchEvent(new Event('resize')),150)}

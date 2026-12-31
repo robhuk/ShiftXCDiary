@@ -1,0 +1,5 @@
+v1.3.590 - My Railway Statistics
+Added a dedicated menu page aggregating current and archived shift records.
+Includes train entries, unit appearances, Class 220/221 unit counts, headcode frequencies, recorded routes, delay minutes, late book-off minutes and delay reasons.
+Exports: CSV and print/save as PDF.
+Railway mileage is clearly marked unavailable until a verified route-mileage reference is integrated.

@@ -2277,3 +2277,40 @@ dialog[open] select:focus{scroll-margin-block:100px}
  .network-running-page .network-affected-minimized{grid-template-columns:1fr;max-height:260px}
  .network-running-page .network-affected-minimized>div{font-size:13px;padding:9px 10px}
 }
+
+
+/* My Railway Statistics */
+.railway-stats-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.railway-stats-toolbar label{flex:1 1 180px}
+.railway-stats-period-label{font-size:13px;color:#64748b;font-weight:700;margin:4px 0 10px}
+.railway-stats-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.railway-stats-kpis article{background:#fff;border:1px solid #e1e5eb;border-radius:13px;padding:13px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.railway-stats-kpis small{color:#64748b;font-weight:700;font-size:12px}
+.railway-stats-kpis strong{font-size:25px;line-height:1.1;color:#a50034;font-variant-numeric:tabular-nums}
+.railway-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.railway-stats-table{background:#fff;border:1px solid #e1e5eb;border-radius:12px;padding:12px;margin:0 0 11px;min-width:0}
+.railway-stats-table h3{font-size:15px;margin:0 0 9px;color:#26344a}
+.railway-stats-table p{font-size:13px;line-height:1.45;margin:5px 0}
+.railway-stats-table-scroll{overflow-x:auto}
+.railway-stats-table table{width:100%;border-collapse:collapse;font-size:13px}
+.railway-stats-table th,.railway-stats-table td{text-align:left;padding:7px 5px;border-bottom:1px solid #edf0f3;overflow-wrap:anywhere}
+.railway-stats-table th:last-child,.railway-stats-table td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.railway-stats-table tr:last-child td{border-bottom:0}
+.railway-stats-fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.railway-stats-fleet>div{display:flex;flex-direction:column;gap:5px;background:#f7f8fa;border-radius:9px;padding:9px;min-width:0}
+.railway-stats-fleet b{font-size:11px;color:#64748b}
+.railway-stats-fleet strong{font-size:21px;color:#a50034}
+.railway-stats-export{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.railway-stats-export button{flex:1 1 150px}
+.railway-stats-note{font-size:12px;line-height:1.4;margin-top:10px}
+@media(max-width:560px){.railway-stats-grid{grid-template-columns:1fr}.railway-stats-kpis{gap:7px}.railway-stats-kpis article{padding:10px}.railway-stats-kpis strong{font-size:23px}}
+@media print{
+ body.railway-stats-print>*{display:none!important}
+ body.railway-stats-print #railwayStatisticsPage{display:block!important;position:static!important;visibility:visible!important;border:0!important;box-shadow:none!important;background:#fff!important}
+ body.railway-stats-print #railwayStatisticsPage>.collapse-summary{display:none!important}
+ body.railway-stats-print #railwayStatisticsPage .collapse-content{display:block!important;padding:0!important}
+ body.railway-stats-print #railwayStatisticsPage .railway-stats-toolbar,
+ body.railway-stats-print #railwayStatisticsPage .railway-stats-export{display:none!important}
+ body.railway-stats-print #railwayStatisticsPage .railway-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.railway-stats-print #railwayStatisticsPage .railway-stats-table{break-inside:avoid}
+}
