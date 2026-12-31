@@ -1,0 +1,5 @@
+v1.3.596 - Sunday week start
+
+Changed the Current week railway statistics filter to use Sunday as the first day of the week (Sunday through Saturday). Other reporting periods and dashboard functionality are unchanged.
+
+Validation: JavaScript syntax and ZIP integrity checked. Live app behaviour not tested.

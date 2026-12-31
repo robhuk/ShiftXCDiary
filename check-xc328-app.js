@@ -2456,22 +2456,39 @@ const mapSection=$id('headcodeJourneyMapSection');
  });
 
 
-// My Railway Statistics: aggregates the live shift and archived shifts without changing diary data.
+// My Railway Statistics: aggregates live and archived shifts without changing diary data.
 function railwayStatsRecords(){
  const records=Array.isArray(state.archivedShifts)?[...state.archivedShifts]:[];
- const current=currentShiftSnapshot();
- if(hasCurrentShiftData(current))records.push(current);
+ try{
+  const current=currentShiftSnapshot();
+  if(hasCurrentShiftData(current))records.push(current);
+ }catch(err){console.warn('Could not include current shift in statistics',err)}
  const seen=new Set();
  return records.filter(r=>{
-  const key=JSON.stringify({date:r?.shift?.date||'',job:r?.shift?.jobNumber||'',bookOn:r?.shift?.bookOn||'',bookOff:r?.shift?.bookOff||'',trains:r?.trains||[],entries:r?.entries||[]});
-  if(seen.has(key))return false;seen.add(key);return true;
+  try{
+   const key=JSON.stringify({date:r?.shift?.date||'',job:r?.shift?.jobNumber||'',bookOn:r?.shift?.bookOn||'',bookOff:r?.shift?.bookOff||'',trains:r?.trains||[],entries:r?.entries||[]});
+   if(seen.has(key))return false;seen.add(key);return true;
+  }catch(err){return false}
  });
 }
 function railwayStatsDateInPeriod(record,period){
- const date=String(record?.shift?.date||'');
+ const date=String(record?.shift?.date||'').slice(0,10);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return period==='all';
- const now=new Date(),year=String(now.getFullYear()),month=`${year}-${String(now.getMonth()+1).padStart(2,'0')}`;
- return period==='all'||(period==='year'&&date.startsWith(year))||(period==='month'&&date.startsWith(month));
+ const d=new Date(`${date}T12:00:00`),now=new Date();
+ if(period==='all')return true;
+ if(period==='year')return d.getFullYear()===now.getFullYear()&&d<=now;
+ if(period==='month')return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d<=now;
+ if(period==='week'){
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const start=new Date(today);start.setDate(today.getDate()-today.getDay());
+  return d>=start&&d<=today;
+ }
+ if(period==='custom'){
+  const from=$('railwayStatsFrom')?.value||'0001-01-01';
+  const to=$('railwayStatsTo')?.value||'9999-12-31';
+  return date>=from&&date<=to;
+ }
+ return true;
 }
 function railwayStatsNumber(v,fallback=0){const n=Number(v);return Number.isFinite(n)?n:fallback}
 function railwayStatsBuild(){
@@ -2487,7 +2504,7 @@ function railwayStatsBuild(){
   });
  });
  const units=new Map(),headcodes=new Map(),routes=new Map(),reasons=new Map();
- const add=(map,key,extra={})=>{if(!key)return;const old=map.get(key)||{name:key,count:0,...extra};old.count++;map.set(key,old)};
+ const add=(map,key,extra={})=>{const label=String(key||'').trim();if(!label)return;const old=map.get(label)||{name:label,count:0,...extra};old.count++;map.set(label,old)};
  trains.forEach(t=>{
   [t.unit,t.unit2].forEach(unit=>{
    const u=String(unit||'').trim();
@@ -2502,7 +2519,7 @@ function railwayStatsBuild(){
  const delayMinutes=delays.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.delayMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
  const lateMinutes=late.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.lateBookOffMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
  delays.forEach(e=>{const reason=String(e.delayReason||((String(e.text||'').match(/^Reason:\s*(.*)$/mi)||[])[1]||'Not specified')).trim();add(reasons,reason)});
- const sort=map=>[...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+ const sort=map=>[...map.values()].sort((a,b)=>b.count-a.count||String(a.name).localeCompare(String(b.name)));
  const fleetCounts={220:0,221:0,other:0};
  for(const u of units.values()){if(u.fleet==='220')fleetCounts[220]++;else if(u.fleet==='221')fleetCounts[221]++;else fleetCounts.other++}
  return {period,records,trains,units:sort(units),headcodes:sort(headcodes),routes:sort(routes),reasons:sort(reasons),delays,late,delayMinutes,lateMinutes,fleetCounts};
@@ -2518,78 +2535,44 @@ function railwayStatsBarChart(title,items){
 }
 function renderRailwayStatistics(){
  const root=$('railwayStatsContent');if(!root)return;
- const d=railwayStatsBuild();
- const periodLabel=d.period==='all'?'All recorded shifts':d.period==='year'?'Calendar year to date':'Current month';
- root.innerHTML=`
-  <div class="railway-stats-period-label">${railwayStatsEscape(periodLabel)} · ${d.records.length} shift${d.records.length===1?'':'s'} included</div>
-  <div class="railway-stats-kpis">
-   <article><small>Train entries recorded</small><strong>${d.trains.length}</strong></article>
-   <article><small>Different units worked</small><strong>${d.units.length}</strong></article>
-   <article><small>Delay minutes recorded</small><strong>${d.delayMinutes}</strong></article>
-   <article><small>Late book-off minutes</small><strong>${d.lateMinutes}</strong></article>
-   <article><small>Delay reports</small><strong>${d.delays.length}</strong></article>
-   <article><small>Late book-offs</small><strong>${d.late.length}</strong></article>
-  </div>
-  <section class="railway-stats-table"><h3>Fleet breakdown</h3><div class="railway-stats-fleet"><div><b>Class 220</b><strong>${d.fleetCounts[220]}</strong></div><div><b>Class 221</b><strong>${d.fleetCounts[221]}</strong></div><div><b>Other / unclassified</b><strong>${d.fleetCounts.other}</strong></div></div><small class="muted">Counts are unit appearances, including a second unit where recorded.</small></section>
-  <div class="railway-stats-grid">
-   ${railwayStatsBarChart('Top units worked',d.units)}
-   ${railwayStatsBarChart('Top headcodes worked',d.headcodes)}
-   ${railwayStatsTable('Most worked units',d.units,'Unit number')}
-   ${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}
-   ${railwayStatsTable('Most frequent routes',d.routes,'Route')}
-   ${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}
-  </div>
-  <section class="railway-stats-table"><h3>Delay overview</h3><p><b>${d.delayMinutes}</b> operational delay minutes across <b>${d.delays.length}</b> delay report${d.delays.length===1?'':'s'}.</p><p><b>${d.lateMinutes}</b> late book-off minutes across <b>${d.late.length}</b> late book-off record${d.late.length===1?'':'s'}.</p></section>
-  <section class="railway-stats-table railway-stats-mileage"><h3>Railway mileage</h3><p>Not yet calculated. A verified railway route-mileage reference is needed before mileage can be reported accurately.</p></section>`;
+ try{
+  const d=railwayStatsBuild();
+  const labels={all:'All time',year:'Year to date',month:'Current month',week:'Current week',custom:'Custom dates'};
+  const periodLabel=labels[d.period]||'Selected period';
+  root.innerHTML=`
+   <div class="railway-stats-period-label">${railwayStatsEscape(periodLabel)} · ${d.records.length} shift${d.records.length===1?'':'s'} included</div>
+   <div class="railway-stats-kpis">
+    <article><small>Train entries recorded</small><strong>${d.trains.length}</strong></article>
+    <article><small>Different units worked</small><strong>${d.units.length}</strong></article>
+    <article><small>Delay minutes recorded</small><strong>${d.delayMinutes}</strong></article>
+    <article><small>Late book-off minutes</small><strong>${d.lateMinutes}</strong></article>
+    <article><small>Delay reports</small><strong>${d.delays.length}</strong></article>
+    <article><small>Late book-offs</small><strong>${d.late.length}</strong></article>
+   </div>
+   <section class="railway-stats-table"><h3>Fleet breakdown</h3><div class="railway-stats-fleet"><div><b>Class 220</b><strong>${d.fleetCounts[220]}</strong></div><div><b>Class 221</b><strong>${d.fleetCounts[221]}</strong></div><div><b>Other / unclassified</b><strong>${d.fleetCounts.other}</strong></div></div><small class="muted">Counts are unit appearances, including a second unit where recorded.</small></section>
+   <div class="railway-stats-grid">${railwayStatsBarChart('Top units worked',d.units)}${railwayStatsBarChart('Top headcodes worked',d.headcodes)}${railwayStatsTable('Most worked units',d.units,'Unit number')}${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}${railwayStatsTable('Most frequent routes',d.routes,'Route')}${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}</div>
+   <section class="railway-stats-table"><h3>Delay overview</h3><p><b>${d.delayMinutes}</b> operational delay minutes across <b>${d.delays.length}</b> delay reports.</p><p><b>${d.lateMinutes}</b> late book-off minutes across <b>${d.late.length}</b> late book-off records.</p></section>
+   <section class="railway-stats-table railway-stats-mileage"><h3>Railway mileage</h3><p>Not yet calculated. A verified railway route-mileage reference is needed before mileage can be reported accurately.</p></section>`;
+ }catch(err){
+  console.error('Railway statistics calculation failed:',err);
+  root.innerHTML=`<section class="railway-stats-table" role="alert"><h3>Statistics could not be calculated</h3><p>Your saved shift records have not been changed. Please refresh the app and try again.</p><small>Error: ${railwayStatsEscape(err?.message||String(err))}</small></section>`;
+ }
 }
 function railwayStatsCsv(){
  const d=railwayStatsBuild(),rows=[];
  const add=(...cells)=>rows.push(cells.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','));
- add('MY RAILWAY STATISTICS',d.period);
- add('Shifts included',d.records.length);
- add('Train entries recorded',d.trains.length);
- add('Different units worked',d.units.length);
- add('Operational delay minutes',d.delayMinutes);
- add('Late book-off minutes',d.lateMinutes);
- add('Delay reports',d.delays.length);
- add('Late book-offs',d.late.length);
- add('Railway mileage','Not calculated - verified route mileage reference required');
- add('');
- add('Most worked units','Times');
- d.units.forEach(x=>add(x.name,x.count));
- add('');
- add('Most worked headcodes','Times');
- d.headcodes.forEach(x=>add(x.name,x.count));
- add('');
- add('Most frequent routes','Times');
- d.routes.forEach(x=>add(x.name,x.count));
- add('');
- add('Delay reasons','Times');
- d.reasons.forEach(x=>add(x.name,x.count));
- add('');
- add('Train working details','Date','Activity','Headcode','Unit 1','Unit 2','From','To');
- d.trains.forEach(t=>add(t._date,t.from,t.headcode,t.unit,t.unit2,t.routeFrom||t.workFromName||t.workFromCrs,t.routeTo||t.workToName||t.workToCrs));
- add('');
- add('Delay reports','Date','Minutes','Location','Reason','Nature');
- d.delays.forEach(e=>add(e._date,e.delayMinutes??((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0),e.delayLocation||((String(e.text||'').match(/^Location:\s*(.*)$/mi)||[])[1]||''),e.delayReason||((String(e.text||'').match(/^Reason:\s*(.*)$/mi)||[])[1]||''),e.text||''));
- add('');
- add('Late book-offs','Date','Minutes','Reason','Details');
- d.late.forEach(e=>add(e._date,e.lateBookOffMinutes||((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0),e.lateBookOffReason||'',e.text||''));
- const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=`XC-Railway-Statistics-${new Date().toISOString().slice(0,10)}.csv`;
- document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ add('MY RAILWAY STATISTICS',d.period);add('Shifts included',d.records.length);add('Train entries recorded',d.trains.length);add('Different units worked',d.units.length);add('Operational delay minutes',d.delayMinutes);add('Late book-off minutes',d.lateMinutes);add('Delay reports',d.delays.length);add('Late book-offs',d.late.length);add('Railway mileage','Not calculated - verified route mileage reference required');add('');
+ add('Most worked units','Times');d.units.forEach(x=>add(x.name,x.count));add('');add('Most worked headcodes','Times');d.headcodes.forEach(x=>add(x.name,x.count));add('');add('Most frequent routes','Times');d.routes.forEach(x=>add(x.name,x.count));add('');add('Delay reasons','Times');d.reasons.forEach(x=>add(x.name,x.count));add('');
+ add('Train working details','Date','Activity','Headcode','Unit 1','Unit 2','From','To');d.trains.forEach(t=>add(t._date,t.from,t.headcode,t.unit,t.unit2,t.routeFrom||t.workFromName||t.workFromCrs,t.routeTo||t.workToName||t.workToCrs));
+ add('');add('Delay reports','Date','Minutes','Location','Reason','Nature');d.delays.forEach(e=>add(e._date,e.delayMinutes??((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0),e.delayLocation||'',e.delayReason||'',e.text||''));
+ add('');add('Late book-offs','Date','Minutes','Reason','Details');d.late.forEach(e=>add(e._date,e.lateBookOffMinutes||0,e.lateBookOffReason||'',e.text||''));
+ const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`XC-Railway-Statistics-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
-function railwayStatsPrint(){
- renderRailwayStatistics();
- document.body.classList.add('railway-stats-print');
- const done=()=>document.body.classList.remove('railway-stats-print');
- window.addEventListener('afterprint',done,{once:true});
- window.print();
- window.setTimeout(done,1500);
-}
+function railwayStatsPrint(){renderRailwayStatistics();document.body.classList.add('railway-stats-print');const done=()=>document.body.classList.remove('railway-stats-print');window.addEventListener('afterprint',done,{once:true});window.print();window.setTimeout(done,1500)}
 $('railwayStatsRefresh')?.addEventListener('click',()=>{renderRailwayStatistics();status('Railway statistics refreshed from your saved shift history.')});
-$('railwayStatsPeriod')?.addEventListener('change',renderRailwayStatistics);
+$('railwayStatsPeriod')?.addEventListener('change',()=>{const custom=$('railwayStatsCustomDates');if(custom)custom.hidden=$('railwayStatsPeriod').value!=='custom';renderRailwayStatistics()});
+$('railwayStatsFrom')?.addEventListener('change',renderRailwayStatistics);
+$('railwayStatsTo')?.addEventListener('change',renderRailwayStatistics);
 $('railwayStatsCsv')?.addEventListener('click',railwayStatsCsv);
 $('railwayStatsPdf')?.addEventListener('click',railwayStatsPrint);
 window.renderRailwayStatistics=renderRailwayStatistics;
