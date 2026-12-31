@@ -29,7 +29,21 @@
   close();
   if(target==='railwayStatisticsPage'){
    const page=document.getElementById('railwayStatisticsPage');
-   if(page){window.renderRailwayStatistics?.();if(!page.open)page.showModal();}
+   if(page){
+    // Open first: a statistics calculation error must never prevent the page appearing.
+    try{if(!page.open)page.showModal();}catch(openError){page.setAttribute('open','');}
+    try{
+     if(typeof window.renderRailwayStatistics==='function')window.renderRailwayStatistics();
+     else{
+      const content=document.getElementById('railwayStatsContent');
+      if(content)content.innerHTML='<p class="muted" role="status">Statistics are opening, but the calculation module has not loaded. Close this page and refresh the app.</p>';
+     }
+    }catch(statsError){
+     console.error('Railway statistics rendering failed:',statsError);
+     const content=document.getElementById('railwayStatsContent');
+     if(content)content.innerHTML='<p class="muted" role="alert">The statistics page opened, but an error occurred while calculating your figures. Your saved shift records have not been changed. Please refresh the app and try again.</p>';
+    }
+   }
    return;
   }
   if(target==='trackServicePage'){

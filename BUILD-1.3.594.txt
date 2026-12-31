@@ -1,0 +1,5 @@
+v1.3.594 - Railway Statistics open/render fix
+
+Changed hamburger navigation so the My Railway Statistics dialog is opened before statistics are calculated. Previously, a calculation/rendering exception could stop execution before showModal(), leaving the user with no visible page. Added guarded rendering and an on-screen error message if the calculation module fails to load or throws. Saved shift data is not modified.
+
+Validation: JavaScript syntax checked and ZIP integrity checked. Live iOS/PWA behaviour not tested.
