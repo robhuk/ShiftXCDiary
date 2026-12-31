@@ -1,0 +1,5 @@
+v1.3.597 - Railway statistics state access fix
+
+Fixed the statistics calculation failure caused by the statistics renderer not resolving the app's internal state object in its execution context. The main app now exposes a narrow in-memory accessor for archived shift records and the current shift snapshot, and the statistics calculation reads through that accessor. No saved shift data is rewritten by this change. Reporting period filters and dashboard layout are retained.
+
+Validation: JavaScript syntax and ZIP integrity checked. Live in-app behaviour not tested.
