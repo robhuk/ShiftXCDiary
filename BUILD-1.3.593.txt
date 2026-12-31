@@ -1,0 +1,5 @@
+v1.3.593 - Railway Statistics display fix
+
+Fixed My Railway Statistics dialog visibility. Removed the generic collapsed-section wrapper that was hiding the dashboard content and export controls when opened from the hamburger menu. Dashboard, reporting-period selector, refresh, CSV export and Print / Save PDF controls are now visible within the dialog.
+
+Validation: HTML structure inspected; JavaScript unchanged from v1.3.592. ZIP integrity checked. Live in-app behaviour not tested.
