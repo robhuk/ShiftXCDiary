@@ -2501,13 +2501,17 @@ function railwayStatsNumber(v,fallback=0){const n=Number(v);return Number.isFini
 function railwayStatsBuild(){
  const period=$('railwayStatsPeriod')?.value||'year';
  const records=railwayStatsRecords().filter(r=>railwayStatsDateInPeriod(r,period));
- const trains=[],delays=[],late=[];
+ const trains=[],delays=[],late=[],fullStanding=[];
+ const jobNumbers=new Map();
  records.forEach(record=>{
+  const job=String(record?.shift?.jobNumber||'').trim().toUpperCase();
+  if(job){const item=jobNumbers.get(job)||{name:job,count:0};item.count++;jobNumbers.set(job,item)}
   const date=record?.shift?.date||'Date not recorded';
   (Array.isArray(record.trains)?record.trains:[]).forEach(t=>trains.push({...t,_date:date,_job:record?.shift?.jobNumber||''}));
   (Array.isArray(record.entries)?record.entries:[]).forEach(e=>{
    if(e?.type==='Delay')delays.push({...e,_date:date});
    if(e?.type==='Late book off')late.push({...e,_date:date});
+   if(e?.type==='Full and standing'||(e?.type==='Passenger Counts'&&e.fullStanding===true))fullStanding.push({...e,_date:date});
   });
  });
  const units=new Map(),headcodes=new Map(),routes=new Map(),reasons=new Map();
@@ -2526,10 +2530,16 @@ function railwayStatsBuild(){
  const delayMinutes=delays.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.delayMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
  const lateMinutes=late.reduce((n,e)=>n+Math.max(0,railwayStatsNumber(e.lateBookOffMinutes,Number((String(e.text||'').match(/Delay:\s*(\d+)/i)||[])[1]||0))),0);
  delays.forEach(e=>{const reason=String(e.delayReason||((String(e.text||'').match(/^Reason:\s*(.*)$/mi)||[])[1]||'Not specified')).trim();add(reasons,reason)});
+ const fullStandingTrains=new Map();
+ fullStanding.forEach(e=>{
+  const headcodes=Array.isArray(e.relatedTrainHeadcodes)?e.relatedTrainHeadcodes:linkedHeadcodes(e);
+  const unique=[...new Set(headcodes.map(h=>String(h||'').trim().toUpperCase()).filter(h=>/^\d[A-Z]\d{2}$/.test(h)))];
+  unique.forEach(h=>add(fullStandingTrains,h));
+ });
  const sort=map=>[...map.values()].sort((a,b)=>b.count-a.count||String(a.name).localeCompare(String(b.name)));
  const fleetCounts={220:0,221:0,other:0};
  for(const u of units.values()){if(u.fleet==='220')fleetCounts[220]++;else if(u.fleet==='221')fleetCounts[221]++;else fleetCounts.other++}
- return {period,records,trains,units:sort(units),headcodes:sort(headcodes),routes:sort(routes),reasons:sort(reasons),delays,late,delayMinutes,lateMinutes,fleetCounts};
+ return {period,records,trains,units:sort(units),headcodes:sort(headcodes),jobNumbers:sort(jobNumbers),fullStanding,fullStandingTrains:sort(fullStandingTrains),routes:sort(routes),reasons:sort(reasons),delays,late,delayMinutes,lateMinutes,fleetCounts};
 }
 function railwayStatsEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function railwayStatsTable(title,items,firstLabel='Item'){
@@ -2540,6 +2550,23 @@ function railwayStatsBarChart(title,items){
  const top=items.slice(0,5),max=Math.max(1,...top.map(x=>x.count));
  return `<section class="railway-stats-table railway-stats-chart"><h3>${railwayStatsEscape(title)}</h3>${top.length?top.map(x=>`<div class="railway-stats-bar-row"><div><b>${railwayStatsEscape(x.name)}</b><strong>${x.count}</strong></div><span><i style="width:${Math.max(4,Math.round(x.count/max*100))}%"></i></span></div>`).join(''):'<p class="muted">No recorded data for this period.</p>'}</section>`;
 }
+
+function railwayStatsNarrative(d,periodLabel){
+ const plural=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`;
+ const parts=[];
+ parts.push(`For ${periodLabel.toLowerCase()}, your diary includes ${plural(d.records.length,'shift')} and ${plural(d.trains.length,'train entry','train entries')}`);
+ if(d.units.length) parts.push(`covering ${plural(d.units.length,'different unit')} — ${d.fleetCounts[220]} Class 220, ${d.fleetCounts[221]} Class 221${d.fleetCounts.other?`, and ${d.fleetCounts.other} other or unclassified`:''}`);
+ else parts.push('with no unit numbers recorded');
+ if(d.jobNumbers.length){const top=d.jobNumbers[0];parts.push(`your most frequently worked job number was ${top.name} (${plural(top.count,'shift')})`)}
+ if(d.headcodes.length){const top=d.headcodes[0];parts.push(`your most frequently recorded headcode was ${top.name} (${plural(top.count,'time')})`)}
+ if(d.units.length){const top=d.units[0];parts.push(`and your most frequently worked unit was ${top.name} (${plural(top.count,'appearance')})`)}
+ if(d.routes.length){const top=d.routes[0];parts.push(`the route appearing most often was ${top.name} (${plural(top.count,'time')})`)}
+ parts.push(`You recorded ${plural(d.delays.length,'operational delay report')} totalling ${plural(d.delayMinutes,'minute')} of delay`);
+ if(d.late.length||d.lateMinutes) parts.push(`alongside ${plural(d.late.length,'late book-off')} totalling ${plural(d.lateMinutes,'minute')}`);
+ if(d.reasons.length){const top=d.reasons[0];parts.push(`the most common recorded delay reason was “${top.name}” (${plural(top.count,'report')})`)}
+ return parts.join('. ').replace(/\.\./g,'.')+'.';
+}
+
 function renderRailwayStatistics(){
  const root=$('railwayStatsContent');if(!root)return;
  try{
@@ -2548,6 +2575,7 @@ function renderRailwayStatistics(){
   const periodLabel=labels[d.period]||'Selected period';
   root.innerHTML=`
    <div class="railway-stats-period-label">${railwayStatsEscape(periodLabel)} · ${d.records.length} shift${d.records.length===1?'':'s'} included</div>
+   <section class="railway-stats-table railway-stats-narrative"><h3>Your period in review</h3><p>${railwayStatsEscape(railwayStatsNarrative(d,periodLabel))}</p></section>
    <div class="railway-stats-kpis">
     <article><small>Train entries recorded</small><strong>${d.trains.length}</strong></article>
     <article><small>Different units worked</small><strong>${d.units.length}</strong></article>
@@ -2557,7 +2585,8 @@ function renderRailwayStatistics(){
     <article><small>Late book-offs</small><strong>${d.late.length}</strong></article>
    </div>
    <section class="railway-stats-table"><h3>Fleet breakdown</h3><div class="railway-stats-fleet"><div><b>Class 220</b><strong>${d.fleetCounts[220]}</strong></div><div><b>Class 221</b><strong>${d.fleetCounts[221]}</strong></div><div><b>Other / unclassified</b><strong>${d.fleetCounts.other}</strong></div></div><small class="muted">Counts are unit appearances, including a second unit where recorded.</small></section>
-   <div class="railway-stats-grid">${railwayStatsBarChart('Top units worked',d.units)}${railwayStatsBarChart('Top headcodes worked',d.headcodes)}${railwayStatsTable('Most worked units',d.units,'Unit number')}${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}${railwayStatsTable('Most frequent routes',d.routes,'Route')}${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}</div>
+   <section class="railway-stats-table"><h3>Full and standing reports</h3><p class="railway-stats-single-line">${d.fullStandingTrains.length?d.fullStandingTrains.map(x=>`${railwayStatsEscape(x.name)} (${x.count})`).join(' · '):'No full and standing train reports recorded for this period.'}</p></section>
+   <div class="railway-stats-grid">${railwayStatsBarChart('Top units worked',d.units)}${railwayStatsBarChart('Top headcodes worked',d.headcodes)}${railwayStatsTable('Most worked job numbers',d.jobNumbers,'Job number')}${railwayStatsTable('Most worked units',d.units,'Unit number')}${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}${railwayStatsTable('Most frequent routes',d.routes,'Route')}${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}</div>
    <section class="railway-stats-table"><h3>Delay overview</h3><p><b>${d.delayMinutes}</b> operational delay minutes across <b>${d.delays.length}</b> delay reports.</p><p><b>${d.lateMinutes}</b> late book-off minutes across <b>${d.late.length}</b> late book-off records.</p></section>
    `;
  }catch(err){

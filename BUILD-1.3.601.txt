@@ -1,0 +1,6 @@
+XC Staff Shift App
+Build: 1.3.601
+Changes:
+- Statistics count each recorded job number (for example NES503) and show frequency in the job-number table and readable summary.
+- Added a single-line Full and Standing summary listing reported headcodes and report counts.
+- Full and Standing totals include dedicated Full and standing log entries and Passenger Counts entries with the Full and standing flag enabled.

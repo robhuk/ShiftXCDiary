@@ -1,0 +1,3 @@
+XC Staff Shift App
+Build: 1.3.600
+Change: Added a conversational, single-paragraph summary to My Railway Statistics. It updates with the selected reporting period and summarises shifts, train entries, unit/fleet coverage, leading headcodes/units/routes, delay totals and late book-offs where recorded.
