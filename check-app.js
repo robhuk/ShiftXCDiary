@@ -2604,7 +2604,49 @@ function railwayStatsCsv(){
  add('');add('Late book-offs','Date','Minutes','Reason','Details');d.late.forEach(e=>add(e._date,e.lateBookOffMinutes||0,e.lateBookOffReason||'',e.text||''));
  const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`XC-Railway-Statistics-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
-function railwayStatsPrint(){renderRailwayStatistics();document.body.classList.add('railway-stats-print');const done=()=>document.body.classList.remove('railway-stats-print');window.addEventListener('afterprint',done,{once:true});window.print();window.setTimeout(done,1500)}
+function railwayStatsPrint(){
+ const d=railwayStatsBuild();
+ const periodLabel=(()=>{const el=$('railwayStatsPeriod');return el?.selectedOptions?.[0]?.textContent||d.period||'Selected period'})();
+ const esc=railwayStatsEscape;
+ const table=(title,items,label='Item')=>`<section class="report-panel"><h2>${esc(title)}</h2>${items.length?`<table><thead><tr><th>${esc(label)}</th><th class="num">Times</th></tr></thead><tbody>${items.slice(0,10).map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${x.count}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No records for this period.</p>'}</section>`;
+ const chart=(title,items)=>{const top=items.slice(0,5),max=Math.max(1,...top.map(x=>x.count));return `<section class="report-panel"><h2>${esc(title)}</h2>${top.length?top.map(x=>`<div class="bar"><div class="bar-label"><span>${esc(x.name)}</span><b>${x.count}</b></div><div class="track"><i style="width:${Math.max(3,Math.round(x.count/max*100))}%"></i></div></div>`).join(''):'<p class="empty">No records for this period.</p>'}</section>`};
+ const fullStanding=(d.fullStandingTrains||[]).slice(0,20);
+ const w=window.open('','_blank');
+ if(!w){alert('Please allow pop-ups to create the statistics PDF report.');return}
+ const summary=railwayStatsNarrative(d,periodLabel);
+ w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Railway Statistics — ${esc(periodLabel)}</title><style>
+ *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#292329;font:10.5pt/1.45 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{padding:18px}.toolbar{display:flex;justify-content:flex-end;gap:8px;margin:0 auto 14px;max-width:190mm}.toolbar button{border:0;border-radius:5px;padding:9px 15px;background:#a50034;color:#fff;font-weight:700;cursor:pointer}
+ .report{max-width:190mm;margin:0 auto}.masthead{border-bottom:4px solid #a50034;padding:4px 0 13px;display:flex;justify-content:space-between;align-items:flex-end;gap:15px}.brand{font-size:9pt;font-weight:700;letter-spacing:1.4px;color:#a50034}.masthead h1{font-size:24pt;line-height:1.05;margin:5px 0 4px;color:#2d252a}.sub{color:#746a70;font-size:9pt}.period{text-align:right;color:#51464c;font-size:9pt}.period strong{display:block;font-size:13pt;color:#2d252a;margin-top:3px}
+ .section-title{font-size:13pt;margin:20px 0 9px;padding-bottom:5px;border-bottom:1px solid #d9cfd4;color:#a50034}.summary{background:#f8f4f5;border-left:4px solid #a50034;padding:12px 14px;border-radius:2px;margin-top:13px}.summary h2{font-size:11pt;margin:0 0 5px;color:#a50034}.summary p{margin:0}
+ .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.kpi{border:1px solid #e1d9dd;padding:10px;border-radius:5px;min-height:62px}.kpi strong{display:block;font-size:19pt;line-height:1.1;color:#a50034}.kpi span{display:block;color:#655b60;font-size:8pt;margin-top:4px}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.report-panel{border:1px solid #e1d9dd;border-radius:5px;padding:10px 11px;break-inside:avoid;page-break-inside:avoid}.report-panel h2{font-size:10.5pt;margin:0 0 8px;color:#3a3036}.report-panel table{width:100%;border-collapse:collapse;font-size:8.5pt}.report-panel th{text-align:left;background:#f2eaee;color:#4a3d44;font-weight:700}.report-panel th,.report-panel td{padding:5px 6px;border-bottom:1px solid #e8e1e4}.report-panel tbody tr:nth-child(even){background:#fbf9fa}.num{text-align:right;width:55px;font-variant-numeric:tabular-nums}.empty{color:#847980;font-style:italic;margin:4px 0}
+ .bar{margin:8px 0}.bar-label{display:flex;justify-content:space-between;gap:8px;font-size:8.5pt}.bar-label span{overflow-wrap:anywhere}.bar-label b{font-variant-numeric:tabular-nums}.track{height:7px;background:#eee8eb;border-radius:5px;margin-top:4px;overflow:hidden}.track i{display:block;height:100%;background:#a50034;border-radius:5px}
+ .fullstanding{border:1px solid #e1d9dd;border-radius:5px;padding:10px 12px}.fullstanding p{margin:0}.fullstanding strong{color:#a50034}.delay-note{color:#62575d;margin:8px 0 0}.footer{border-top:1px solid #ded5d9;margin-top:18px;padding-top:8px;color:#857a80;font-size:7.5pt;display:flex;justify-content:space-between}
+ @page{size:A4 portrait;margin:12mm}@media print{body{padding:0}.toolbar{display:none}.report{max-width:none}.section-title{margin-top:15px}.kpi{min-height:57px}.report-panel{break-inside:avoid;page-break-inside:avoid}.footer{position:static}}
+ </style></head><body><nav class="toolbar"><button onclick="window.print()">Print / Save PDF</button><button onclick="window.close()">Close</button></nav><main class="report">
+ <header class="masthead"><div><div class="brand">XC STAFF SHIFT APP</div><h1>My Railway Statistics</h1><div class="sub">Personal work record and operational activity</div></div><div class="period">REPORTING PERIOD<strong>${esc(periodLabel)}</strong></div></header>
+ <section class="summary"><h2>At a glance</h2><p>${esc(summary)}</p></section>
+ <section class="kpis"><div class="kpi"><strong>${d.records.length}</strong><span>Shifts recorded</span></div><div class="kpi"><strong>${d.trains.length}</strong><span>Train entries</span></div><div class="kpi"><strong>${d.units.length}</strong><span>Different units worked</span></div><div class="kpi"><strong>${d.delayMinutes}</strong><span>Operational delay minutes</span></div></section>
+ <h2 class="section-title">Work profile</h2><div class="grid">
+ ${chart('Most frequently worked job numbers',d.jobNumbers||[])}
+ ${chart('Most frequently worked headcodes',d.headcodes||[])}
+ ${chart('Most frequently worked units',d.units||[])}
+ ${chart('Most frequently recorded routes',d.routes||[])}
+ </div>
+ <h2 class="section-title">Detailed breakdown</h2><div class="grid">
+ ${table('Job number frequency',d.jobNumbers||[],'Job number')}
+ ${table('Units worked',d.units||[],'Unit number')}
+ ${table('Headcodes worked',d.headcodes||[],'Headcode')}
+ ${table('Common routes',d.routes||[],'Route')}
+ ${table('Recorded delay reasons',d.reasons||[],'Reason')}
+ <section class="report-panel"><h2>Delay and late book-off overview</h2><table><tbody><tr><td>Delay reports</td><td class="num">${d.delays.length}</td></tr><tr><td>Total operational delay</td><td class="num">${d.delayMinutes} min</td></tr><tr><td>Late book-offs</td><td class="num">${d.late.length}</td></tr><tr><td>Total late book-off time</td><td class="num">${d.lateMinutes} min</td></tr><tr><td>Class 220 unit appearances</td><td class="num">${d.fleetCounts[220]}</td></tr><tr><td>Class 221 unit appearances</td><td class="num">${d.fleetCounts[221]}</td></tr></tbody></table></section>
+ </div>
+ <h2 class="section-title">Full and standing reports</h2><section class="fullstanding"><p>${fullStanding.length?fullStanding.map(x=>`<strong>${esc(x.name)}</strong> — ${x.count} ${x.count===1?'report':'reports'}`).join(' &nbsp;·&nbsp; '):'No full and standing train reports were recorded during this period.'}</p></section>
+ <footer class="footer"><span>Generated from recorded shift diary entries. Figures reflect information entered in the app.</span><span>XC Staff Shift App</span></footer>
+ </main></body></html>`);
+ w.document.close();
+}
 $('railwayStatsRefresh')?.addEventListener('click',()=>{renderRailwayStatistics();status('Railway statistics refreshed from your saved shift history.')});
 $('railwayStatsPeriod')?.addEventListener('change',()=>{const custom=$('railwayStatsCustomDates');if(custom)custom.hidden=$('railwayStatsPeriod').value!=='custom';renderRailwayStatistics()});
 $('railwayStatsFrom')?.addEventListener('change',renderRailwayStatistics);

@@ -1,0 +1,3 @@
+XC Staff Shift App
+Build: 1.3.602
+Change: Reworked My Railway Statistics PDF export into a professional A4 portrait report with an executive-style narrative summary, KPI cards, visual bar graphs, frequency tables, delay and late book-off overview, fleet breakdown, and a Full and Standing report summary. Report follows the currently selected statistics period.

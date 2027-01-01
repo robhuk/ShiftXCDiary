@@ -1,0 +1,4 @@
+XC Staff Shift App
+Build: 1.3.603
+Change: Removed the app name/branding from the My Railway Statistics PDF report header and footer. Report title and content retained.
+Base: 1.3.602
