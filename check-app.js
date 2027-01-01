@@ -89,7 +89,7 @@ $('shiftDate').value=nowLocal();
 if($('version'))$('version').textContent='v'+VERSION;
 function currentShiftSnapshot(){return {appId:APP_ID,version:VERSION,commissionRates:getCommissionRates(),payRates:getPayRates(),annualBasicSalary:getAnnualBasicSalary(),spareTermLength:getSpareTermLength(),shift:{date:$('shiftDate').value,jobNumber:$('shiftJobNumber').value.trim(),bookOn:$('bookOn').value,bookOff:$('bookOff').value,originalShiftHours,notes:$('shiftNotes').value,rdw:$('shiftIsRDW').checked},trains:state.trains,entries:state.entries,diversionRoutes:state.diversionRoutes,calendarCodes,leaveScheduledTimes,safetyBriefHours,updatedAt:stamp()}}
 function snapshot(){return {...currentShiftSnapshot(),archivedShifts:state.archivedShifts,deletedArchiveIds:state.deletedArchiveIds,customerServiceEntries:getCustomerServiceEntries()}}
-function hasCurrentShiftData(s=currentShiftSnapshot()){return !!(s.shift?.jobNumber||s.shift?.bookOn||s.shift?.bookOff||s.shift?.notes||s.trains?.length||s.entries?.length)}
+function hasCurrentShiftData(s=currentShiftSnapshot()){return !!(s.shift?.date||s.shift?.jobNumber||s.shift?.bookOn||s.shift?.bookOff||s.shift?.notes||s.shift?.rdw||s.trains?.length||s.entries?.length)}
 function archiveRecord(s,reason='manual'){const copy=JSON.parse(JSON.stringify(s));return {...copy,archiveId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),archivedAt:stamp(),archiveReason:reason}}
 function stableArchiveId(record){if(record?.archiveId)return String(record.archiveId);const source=JSON.stringify({shift:record?.shift||{},trains:record?.trains||[],entries:record?.entries||[],archivedAt:record?.archivedAt||''});let hash=2166136261;for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619)}return 'legacy-'+(hash>>>0).toString(16)}
 function mergeArchiveRecords(existing=[],incoming=[],deletedIds=[]){const deleted=new Set(deletedIds||[]),map=new Map();for(const raw of [...(existing||[]),...(incoming||[])]){if(!raw||typeof raw!=='object')continue;const id=stableArchiveId(raw);if(deleted.has(id))continue;const record=raw.archiveId?raw:{...raw,archiveId:id};const old=map.get(id);if(!old||String(record.updatedAt||record.archivedAt||'')>=String(old.updatedAt||old.archivedAt||''))map.set(id,record)}return [...map.values()]}
@@ -2473,7 +2473,13 @@ function railwayStatsRecords(){
  });
 }
 function railwayStatsDateInPeriod(record,period){
- const date=String(record?.shift?.date||'').slice(0,10);
+ const rawDate=String(record?.shift?.date||'').trim();
+ let date='';
+ if(/^\d{4}-\d{2}-\d{2}/.test(rawDate))date=rawDate.slice(0,10);
+ else{
+  const uk=rawDate.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(uk)date=`${uk[3]}-${String(uk[2]).padStart(2,'0')}-${String(uk[1]).padStart(2,'0')}`;
+ }
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return period==='all';
  const d=new Date(`${date}T12:00:00`),now=new Date();
  if(period==='all')return true;
@@ -2553,7 +2559,7 @@ function renderRailwayStatistics(){
    <section class="railway-stats-table"><h3>Fleet breakdown</h3><div class="railway-stats-fleet"><div><b>Class 220</b><strong>${d.fleetCounts[220]}</strong></div><div><b>Class 221</b><strong>${d.fleetCounts[221]}</strong></div><div><b>Other / unclassified</b><strong>${d.fleetCounts.other}</strong></div></div><small class="muted">Counts are unit appearances, including a second unit where recorded.</small></section>
    <div class="railway-stats-grid">${railwayStatsBarChart('Top units worked',d.units)}${railwayStatsBarChart('Top headcodes worked',d.headcodes)}${railwayStatsTable('Most worked units',d.units,'Unit number')}${railwayStatsTable('Most worked headcodes',d.headcodes,'Headcode')}${railwayStatsTable('Most frequent routes',d.routes,'Route')}${railwayStatsTable('Most common delay reasons',d.reasons,'Reason')}</div>
    <section class="railway-stats-table"><h3>Delay overview</h3><p><b>${d.delayMinutes}</b> operational delay minutes across <b>${d.delays.length}</b> delay reports.</p><p><b>${d.lateMinutes}</b> late book-off minutes across <b>${d.late.length}</b> late book-off records.</p></section>
-   <section class="railway-stats-table railway-stats-mileage"><h3>Railway mileage</h3><p>Not yet calculated. A verified railway route-mileage reference is needed before mileage can be reported accurately.</p></section>`;
+   `;
  }catch(err){
   console.error('Railway statistics calculation failed:',err);
   root.innerHTML=`<section class="railway-stats-table" role="alert"><h3>Statistics could not be calculated</h3><p>Your saved shift records have not been changed. Please refresh the app and try again.</p><small>Error: ${railwayStatsEscape(err?.message||String(err))}</small></section>`;

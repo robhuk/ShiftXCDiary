@@ -1,0 +1,5 @@
+v1.3.599 - Include unsaved current shift in railway statistics
+
+Ensured the current shift is considered for statistics even when it has not yet been archived or saved, including when its date is the only populated shift field. Improved reporting-period date parsing to accept both ISO dates and UK DD/MM/YYYY dates so the current shift is not silently excluded from week, month or year filters. Archived shift history remains included and is deduplicated.
+
+Validation: JavaScript syntax and ZIP integrity checked. Live in-app behaviour not tested.

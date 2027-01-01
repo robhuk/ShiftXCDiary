@@ -1,0 +1,5 @@
+v1.3.598 - Remove unverified railway mileage
+
+Removed the provisional railway mileage display and CSV placeholder from My Railway Statistics because a reliable, licensed railway mileage reference is not yet available. No estimated mileage is shown. All other statistics, filters and export functions are retained.
+
+Validation: JavaScript syntax and ZIP integrity checked. Live in-app behaviour not tested.
