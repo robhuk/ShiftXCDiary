@@ -1,0 +1,2 @@
+XC ShiftApp PWA v1.3.606
+Route Card dashboard: single-screen overview with inline expandable history, coverage age summary, reminder, and print controls. Retains diversion reason and manual/automatic working history.
